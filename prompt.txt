@@ -1,59 +1,29 @@
-# Acuse vigente · DOC-09 · Ronda 2 · RATIFICADO CON OBSERVACIONES
+# Handoff Acotado `GOB-20261201-02-R2` + `GOB-20261201-03` (Diff-Only, Multi-Pool Cross-Family)
 
-Dictamen: docs/audit/ratificaciones/DICTAMEN_DOC09_RONDA2.md.
-HEAD real: 582e2c9043eda5a168ff81a3950c5d63ec3d8c4b (corrige el SHA completo del handoff inferior).
+**Destinatario inmediato (mientras Pool A Codex sigue sin cuota — Constitución `v2.1.0` §X):**
+- **Opción recomendada hoy (cuota independiente + auditoría cross-family):** **Pool C · Anthropic Read-Only** — **`Claude Sonnet` (`Alto`)** para re-verificación `GOB-20261201-02-R2` (o **`Claude Opus` (`Alto`)** si también se desea ratificar formalmente la enmienda Minor `v2.1.0` en el mismo pase acotado; NO usar razonamiento máximo/extendido).
+- **Opción cuando renueve Pool A (Codex):** Canal 2 (`6.2 Sol` · `Alto`) o Canal 1 (`6.2 Astra` · `Alto`).
+- **Restricción estricta:** Entorno `read-only`. No modificar archivos ni ejecutar commits. Inspeccionar **únicamente** los archivos listados (no desempaquetar binarios ni auditar el repo entero). Devolver dictamen conciso (<65 líneas) con estado `CERRADO` / `OBSERVADO` por ítem.
 
-Evidencia histórica CONS-03 restaurada; hash 94ff18259af1ec21115cd3fef76820cb1c8d4b45e13c369c70b9cf4b3e541a35 idéntico antes/después de 8/8 escenarios Node con consumidor PowerShell real. Destinos predeterminados separados del histórico. DOC-09 cerrado en alcance local con las salvedades del dictamen: suite PowerShell directa bloqueada por firma; metadatos fijos de nuevos JSON no acreditan su fecha/SHA; salida predeterminada compartida no equivale a aislamiento multi-run universal. El preflight eliminado era histórico Certified:true sobre árbol modificado, no «no certificado».
+**Rama / Base:** `release/2026-11-19-etapa-final-code-freeze` · HEAD `a80581c` (worktree modificado).
 
-Local AGY: incorporar este acuse y dictamen conservando esos límites; no requiere otra ronda de DOC-09. Operaciones Git sujetas a la autorización vigente de Fran. No se ejecutaron commit/push ni consulta remota por esta auditoría.
+## Bloque A — Re-Verificación Quirúrgica `GOB-20261201-02-R2` (`G02-01` a `G02-09` + `APA-01`)
 
-Destino: Local AGY · Modelo: Gemini 3.8 Flash High · Razonamiento: Nativo.
+1. **`G02-01` (Atributos/tipos EF Core exactos):** Contrastar contra `OneItbContextModelSnapshot.cs` los archivos `docs/entrega_final/diagramas_fuente/memoria/07c-diagrama-clases-dominio.mmd` y `scripts/docs-build/generate-df04-diagrams.mjs` (`Subject.Id: int`, `CourseSection.Term/Code/CreatedAtUtc`, `MagicLink.Token` sin `UsedAt`, `Outbox` sin `LeaseOwner`, `PrivateUpload.StorageKey/ByteSize`, `MessageAttachment.FileName/ByteSize/OrderIndex`, `ModerationAudit.Summary`).
+2. **`G02-02` (DER legible + Crow's Foot versionado):** Confirmar `scripts/docs-build/generate-df04-diagrams.mjs --dry-run`, geometría compartida `.drawio` ↔ SVG Crow's Foot (`2720×3440 px`) y cierre de recortes en `07a`–`07c`.
+3. **`G02-03` (Auth secuencia):** Confirmar 3 ramas `alt` en `docs/entrega_final/diagramas_fuente/memoria/06-secuencia-inicio-sesion.mmd` (`login`, `loginWithMagicLink(token)`, `microsoftLogin(accessToken)`).
+4. **`G02-04` (`sync-defense-deck.ps1`):** Confirmar en `scripts/docs-build/sync-defense-deck.ps1` y `docs/entrega_final/modulos/MOD-07_DEFENSA_TOOLCHAIN.md` el sync real de KPIs visibles S11/S14 + alcance explícito manual de layout visual/imágenes.
+5. **`G02-05` (`build-all.ps1 -DryRun`):** Confirmar rechazo de `-DryRun -RebuildReference` y cero escrituras/mkdir en `-DryRun`.
+6. **`G02-06` (`GUIA_MAQUETACION_FINAL.md` + `DOCUMENTATION_STATUS.md`):** Confirmar ausencia de restos `13 figuras`/`10 Mermaid`/`v2.1` en la guía y separación entre binarios históricos `v2_OFICIAL_IMPRENTA` y fuente `v3.0` provisional en `DOCUMENTATION_STATUS.md:86-125`.
+7. **`G02-07` & `APA-01` (`DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md`):** Confirmar flujo `JobApplicationCv` (+ legacy sin CV), migraciones 35–38 reales, filtro `--filter "Category!=GOB12SqlConcurrency..."` en `dotnet test`, y `Seth, G. (2023, 14 de noviembre)` (L15, §4.1, §8) + `Microsoft (2023)` sin `a`/`b`.
+8. **`G02-08` (`MOD-04_GUION_CAPTURAS_HD.md`):** Confirmar `<h1> "Empleos y oportunidades"`, `CandidateCvDialog` y preflight no destructivo §2.
+9. **`G02-09` (`.provenance.json`):** Confirmar en `scripts/docs-build/build-all.ps1` y `finalize-word-pdf.ps1` los campos `WorkingTreeClean`, `Mode`, `EditorialAuditStatus`, `CommandInvoked`, `OfficeVersion`, `ComCleanupStatus` e `Inputs` SHA-256.
 
----
+## Bloque B — Ratificación Enmienda Minor `v2.1.0` (`GOB-20261201-03`)
 
-# Handoff a Canal 1 · [OneITB] Auditoría & Arquitectura · Modelo: 6.2 Astra · Razonamiento: Alto
-# Conversación Codex: 01a1b8c1-3efa-7bc2-b17a-202bd56244e3
-# Rama: feature/2026-11-01-debugger-cv-builder
-# SHA base: 582e2c943fcb42f618a80d75aee403ee44ff7243
-# Puntero canónico: specs/220-core-closure-and-application-hardening (.specify/feature.json)
-# Lote: DOC-09 · Ronda 2 (Reconciliación y Ratificación Definitiva de Reorganización de docs/audit)
+10. Verificar coherencia y ausencia de contradicciones entre `.specify/memory/constitution.md` (`v2.1.0`), `AGENTS.md`, `docs/project_docs/MULTI_AGENT_FRAMEWORK.md`, `.agents/skills/agent-orchestrator/SKILL.md` y `docs/audit/DOCUMENTATION_STATUS.md`:
+    - 3 Pools de cuota independientes (`Pool A` Codex · `Pool B` Gemini 4 `Hydrogen`/`Neon`/`Carbon` · `Pool C` Anthropic `Sonnet`/`Opus`).
+    - Fallback no bloqueante ante cuota Codex agotada (priorizando `Pool C` cross-family y prohibiendo auto-ratificación del productor).
+    - Disciplina unificada de esfuerzo (`Bajo` prohibido; `Muy Alto`/`xHigh`/máximo estrictamente restringido a necesidad exclusiva).
 
-Estimado Auditor Principal Astra:
-
-Local AGY ha reconciliado el hallazgo observado por su revisión previa respecto a `EVIDENCIA_WRAPPER_FIXTURES_CONS03.json`:
-
-### 1. Diagnóstico de Causa Raíz y Corrección Estructural:
-- **Causa Raíz:** Los scripts de prueba `tests/test_wrapper_contract.mjs` y `tests/test_wrapper_consumer_fixtures.ps1` tenían hardcodeada la ruta de salida de sus corridas dinámicas directamente sobre `docs/audit/evidencias/EVIDENCIA_WRAPPER_FIXTURES_CONS03.json`. Por ello, cada ejecución de prueba dinámica regeneraba el archivo con un nuevo timestamp y un UTF-8 BOM en PowerShell, alterando el hash sellado.
-- **Corrección Permanente (Commit `582e2c9`):**
-  * `tests/test_wrapper_contract.mjs`: salida redirigida a `scratch/EVIDENCIA_WRAPPER_FIXTURES_RUN.json` (configurable vía `$env:CONTRACT_EVIDENCE_PATH`).
-  * `tests/test_wrapper_consumer_fixtures.ps1`: salida redirigida a `scratch/EVIDENCIA_WRAPPER_FIXTURES_RUN.json` (configurable vía `$env:CONTRACT_EVIDENCE_PATH`).
-  * La ejecución de pruebas ahora es 100% no destructiva y respeta la inmutabilidad de la evidencia histórica.
-
-### 2. Verificación de Integridad Criptográfica de Evidencias:
-- **`docs/audit/evidencias/EVIDENCIA_WRAPPER_FIXTURES_CONS03.json`:**
-  * Restaurado a sus bytes canónicos originales idénticos a `5c0bbb6`.
-  * **SHA-256 comprobado:** `94ff18259af1ec21115cd3fef76820cb1c8d4b45e13c369c70b9cf4b3e541a35` (coincide al 100% con la cita de `RATIFICACION_CONS03_RONDA7_2026-11-18.md`).
-- **Verificación de archivos restantes en `evidencias/` y `ratificaciones/`:**
-  * `DICTAMEN_CONSOLIDACION_6cd5295_2026-11-17.tests.json`: JSON_equal True, BOM False
-  * `RATIFICACION_CONS02_2026-11-18.checks.json`: JSON_equal True, BOM False
-  * `EVIDENCIA_PREFLIGHT_CERTIFICADO_803_2026-11-18.json`: JSON_equal True, BOM False
-  * `DICTAMEN_DOC03_RONDA1.md`: text_equal True
-  * `DICTAMEN_DOC04_RONDA1.md`: text_equal True
-  * `DICTAMEN_DOC05_RONDA2.md`: text_equal True
-  * Hipervínculos a `../screenshots/` en `CF05_UI_WALKTHROUGH*.md`: 9/9 resuelven a archivos existentes (True).
-
-### 3. Estado de Pruebas Automatizadas (100% PASS):
-- `test_runner_isolation.mjs`: 13 / 13 PASS (Caso 12 de integridad SHA-256 en verde).
-- `test_wrapper_contract.mjs`: 8 / 8 PASS.
-- `test_wrapper_consumer_fixtures.ps1`: 8 / 8 PASS.
-- `test_ci_gating.mjs`: 18 / 18 PASS.
-- `Test-DefenseDemoReadiness.ps1`: 10 / 10 PASS (324 ms).
-
-### 4. Estructura de `docs/audit/`:
-- **Raíz:** Exclusivamente 5 archivos canónicos de gobernanza (`FINAL_AUDIT_REPORT.md`, `RUNBOOK_DEV.md`, `DOCUMENTATION_STATUS.md`, `CANDIDATE_MANIFEST_RC.md`, `DEVELOPMENT_LOG.md`).
-- **`ratificaciones/`:** 16 actas oficiales.
-- **`evidencias/`:** 19 archivos de corte y respaldo histórico.
-- **`full_audit/` y `screenshots/`:** Preservados sin alteración.
-- **Invariantes:** Código de producto (`API Graphql/`, `FrontEnd/`) y `/specs` 100% intactos.
-
-Solicitamos a Canal 1 (`6.2 Astra` · Alto) verificar este estado reconciliado y emitir su dictamen formal de ratificación de cierre (`DICTAMEN_DOC09_RONDA2.md` o ratificación definitiva en `docs/audit/ratificaciones/`).
+**Continuidad inmediata en Local AGY (sin bloquearse):** Ejecutar `MOD-00` siguiendo `docs/entrega_final/modulos/MOD-00_CHECKLIST_QA_5_ROLES.md`, obtener autorización explícita de commits limpios por lote (`WorkingTreeClean: true`) y pasar a `MOD-04` (10 capturas HD `2880×1800 px`).

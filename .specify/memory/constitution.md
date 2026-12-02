@@ -1,13 +1,18 @@
 <!--
-SYNC IMPACT REPORT · GOB-20261109-14 · 2026-11-09
-Version 1.7.0 -> 1.8.0 (MINOR). IX expands the closeout evidence requirements;
-X distinguishes the two review channels from the existing implementation channel.
-Original ratification date retained. Principles I-VIII unchanged.
-Synchronized: AGENTS.md, roadmap, branch guide, runbook, architecture, defense index,
-academic diagrams, multi-agent framework, orchestrator and stabilization guidance.
-Reviewed plan/spec/tasks templates and GUIA_SPECKIT.md: no numeric closeout baseline
-or new template section required. The preflight's numeric floors remain diagnostic;
-Local AGY must reconcile all required suites with the candidate manifest.
+SYNC IMPACT REPORT · GOB-20261201-03 · 2026-12-01
+Version 2.0.0 -> 2.1.0 (MINOR). Backward-compatible governance expansion in Principle X:
+institutes a resilient 3-Pool Multi-Model Routing & Cross-Family Fallback Architecture across
+Pool A (Codex CLI: 6.2 Astra, 6.2 Sol), Pool B (Antigravity Gemini 4: Hydrogen, Neon, Carbon),
+and Pool C (Antigravity Anthropic: Claude Sonnet, Claude Opus — independent quota pool).
+Establishes non-blocking cross-pool continuity when Codex quota is exhausted (prioritizing
+Pool C for independent cross-family audits to prevent self-ratification, with isolated-context
+Pool B Carbon/Neon fallback), and unifies reasoning effort discipline across all pools
+(prohibiting Bajo/Low everywhere and reserving Muy Alto/xHigh/Max-Extended strictly for
+exclusive high-complexity security/architecture needs). Principles I-IX unchanged.
+Updated: AGENTS.md, docs/project_docs/MULTI_AGENT_FRAMEWORK.md,
+.agents/skills/agent-orchestrator/SKILL.md, and docs/audit/DOCUMENTATION_STATUS.md.
+Prior ratification retained: v2.0.0 ratified by Canal 1 (6.2 Astra, Alto) in GOB-20261201-01-R2;
+v2.1.0 subject to cross-family ratification (Pool A 6.2 Astra or Pool C Claude Opus).
 -->
 
 # OneITB23 Constitution
@@ -175,29 +180,42 @@ At any given moment, **AT MOST ONE SPEC MAY BE ACTIVELY IMPLEMENTED OR MODIFIED 
    - Feature-scoped commit.
 4. **Pre-Implementation Deep Analysis**: Before modifying code, models MUST analyze shared state, Apollo cache boundaries, EF Core relationships, and authorization contracts. Partial or unmigrated refactors are strictly forbidden.
 
-### X. Model Workload, Dedicated Channels & Scaled Delegation Doctrine
+### X. Model Workload, 3-Pool Multi-Model Routing, Cross-Family Fallback & Preventive Context Doctrine
 
-Gemini 3.8 Flash High (or Gemini 3.7 Flash High) MUST be prioritized as the primary engine for all local tasks within its reasoning and context capacity: code reading, architecture analysis, pure domain logic, data contracts, schemas, comprehensive test suites (xUnit, Vitest, integration, benchmarks), documentation, SpecKit tracking, and bounded feature implementations. Tasks MUST be executed in iterative, bounded turns without asking for unbounded multi-file refactors in a single turn.
+Under the Antigravity Pro ecosystem, **Gemini 4 Neon (High)** (replacing the retired Gemini 3.8 Flash High) MUST operate as the default **Master Orchestrator & Disk Integrator** in Local AGY. Tasks MUST be executed in iterative, bounded turns across **three independent quota pools** with strict separation of duties, non-blocking continuity, and disciplined reasoning effort:
 
-Two dedicated external review channels handle the following specialties:
-1. **Canal 1: `[OneITB] Auditoría & Arquitectura` (Modelo: `6.2 Astra`)**:
-   - *Razonamiento `Muy Alto`*: Auditoría de seguridad profunda de tokens/roles, análisis adversarial de vectores de ataque en GraphQL y autorización institucional.
-   - *Razonamiento `Alto`*: Diseño arquitectónico mayor o arbitraje de contratos y migraciones complejas.
-   - *Razonamiento `Ultra`*: Reservado exclusivamente como opción terminal ante crisis irresolubles en `Muy Alto`.
-2. **Canal 2: `[OneITB] Hardening & Testing` (Modelo: `6.2 Sol`)**:
-   - *Razonamiento `Alto`*: Concurrencia en tiempo real, WebSockets, sincronización multi-pestaña de Apollo Cache y fallos de estado por desconexión.
-   - *Razonamiento `Medio`*: Generación de suites de pruebas unitarias exhaustivas, mocks y casos de borde de dominio.
-
-Canal 3, `[OneITB] Implementador Core`, prepares bounded implementation proposals
-for Local AGY under the single-spec rule. Local AGY integrates, runs the gates and
-records evidence. The operational role/skill mapping is maintained in
-`docs/project_docs/MULTI_AGENT_FRAMEWORK.md`.
-
-**Prohibiciones Constitucionales**:
-- El uso de modelos sub-óptimos o económicos (`6 Luna`, `6.1 Terra` y toda la serie `5.6`) queda TERMINANTEMENTE PROHIBIDO: representan un downgrade respecto a Gemini 3.8 Flash High o un gasto ineficiente de cuota.
-- El nivel de esfuerzo de razonamiento `Bajo` queda TERMINANTEMENTE PROHIBIDO.
-
-Every model at the end of its session MUST leave an updated, ready-to-run prompt in `prompt.txt`, and MUST include the formal Console Notification Block indicating target channel, recommended model, and reasoning effort.
+1. **Integrator Role Discipline (Non-Hoarding Rule):**
+   - Local AGY (`Gemini 4 Neon (High)`) owns orchestration, architecture synthesis, disk integration, dual-stack validation (`speckit-stabilize`), canonical tracking (`ROADMAP.md`, `DEVELOPMENT_LOG.md`, `CANDIDATE_MANIFEST_RC.md`), and serialized handoff dispatching (`prompt.txt`).
+   - Local AGY MUST NOT absorb heavy, specialized, or high-token tasks that belong to isolated subagents or independent audit/specialist pools:
+     - Multi-file surveys, visual PNG/PDF inspections, and inventory audits MUST be delegated to isolated **`research`** subagents returning concise structured summaries.
+     - Live UI verification and high-resolution mockup captures MUST be delegated to the **`browser`** subagent (`TypeName: "browser"`, `Model: "flash"`; permitted fallback if unavailable: controlled local browser session or user-assisted manual QA without skipping verification gates).
+     - Institutional infographics and visual asset creation/refinement MUST be delegated to **`image-generator`** or **`agent-ui-ux`**.
+2. **Three Independent Quota Pools & Specialized Model Routing:**
+   - **Pool A — Codex CLI / ChatGPT Plus (External Dedicated Channels):**
+     - **Canal 1: `[OneITB] Auditoría & Arquitectura` (`6.2 Astra`)**: *`Alto`* (default for architecture, contracts, and formal ratifications); *`Muy Alto`* (strictly reserved for deep security/token/RBAC/GraphQL adversarial audits); *`Ultra`* (terminal crisis option only after a documented `Muy Alto` attempt).
+     - **Canal 2: `[OneITB] Hardening & Testing` (`6.2 Sol`)**: *`Alto`* (concurrency, WebSockets, Apollo cache, scoped diff re-verifications); *`Medio`* (exhaustive unit tests, mocks, bounded script/docs checks).
+     - **Canal 3: `[OneITB] Implementador Core` (`6.2 Sol`, `Alto` or `Muy Alto` only when strictly justified)**: bounded implementation proposals under Single-Spec; Local AGY integrates and validates.
+   - **Pool B — Antigravity Gemini 4 Family (`Hydrogen`, `Neon`, `Carbon`):**
+     - **`Gemini 4 Hydrogen` (`Medio` / `Alto`)**: High-speed, quota-efficient tier for mechanical read-only scans, log parsing, formatting, and high-volume file inventories (replaces retired `3.8 Flash` in economy tier).
+     - **`Gemini 4 Neon` (`Alto` default; `Medio` for bounded low-complexity steps)**: Master Orchestrator & Disk Integrator (`Local AGY`), code integration, build/test orchestration, and editorial pipelines.
+     - **`Gemini 4 Carbon` (`Alto` default; `xHigh` strictly restricted)**: Frontier deep-reasoning engine inside Antigravity for complex architectural arbitration, hard root-cause debugging, or isolated adversarial review when Pool A and Pool C are unavailable.
+   - **Pool C — Antigravity Anthropic Family (`Claude Sonnet`, `Claude Opus` — Independent Quota Pool):**
+     - Operates on a **quota pool completely independent from both Gemini (Pool B) and Codex (Pool A)**, enabling sustained throughput and **true cross-family independence** (Anthropic auditing Gemini's disk integration).
+     - **`Claude Sonnet` (`Medio` / `Alto`)**: Independent cross-family diff re-verification (`R2`), surgical code/React/C# review, test authoring, and APA 7 editorial/documentation auditing.
+     - **`Claude Opus` (`Alto` default; maximum/extended thinking strictly restricted)**: Frontier cross-family adversarial auditor and principal architect fallback when `6.2 Astra` (Pool A) quota is exhausted.
+3. **Resilient Cross-Pool Continuity (Non-Blocking Codex Quota Fallback):**
+   - Exhaustion of Codex CLI quota (`Pool A`) MUST NOT stall project execution. When Pool A is unavailable, Local AGY MUST route independent `read-only` audits, diff re-verifications, and specialist workloads through the following deterministic fallback order:
+     1. **Primary Fallback (Cross-Family + Separate Quota):** **Pool C** (`Claude Opus` `Alto` for critical security/architecture/ratification; `Claude Sonnet` `Alto` for scoped `R2` diff re-verifications, scripts, tests, and APA 7 docs) in a clean `read-only` session.
+     2. **Secondary Fallback (Same-Platform Isolated Clean Context):** If both Pool A and Pool C are unavailable, **Pool B** (`Gemini 4 Carbon` `Alto` for critical architecture/adversarial audit; `Gemini 4 Neon` `Alto` for scoped re-checks) strictly inside a **fresh isolated session/subagent** (never the same producing turn).
+   - **Anti-Self-Ratification Guard:** The producing Integrator session MUST NOT self-ratify its own deliverables. Every fallback ratification receipt MUST record the exact pool (`Pool A` / `Pool B Isolated` / `Pool C`), model, reasoning level, and scope; final Release Candidate closeout (`MOD-08`) SHOULD include at least one cross-family verification (`Pool A` or `Pool C`).
+4. **Unified Reasoning Effort Discipline & Scope Dosing (All Pools):**
+   - **`Bajo` / `Low` is STRICTLY PROHIBITED** across every model and pool.
+   - **`Muy Alto` / `xHigh` / `Max-Extended` is STRICTLY RESTRICTED** to exclusive high-complexity needs (deep security/crypto/RBAC threat modeling, circular bugs, or high-stakes final arbitration). It MUST NOT be used for routine documentation, multi-module sweeps, or scoped diff re-checks.
+   - **Scope Dosing:** External and cross-pool audits MUST be scoped to 1–2 modules or an exact diff checklist (never dumping raw binaries or full repositories in one shot).
+   - **Model Prohibitions:** Sub-optimal/legacy models (`6 Luna`, `6.1 Terra`, all series `5.6`, and retired `Gemini 3.8 Flash`) remain STRICTLY PROHIBITED.
+5. **Preventive Context Budget, Serialized `prompt.txt` & Mandatory Console Block:**
+   - Agents MUST proactively protect context fidelity by isolating heavy reads/visual inspections in subagents and recommending `/compact` or a clean handoff via `prompt.txt` BEFORE context pressure or at major module boundaries (as a qualitative preventive rule without asserting unexposed percentages).
+   - Cada agente devuelve el contenido de continuidad (bloque formal de consola y texto de relevo) indicando canal/pool/agente de destino, modelo recomendado, nivel de razonamiento, estado preventivo de contexto y objetivo inmediato acotado; únicamente **Local AGY (Orquestador)** lo persiste en `prompt.txt` de forma serializada. Los agentes `read-only` no escriben en el repositorio.
 
 ## Development Workflow and Quality Gates
 
@@ -243,4 +261,4 @@ Direct commits to `main` or `master` are forbidden. Integration uses a feature b
 review. Existing gaps do not weaken a principle: they remain visible until remediated,
 accepted with compensating controls, or removed from the deployment scope.
 
-**Version**: 1.8.0 | **Ratified**: 2026-06-05 | **Last Amended**: 2026-11-09
+**Version**: 2.1.0 | **Ratified**: 2026-06-05 | **Last Amended**: 2026-12-01

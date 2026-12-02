@@ -64,26 +64,37 @@ in its manifest. Report SQL Server concurrency separately from ordinary regressi
 1. **Máximo Una Spec a la Vez en Implementación**: Está terminantemente prohibido implementar código o alterar archivos de producción de más de una spec de manera concurrente. Aunque múltiples specs futuras pueden ser diseñadas y planificadas en paralelo (`spec.md`, `plan.md`, `tasks.md`), la ejecución de código es estrictamente secuencial y atómica: cada spec debe completar su ciclo completo (Diseño -> Código -> Tests -> speckit-stabilize -> Release) antes de activar la siguiente en `.specify/feature.json`. La rama Git debe coincidir con la especificación activa para evitar derivas.
 2. **Análisis Profundo Pre-Implementación**: Antes de escribir una sola línea de código, el agente debe analizar a fondo la arquitectura, variables compartidas, contratos de EF Core, resolvers GraphQL, estado de Apollo Client y contratos de prueba. Quedan prohibidos los refactors a medias o parches superficiales: toda extracción debe ser limpia, modular, tipada y con retrocompatibilidad garantizada.
 
-## Model Workload & Scaled Delegation Protocol
+## Model Workload, 3-Pool Routing, Cross-Family Fallback & Preventive Context Protocol
 
-1. **Gemini 3.8 Flash High Maximization (Primary Engine)**: Prioritize Gemini 3.8 Flash High (or Gemini 3.7 Flash High) for all tasks within its reasoning scope: code reading, architecture analysis, pure domain logic, data models, schemas, comprehensive test suites (xUnit, Vitest, integration, benchmarks), documentation, SpecKit tracking, and bounded implementations with established contracts. Execute in iterative, bounded turns to prevent overload.
-2. **Dedicated External Channels (Codex / ChatGPT Plus)**: Escalate to dedicated high-reasoning external channels ONLY for tasks exceeding Flash reasoning capacity:
-   - **Canal 1: `[OneITB] Auditoría & Arquitectura` (Modelo: `6.2 Astra`)**:
-     - *Razonamiento `Muy Alto`*: Auditoría de seguridad profunda de tokens/roles, análisis de vectores de ataque en resolvers GraphQL y autorización institucional.
-     - *Razonamiento `Alto`*: Diseño arquitectónico mayor o arbitraje de contratos y migraciones complejas.
-     - *Razonamiento `Ultra`*: Reservado estrictamente como opción terminal ante bugs circulares o vulnerabilidades que sobrevivan a `Muy Alto`.
-   - **Canal 2: `[OneITB] Hardening & Testing` (Modelo: `6.2 Sol`)**:
-     - *Razonamiento `Alto`*: Concurrencia en tiempo real, WebSockets, sincronización multi-pestaña de Apollo Cache y fallos de estado por desconexión.
-     - *Razonamiento `Medio`*: Generación de suites de pruebas unitarias exhaustivas, mocks y casos de borde de dominio.
-   - **Canal 3: `[OneITB] Implementador Core`** (6.2 Sol, Alto o Muy Alto): prepara propuestas de implementación acotadas; Local AGY integra y valida en disco.
-3. **Model & Effort Prohibitions**:
-   - The use of sub-optimal models (`6 Luna`, `6.1 Terra`, and all `5.6` models) is strictly PROHIBITED: they are either inferior to Gemini 3.8 Flash High or budget compromises.
-   - The reasoning level `Bajo` is strictly PROHIBITED: never degrade reasoning effort to save minor token quantities.
-4. **Handoff Prompt Protocol (`prompt.txt`)**: Every model at the end of its session MUST leave an updated, ready-to-run prompt in `prompt.txt` configured with the exact directives for the targeted channel.
-5. **Mandatory Console Notification Block**: At the end of EVERY response, the agent MUST explicitly inform the user:
-   - Canal de destino (`Local AGY`, `Canal 1 [OneITB] Auditoría & Arquitectura`, `Canal 2 [OneITB] Hardening & Testing` o `Canal 3 [OneITB] Implementador Core`).
-   - Modelo a seleccionar (`Gemini 3.8 Flash High`, `6.2 Astra`, o `6.2 Sol`).
-   - Nivel de razonamiento requerido (`Nativo`, `Medio`, `Alto`, `Muy Alto` o `Ultra` solo bajo la condición de crisis del Canal 1).
+1. **Three Independent Quota Pools (Constitución v2.1.0 §X):**
+   - **Pool B — Antigravity Gemini 4 (`Hydrogen`, `Neon`, `Carbon`)**:
+     - **`Gemini 4 Neon (High)`** (default; `Medium` only for bounded low-complexity steps): **Master Orchestrator & Disk Integrator** in Local AGY for architecture synthesis, disk integration, dual-stack validation (`speckit-stabilize`), canonical tracking, and serialized `prompt.txt` dispatching.
+     - **`Gemini 4 Hydrogen` (`Medium` / `High`)**: High-speed, quota-efficient tier for mechanical read-only scans, log parsing, and high-volume file surveys.
+     - **`Gemini 4 Carbon` (`High` default; `xHigh` strictly restricted)**: Frontier deep-reasoning engine inside Antigravity for heavy architectural arbitration, complex debugging, or isolated-context adversarial review when Pool A and Pool C are unavailable.
+   - **Pool A — Dedicated External Channels (Codex CLI / ChatGPT Plus)**:
+     - **Canal 1: `[OneITB] Auditoría & Arquitectura` (`6.2 Astra`)**: `Alto` (architecture, contracts, ratifications); `Muy Alto` (strictly reserved for deep security/token/RBAC/GraphQL threat modeling); `Ultra` (terminal crisis only after documented `Muy Alto`).
+     - **Canal 2: `[OneITB] Hardening & Testing` (`6.2 Sol`)**: `Alto` (concurrency, WebSockets, Apollo cache, scoped `R2` diff checks); `Medio` (unit tests, mocks, bounded script/docs checks).
+     - **Canal 3: `[OneITB] Implementador Core` (`6.2 Sol`, `Alto` / `Muy Alto` solo si se justifica)**: bounded proposals under Single-Spec; Local AGY integrates and validates.
+   - **Pool C — Antigravity Anthropic (`Claude Sonnet`, `Claude Opus` — Independent Quota Pool)**:
+     - Separate quota bucket from both Gemini (Pool B) and Codex (Pool A), enabling **true cross-family independence** (Claude auditing Gemini's disk integration).
+     - **`Claude Sonnet` (`Medium` / `High`)**: Scoped cross-family diff re-verifications (`R2`), code/React/C# review, test authoring, and APA 7 docs QA.
+     - **`Claude Opus` (`High` default; max/extended thinking strictly restricted)**: Frontier cross-family adversarial auditor & principal architect fallback when `6.2 Astra` (Pool A) is out of quota.
+2. **Strict Separation of Duties & Non-Blocking Codex Fallback**:
+   - The Integrator MUST NOT absorb specialized or context-heavy workloads: delegate multi-file/PNG/PDF inspections to isolated **`research`** subagents, live UI/mockups to **`browser`** (`Model: "flash"`), and infographics to **`image-generator`** / **`agent-ui-ux`**.
+   - **When Codex (Pool A) quota is exhausted**, DO NOT stall work: route independent `read-only` audits and `R2` re-checks first to **Pool C (`Claude Opus` `Alto` / `Claude Sonnet` `Alto`)** for cross-family independence on a separate quota; if Pool C is unavailable, use **Pool B (`Gemini 4 Carbon` / `Neon` `Alto`)** strictly in a **fresh isolated session/subagent** (never self-ratifying in the same Integrator turn). Tag fallback receipts with exact pool, model, and reasoning level.
+3. **Unified Effort Discipline, Scope Dosing & Prohibitions**:
+   - Reasoning `Bajo` / `Low` is **STRICTLY PROHIBITED** everywhere.
+   - Reasoning `Muy Alto` / `xHigh` / `Max-Extended` is **STRICTLY RESTRICTED** to exclusive high-complexity security/architecture needs — never use it for routine docs, broad sweeps, or `R2` diff re-checks.
+   - Scope external/cross-pool audits to 1–2 modules or exact diff checklists.
+   - Sub-optimal/legacy models (`6 Luna`, `6.1 Terra`, series `5.6`, retired `Gemini 3.8 Flash`) remain **STRICTLY PROHIBITED**.
+4. **Preventive Context Management & Serialized `prompt.txt`**:
+   - Proactively preserve context headroom via isolated subagents and recommend `/compact` or clean handoff via `prompt.txt` BEFORE context pressure or at major module boundaries (qualitatively, without asserting unexposed percentages).
+   - Cada agente devuelve el contenido de continuidad; únicamente **Local AGY (Orquestador)** lo persiste en `prompt.txt` de forma serializada. Los agentes `read-only` no escriben en el repositorio.
+5. **Mandatory Console Notification Block**: At the end of EVERY response, explicitly inform the user:
+   - Canal / Pool / Agente de destino (`Local AGY [Pool B]`, Subagente especializado, `Pool A · Canal 1/2/3 Codex`, o `Pool C · Anthropic Read-Only`).
+   - Modelo a seleccionar (`Gemini 4 Hydrogen/Neon/Carbon`, `Claude Sonnet/Opus`, `6.2 Astra`, o `6.2 Sol`).
+   - Nivel de razonamiento requerido (`Medio`, `Alto`, o `Muy Alto`/`xHigh` solo bajo justificación exclusiva; `Ultra` solo crisis Canal 1).
+   - Estado preventivo de contexto (`Saludable` / `Recomendar /compact` / `Relevo preventivo`).
 
 ## 3. Active Priorities And Code Freeze
 

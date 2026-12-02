@@ -81,6 +81,8 @@ is documented under Complexity and Exceptions with explicit approval.*
 | VI. Bounded performance and resilience | [PASS/BLOCKED] | [PASS/BLOCKED] | [async/cancellation/N+1/retry] |
 | VII. Evidence and release truth | [PASS/BLOCKED] | [PASS/BLOCKED] | [tests/runtime/blocked checks] |
 | VIII. External adapters and environment safety | [PASS/BLOCKED] | [PASS/BLOCKED] | [configuration/fallback/fail-closed] |
+| IX. Single-spec execution and full closeout evidence | [PASS/BLOCKED] | [PASS/BLOCKED] | [single active spec, same-SHA manifest, SQL separate] |
+| X. Antigravity Pro delegation, non-hoarding and preventive context | [PASS/BLOCKED] | [PASS/BLOCKED] | [role/subagent split, read-only handoff, serialized prompt.txt] |
 
 **Constitution result:** [PASS | BLOCKED].  
 **Known project gap touched:** [None or GAP-* identifier and containment strategy].
