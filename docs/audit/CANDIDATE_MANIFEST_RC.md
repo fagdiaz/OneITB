@@ -1,8 +1,8 @@
 # Manifiesto Oficial del Release Candidate (Spec 220 y Revisión de Consolidación)
 
-- **Fecha de emisión original:** 2026-11-15 | **Actualización de Consolidación:** 2026-11-19
-- **Rama:** `feature/2026-11-01-debugger-cv-builder`
-- **Tracking remoto:** `origin/feature/2026-11-01-debugger-cv-builder`
+- **Fecha de emisión original:** 2026-11-15 | **Actualización de Cierre `MOD-00`–`MOD-08`:** 2026-12-02
+- **Rama activa de cierre:** `release/2026-11-19-etapa-final-code-freeze` (evolución sobre la rama histórica `feature/2026-11-01-debugger-cv-builder`)
+- **Tracking remoto:** `origin/release/2026-11-19-etapa-final-code-freeze`
 - **Especificación canónica activa:** `specs/220-core-closure-and-application-hardening`
 - **Corte Histórico Tag `v1.0.0-rc` (`d806822`):** Anclado al código `37ed3608887f3871a8ca2c555004ab63fd6d1e6a`, 785 pruebas core certificadas (396 backend + 389 frontend en 70 suites).
 - **Revisión Actual de Consolidación (`6cd5295`):**
@@ -62,6 +62,17 @@ Conforme a la Constitución §IX y a la reconciliación oficial de [ROADMAP.md](
 | **Opt-in: Concurrencia SQL (GOB12)** | **11** | **11** | 0 | 0 | 14 s | Evidencia conservada de su ejecución original sobre `a62c4e3`. |
 
 > **Declaración de Procedencia de Métricas y Preflight R5:** Conforme a la corrida oficial de certificación ejecutada el 19/11/2026 (`evidencias/PREFLIGHT_CERTIFIED_AUDITORIA_ESTUDIANTE_2026-11-19.json`), la línea base de **816 pruebas** (396 backend xUnit + 420 frontend Vitest) ha quedado formalmente **CERTIFICADA** al 100% PASS sobre la rama `release/2026-11-19-etapa-final-code-freeze`, con 9/9 compuertas aprobadas, 0 pruebas fallidas y 0 omitidas (`-ExpectedBackendBaseline 396 -ExpectedFrontendBaseline 420`).
+
+### D. Cierre Técnico-Documental Integrado `MOD-00` a `MOD-08` (2026-12-02 — Árbol Limpio `WorkingTreeClean: true`)
+
+| Categoría | Total | Pasadas | Falladas | Omitidas | Notas de Ejecución |
+|---|:---:|:---:|:---:|:---:|---|
+| **Backend Ordinario (xUnit Release)** | **396** | **396** | 0 | 0 | Código `API Graphql/` 100 % inmutable respecto de `37ed360`; `0` advertencias / `0` errores; EF Core 39 `DbSet`s / 67 FKs / 38 migraciones sin drift. |
+| **Frontend Ordinario (Vitest)** | **420** | **420** | 0 | 0 | `72` suites en verde (`0` omitidas); `oxlint 1.94.0` con `0` advertencias / `0` errores; build Vite de producción en verde. |
+| **Subtotal Línea Base Core Certificada** | **816** | **816** | **0** | **0** | **Preflight oficial sobre árbol limpio (`WorkingTreeClean: true`) en `evidencias/PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json` (`9/9` PASS, `Certified: true`).** |
+| **Opt-in: Concurrencia SQL (`GOB12SqlConcurrency`)** | **11** | **11** | 0 | 0 | Ejecutada y reportada por separado sobre el mismo SHA limpio contra SQL Server 2022 real (`oneitb23-sql`; `evidencias/SQL_CONCURRENCY_MOD08_2026-12-02.md`). |
+| **QA Manual en Vivo (6/6 Roles Institucionales)** | **6 roles** | **6 roles** | 0 | 0 | Estudiante (`2026-11-19`) + Profesor, Moderador, Administrador, Egresado y Empleador (`2026-12-01`, `MOD-00_CHECKLIST_QA_5_ROLES.md`); `0` errores consola/GraphQL y `0` defectos funcionales/seguridad. |
+| **Auditoría Visual Paquete Oficial `v3.0`** | **101 págs.** | **101 págs.** | 0 bloq. | 0 | `v3_OFICIAL.pdf` (`71/71`) + `OneITB23-Diapositivas.pdf` (`14/14`) + `OneITB23-Paquete-maestro.pdf` (`16/16`) auditados en `MOD-06_ACTA_VISUAL_V3_OFICIAL.md` (SHA `5ea6b18`, `WorkingTreeClean: true`). |
 
 ---
 

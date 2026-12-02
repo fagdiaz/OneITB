@@ -353,7 +353,7 @@ if ($failedGates.Count -gt 0) {
 
 $currentSha = (git rev-parse HEAD).Trim()
 $currentBranch = (git rev-parse --abbrev-ref HEAD).Trim()
-$porcelain = (git status --porcelain).Trim()
+$porcelain = ((git status --porcelain) | Out-String).Trim()
 $stagedFiles = @(git diff --name-only --cached)
 $unstagedFiles = @(git diff --name-only)
 

@@ -94,7 +94,7 @@ histórica. No se modifica el código para hacerlo coincidir con una narrativa o
 | `docs/audit/CANDIDATE_MANIFEST_RC.md` | Manifiesto integral de Release Candidate, suites, preflight y compuertas CF-01 a CF-06 | **Consolidado al corte RC y revisión 6cd5295 (19/11/2026)**: CF-01 a CF-05 ratificadas; CF-06 consolidada con distinción entre corte histórico v1.0.0-rc (785 tests, candidato 37ed360) y revisión 6cd5295 (803 tests core certificados en preflight oficial, UserAvatar desacoplado); tag v1.0.0-rc registrado localmente sobre d806822 y publicado en origin (objeto 9faddd9, ratificado en `docs/audit/ratificaciones/RATIFICACION_TAG_ORIGIN_RC_2026-11-18.md`) | Conservar evidencia; requerir autorización explícita del usuario para commit, push y operaciones Git |
 | `docs/audit/DEVELOPMENT_LOG.md` | Historial técnico cronológico inverso | **Normalizado**: 174 entradas fechadas ordenadas; ratificación de CF-05 y consolidación de CF-06 registradas | Agregar cada nuevo cierre inmediatamente debajo de la introducción y conservar el estado vigente únicamente en el Roadmap |
 | `docs/audit/DOCUMENTATION_STATUS.md` | Índice de gobierno, precedencia y estado de revisión | **Normalizado** | Actualizar cada vez que un documento cambie de estado o se agregue/elimine un artefacto canónico |
-| `docs/entrega_final/DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md` | Memoria técnica integral y fuente de la entrega DOCX/PDF | **Fuente v3.0 provisional en reconciliación (`MOD-05B`); binarios oficiales previos v2.0 conservados como histórico en `salida/`**: 29 `FIGURE_SLOT` APA 7, 39 `DbSet`s / 67 FKs / 38 migraciones, 11 tablas APA 7, 40 referencias y trazabilidad separada de 3 cortes (`785` / `803` / `816` worktree). Los binarios `v2_OFICIAL_IMPRENTA` en `docs/entrega_final/salida/` (63 págs., 2026-11-19) son un corte histórico previo y no corresponden todavía a la fuente v3.0. | Completar `MOD-00` + `MOD-04` (10 capturas HD) y compilar los binarios definitivos `v3_OFICIAL` con `scripts/docs-build/build-all.ps1` y actas visuales 100 % en `MOD-06`. |
+| `docs/entrega_final/DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md` | Memoria técnica integral y fuente de la entrega DOCX/PDF | **Fuente v3.0 integrada y compilada en `v3_OFICIAL` (`MOD-05B`/`MOD-06`)**: 29 `FIGURE_SLOT` APA 7, 39 `DbSet`s / 67 FKs / 38 migraciones, 11 tablas APA 7, 40 referencias (`Seth, G., 2023`), línea base `816/816` core + `11/11` SQL y Constitución `v2.1.0`. Los binarios previos `v2_OFICIAL_IMPRENTA` (63 págs.) quedan archivados como antecedente histórico. | Ratificación *cross-family* final (`prompt.txt`) e impresión física (`LG-01`). |
 
 ### 3.1 Límites de responsabilidad
 
@@ -113,35 +113,33 @@ histórica. No se modifica el código para hacerlo coincidir con una narrativa o
 
 | Documento o artefacto | Propósito | Estado | Dependencia / criterio de cierre |
 |---|---|---|---|
-| `docs/entrega_final/DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md` | Memoria integral de Práctica Profesionalizante III con APA 7, requisitos, diseño, arquitectura, gestión, pruebas, manual y anexos | **Fuente v3.0 provisional normalizada (`MOD-05B`); compilación oficial `v3_OFICIAL` pendiente**: 29 `FIGURE_SLOT`, 39 entidades / 67 FKs / 38 migraciones, 11 tablas APA 7 y 40 referencias verificadas; exportación staging comprobada (72 págs.) sin sobrescribir `salida/`. | Reconciliar cifras finales post-`MOD-00`, capturar 10 pantallas HD (`MOD-04`) y emitir `v3_OFICIAL` con actas visuales por rango (`MOD-06`). |
-| `docs/entrega_final/GUIA_MAQUETACION_FINAL.md` | Procedimiento reproducible para diagramas, DOCX/PDF, APA 7, impresión, exposición y contingencia | **Actualizada a v4.0 (`MOD-05A`)**: 29 figuras (`12` Mermaid + `6` Draw.io `DF-04` + `1` infografía HTML/CSS + `10` mockups HD), toolchain `scripts/docs-build/`, gates A-D y logística sin tratar el 07/08 como fecha futura. | Ejecutar `build-all.ps1` en `MOD-06`, registrar evidencias por rango y ajustar solo si cambia una condición de cátedra/imprenta. |
-| `docs/entrega_final/EXPORT_CHECKLIST.md` | Inventario y control de procedencia del paquete de entrega académica, hashes y preflight APA 7 / A4 | **Histórico v2.0/v2.3 (actualización pendiente en `MOD-08`)**: documenta los hashes del corte previo `v2_OFICIAL_IMPRENTA` y deberá regenerarse con los SHA-256 finales de `v3_OFICIAL`, `OneITB23-Defensa.pptx`, `OneITB23-Diapositivas.pdf` y `OneITB23-Paquete-maestro.pdf`. | Actualizar tras el cierre de `MOD-06` y `MOD-07` en `MOD-08`. |
+| `docs/entrega_final/DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md` | Memoria integral de Práctica Profesionalizante III con APA 7, requisitos, diseño, arquitectura, gestión, pruebas, manual y anexos | **Fuente v3.0 consolidada y compilada (`MOD-05B`/`MOD-06`, SHA `5ea6b18`)**: 29 `FIGURE_SLOT`, 39 entidades / 67 FKs / 38 migraciones, 11 tablas APA 7, 40 referencias, `816/816` core + `11/11` SQL y `6/6` roles verificados en vivo. | Conservar sincronizada; sin ediciones directas sobre DOCX/PDF. |
+| `docs/entrega_final/GUIA_MAQUETACION_FINAL.md` | Procedimiento reproducible para diagramas, DOCX/PDF, APA 7, impresión, exposición y contingencia | **Actualizada a v4.1 (`MOD-05A`/`MOD-08`)**: 29 figuras (`12` Mermaid `3x` + `6` `.drawio` `DF-04` + `1` infografía 300 DPI + `10` capturas reales `MOD-04`), toolchain `scripts/docs-build/`, Constitución `v2.1.0` y retiro de 16 binarios legacy. | Ajustar solo si cambia una condición de cátedra/imprenta. |
+| `docs/entrega_final/EXPORT_CHECKLIST.md` | Inventario y control de procedencia del paquete de entrega académica, hashes y preflight APA 7 / A4 | **Actualizado a `v3_OFICIAL` (`2026-12-02`)**: registra las huellas SHA-256 verificadas de `v3_OFICIAL.{docx,pdf}`, `OneITB23-Defensa.pptx`, `OneITB23-Diapositivas.pdf`, `OneITB23-Paquete-maestro.pdf`, `defense-content.json` y el acta `MOD-06_ACTA_VISUAL_V3_OFICIAL.md`. | Marcar `LG-01..05` y `DF-08` al ejecutarse presencialmente. |
 | Copia de maquetación (`DOCUMENTO_MAQUETACION.md`) | Copia de trabajo transitoria generada desde el documento base para resolución de `FIGURE_SLOT` e inyección Pandoc | **Artefacto efímero de compilación**: generado determinísticamente por `scripts/docs-build/build-docx.mjs`; no compite con la fuente maestra (`DF-05`). | Mantener excluido de Git; regenerar bajo demanda al compilar el DOCX definitivo. |
-| DOCX APA 7 | Editable institucional con índice, estilos, tablas con bordes y figuras | **Histórico v2.0 en `salida/` + exportación staging v3.0 comprobada**: en `docs/entrega_final/salida/` permanece el corte histórico `OneITB23_Memoria_Tecnica_PP3_2026_v2_OFICIAL_IMPRENTA.docx` (3,55 MB, 63 págs., 2026-11-19); la compilación oficial `v3_OFICIAL` (29 figuras, 39 entidades) se emitirá en `MOD-06`. | Ejecutar `build-all.ps1` tras `MOD-00` y `MOD-04` (`DF-05`). |
-| PDF definitivo | Copia digital e insumo de impresión | **Histórico v2.0 en `salida/` + exportación staging v3.0 comprobada**: en `docs/entrega_final/salida/` permanece el PDF histórico v2.0 (63 págs., 2,55 MB, 2026-11-19); la exportación staging v3.0 validó 72 págs. y espera cierre de `MOD-00`/`MOD-04` para emitir `v3_OFICIAL.pdf` con actas visuales por rango. | Emitir `v3_OFICIAL.pdf` y certificar 100 % de páginas por rango vinculadas al SHA-256 en `MOD-06` (`DF-06`). |
-| Presentación PPTX/PDF | Exposición ante la mesa | **DF-07 generado y sincronizado:** 14 diapositivas con notas y PDF de proyección disponibles localmente; corte de autoría sincronizado `6cd5295` bajo DOC-05 con 803 core y 38 migraciones | Conservar con su fuente y verificar el ejemplar de distribución. |
-| Guion y banco de preguntas | Texto cronometrado, contingencias y hoja de ensayos | **Material de DF-08 disponible:** objetivo de 23 minutos | Restan los dos ensayos cronometrados con el expositor y el registro de sus tiempos reales. |
-| Copia física | Entrega para la mesa | **Pendiente** | Una copia preferentemente a color, anillada o encuadernada (`LG-01`) |
+| DOCX APA 7 | Editable institucional con índice, estilos, tablas con bordes y figuras | **Compilado oficial `v3_OFICIAL` (`DF-05`)**: `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx` (`SHA-256: B0EE534A...E8FE1CEB`, 71 págs., 29 figuras, `.provenance.json` con `WorkingTreeClean: true` sobre `5ea6b18`). | Entregable editable vigente (`v2_OFICIAL_IMPRENTA` queda como antecedente histórico). |
+| PDF definitivo | Copia digital e insumo de impresión | **Compilado oficial `v3_OFICIAL` y auditado `71/71` PASS (`DF-06`)**: `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf` (`SHA-256: B23D4D89...15E8BEEF`, 0 defectos bloqueantes en `MOD-06_ACTA_VISUAL_V3_OFICIAL.md`). | Apto para muestra impresa (`LG-01`) tras ratificación *cross-family* final. |
+| Presentación PPTX/PDF y Paquete Maestro | Exposición ante la mesa y guion/Q&A impreso | **Regenerado y auditado `v3.0` (`DF-07`/`MOD-07`)**: `OneITB23-Defensa.pptx`, `OneITB23-Diapositivas.pdf` (`14/14` PASS, 0 obs.) y `OneITB23-Paquete-maestro.pdf` (`16/16` PASS, SHA `5ea6b18`) alineados a `816` core + `11/11` SQL y Constitución `v2.1.0`. | Conservar huellas verificadas; paso manual opcional en PowerPoint si se añaden capturas HD a las láminas. |
+| Guion y banco de preguntas | Texto cronometrado, contingencias y hoja de ensayos | **Material de DF-08 actualizado (`v3.0`):** 23 bloques (23 min) y 20 Q&A en `defense-content.json` y `OneITB23-Paquete-maestro.pdf`. | Restan los dos ensayos cronometrados presenciales con el expositor (`22–25 min`). |
+| Copia física | Entrega para la mesa | **Pendiente (`LG-01`)** | Una copia preferentemente a color, anillada o encuadernada tras muestra de 2 páginas. |
 
-#### Inventario de defensa DF-07 y DF-08
+#### Inventario de defensa DF-07 y DF-08 (`v3.0` — `2026-12-02`)
 
 Directorio local: `docs/academic/defense/`. El material de diapositivas
-(`OneITB23-Defensa.pptx` y `OneITB23-Diapositivas.pdf`) y la fuente estructurada
-(`defense-content.json`) reflejan la línea base de 803 pruebas automáticas core
-(407 frontend Vitest y 396 backend xUnit en Release), 38 migraciones fuente y
-los seis roles institucionales certificados bajo la compuerta DF-07, sincronizados
-con `defense-content.json` (hash `fe80ab479475c4f19cbd41a570724e43f438f3b3f65c7305fabc1d992f75ae7e`).
-El dossier compilado `OneITB23-Paquete-maestro.pdf` permanece catalogado como
-antecedente previo pendiente de actualización editorial posterior; no debe distribuirse
-como sincronizado con las cifras vigentes. El cierre logístico y el SHA de defensa
-se gobiernan en el roadmap.
+(`OneITB23-Defensa.pptx` y `OneITB23-Diapositivas.pdf`), el dossier compilado
+(`OneITB23-Paquete-maestro.pdf`, 16 págs.) y la fuente estructurada
+(`defense-content.json`) fueron regenerados y auditados visualmente (`14/14` + `16/16` PASS)
+sobre el SHA limpio `5ea6b18a8354e9082930c90311378fbe745a669d`, reflejando la línea base de
+**816 pruebas automáticas core** (`420` Vitest en `72` suites + `396` xUnit Release),
+**11/11** pruebas opt-in `GOB12SqlConcurrency`, **39 entidades / 67 FKs / 38 migraciones** y
+la **Constitución `v2.1.0`**.
 
-| Archivo | Disponibilidad | SHA-256 del ejemplar local revisado |
+| Archivo | Disponibilidad | SHA-256 del ejemplar local verificado |
 | --- | --- | --- |
-| `OneITB23-Defensa.pptx` | Entrega local, ignorada por Git | `e79ea19f8082636b542c1196af46c96ab131738c56844fb0ed454ce3ac8642d1` |
-| `OneITB23-Diapositivas.pdf` | Entrega local, ignorada por Git | `d259eaff11798378a8895a497dbb814f32c158cb11ac980fa0c478ecf46a1258` |
-| `OneITB23-Paquete-maestro.pdf` | Entrega local (antecedente pendiente de actualización editorial DF-07/DF-08, no vigente) | `c1c34069d859ee7f43f22ab149ec3b70059bb01e28d162de2cedf158d9c935be` |
-| `defense-content.json` | Fuente versionada | `fe80ab479475c4f19cbd41a570724e43f438f3b3f65c7305fabc1d992f75ae7e` |
+| `OneITB23-Defensa.pptx` | Entrega local, ignorada por Git (`14` slides, notas + 5 KPIs sincronizados) | `D6832103FE41B6B2BD35FE3D2C5D076CE0760A3031CF86299E7954826223D5DF` |
+| `OneITB23-Diapositivas.pdf` | Entrega local, ignorada por Git (`14/14` PASS visual) | `4357C375E88ACD417490AF718019358CA315BE4D3D1B15CF09662CAC465AFF3F` |
+| `OneITB23-Paquete-maestro.pdf` | Entrega local, ignorada por Git (`16/16` PASS visual, SHA `5ea6b18`) | `546163E96FF9F05D7492F7280BCACA0107C9C940D560A77953C2F432E91B307A` |
+| `defense-content.json` | Fuente versionada en Git (`v3.0`) | `CF7F7C316ABCE94787A2EDFE28DC64689F39483718AD862F6B5ABEF49F59FFD7` |
 
 En otra máquina, recuperar los tres binarios de la copia de entrega de Local AGY,
 colocarlos en ese directorio y contrastar sus huellas con `Get-FileHash -Algorithm SHA256`.
@@ -171,7 +169,7 @@ vista resumida claramente identificada y de mantenimiento razonable.
 
 | Recurso | Función | Política |
 |---|---|---|
-| `core-web/` | Contexto compacto para Gemini u otra IA externa | **Pendiente de regeneración**: corte Spec 217 del 2026-08-05; regenerar con línea base core 803 y la normalización documental posterior | Apto para subir como contexto derivado; regenerar cuando cambien contratos, métricas, arquitectura o riesgos canónicos |
+| `core-web/` | Contexto compacto para Gemini u otra IA externa | **Regenerado y sincronizado al 2026-12-02**: actualizado con línea base `816/816` core + `11/11` SQL, `39` DbSets / `67` FKs / `38` migraciones, Constitución `v2.1.0` (3 Pools), 6 brechas `GAP-*` y paquete `v3_OFICIAL`. | Apto para subir como contexto derivado; regenerar nuevamente solo si cambian contratos, métricas o riesgos canónicos |
 | `.specify/`, `.agents/`, `AGENTS.md`, `GUIA_SPECKIT.md`, `specs/` | Constitución, templates, flujo Speckit, instrucciones de agentes y preflight certificador | **Gobernanza y herramientas versionadas**: Constitución v2.1.0 (enmienda `GOB-20261201-03` sobre `v2.0.0` ratificada en `GOB-20261201-01-R2`: enrutamiento 3-Pools `Pool A Codex` / `Pool B Antigravity Gemini 4` / `Pool C Antigravity Anthropic`, disciplina de esfuerzo unificada, fallback `read-only` no bloqueante sin autorratificación, `prompt.txt` serializado y contexto preventivo), preflight parametrizado (`816/816` core verificados en `release/2026-11-19-etapa-final-code-freeze`) y specs activas/históricas | Versionados en Git para asegurar paridad de tooling; los estados locales de agentes y perfiles efímeros se excluyen en `.gitignore` |
 | Plantilla DOCX y programa de la materia en raíz | Fuentes institucionales de entrada | Conservar como referencia local; no tratarlos como documentación técnica del sistema |
 | Scripts de secretos y archivos `.env` locales | Configuración privada | Deben permanecer ignorados, sin valores reales en documentación ni commits |

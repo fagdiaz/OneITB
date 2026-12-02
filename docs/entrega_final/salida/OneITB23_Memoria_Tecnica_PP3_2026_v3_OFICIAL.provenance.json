@@ -1,0 +1,30 @@
+﻿{
+    "Timestamp":  "2026-12-02T00:17:27-03:00",
+    "Version":  "3.0",
+    "CutoffDate":  "Diciembre de 2026",
+    "Mode":  "OFFICIAL",
+    "EditorialAuditStatus":  "AUDITADO_VISUALMENTE_100PCT_PASS_CON_OBS_MENORES",
+    "VisualAuditActa":  "docs/entrega_final/modulos/MOD-06_ACTA_VISUAL_V3_OFICIAL.md",
+    "GitBranch":  "release/2026-11-19-etapa-final-code-freeze",
+    "GitHeadSha":  "5ea6b18a8354e9082930c90311378fbe745a669d",
+    "WorkingTreeClean":  true,
+    "CommandInvoked":  "scripts/docs-build/build-all.ps1 -Version \"3.0\" -CutoffDate \"Diciembre de 2026\" -OutName \"OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL\" -RebuildReference",
+    "NodeVersion":  "v22.13.0",
+    "PandocVersion":  "3.10",
+    "OfficeVersion":  "16.0 (build 16.0.20625)",
+    "ComCleanupStatus":  "RELEASED_AND_GC_COLLECTED",
+    "Inputs":  {
+                   "DocumentoBasePath":  "F:\\React\\OneITB23\\docs\\entrega_final\\DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md",
+                   "DocumentoBaseSha256":  "76F4CD1B9AAFCAEBB59B47FCA7C0E5A365D628CB2155E5A90943C354396EE428",
+                   "FiguresManifestPath":  "F:\\React\\OneITB23\\scripts\\docs-build\\figures.manifest.json",
+                   "FiguresManifestSha256":  "7D2C1B1D62F1988C4CC65B52CDEE6FF8F695D78C74F142B70927FAE6EEB08A37",
+                   "ReferencePath":  "F:\\React\\OneITB23\\docs\\entrega_final\\plantillas_y_memoria\\OneITB23_Pandoc_Reference.docx",
+                   "ReferenceSha256":  "FC2C09463DA7D508B99A6C15E4934EDBACF31CA95CA5A49169DE9D47C0093DD2"
+               },
+    "ReferenceSha256":  "FC2C09463DA7D508B99A6C15E4934EDBACF31CA95CA5A49169DE9D47C0093DD2",
+    "Pages":  71,
+    "DocxPath":  "F:\\React\\OneITB23\\docs\\entrega_final\\salida\\OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx",
+    "DocxSha256":  "B0EE534AECAACBE174EED6B64ABBA9C971F9040EB86D154CBFCCE8E8E8FE1CEB",
+    "PdfPath":  "F:\\React\\OneITB23\\docs\\entrega_final\\salida\\OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf",
+    "PdfSha256":  "B23D4D8913E03254934D1CDB6F3B37DF188695D944BFE1B5D54CD9AB15E8BEEF"
+}

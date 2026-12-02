@@ -19,6 +19,23 @@ antigua; cada nuevo cierre debe incorporarse inmediatamente debajo de este bloqu
   como registro histórico de ramas y pueden mencionar nombres o rutas ya reemplazados.
 
 ---
+## [2026-12-02] - Spec 220 · Cierre Técnico-Documental Integrado (`MOD-00` a `MOD-08`), Gobernanza `v2.1.0` y Paquete Oficial `v3_OFICIAL` - branch: release/2026-11-19-etapa-final-code-freeze
+
+### Cierre Técnico-Documental Integrado (`MOD-00` a `MOD-08`, Spec 220)
+
+- **Estado:** Cierre técnico y editorial ejecutado y auditado (`101/101` páginas visuales PASS, `816/816` core + `11/11` SQL `GOB12SqlConcurrency`, `6/6` roles en vivo); pendiente ratificación *cross-family* final (`prompt.txt`) y logística presencial (`DF-08` ensayos y `LG-01`–`LG-05`).
+- **Commits consolidados:** `23165e1` (Lote 1 Auditoría Estudiante), `6b63e96` (Lote 2 Gobernanza `v2.1.0` 3-Pools), `7500145` (Lote 3 Memoria `v3.0`, `DF-04`, toolchain `scripts/docs-build/` y evidencia `MOD-00`/`MOD-04`), `5ea6b18` (Reconciliación `v3.0`, pulido `mockup-07`/`diagram-06`, retiro de 16 binarios legacy huérfanos y alineación de skills `v2.1.0`).
+- **Validaciones y entregables registrados:**
+  1. **Gobernanza `v2.1.0` (`GOB-20261201-03`):** Enrutamiento multi-modelo en 3 Pools independientes (`Pool A` Codex, `Pool B` Antigravity Gemini 4, `Pool C` Antigravity Anthropic), disciplina de esfuerzo unificada (veto `Bajo`/`Low`, restricción `Muy Alto`/`xHigh`), fallback `read-only` no bloqueante sin autorratificación y bloque de continuidad obligatorio.
+  2. **Remediación `GOB-20261201-02` (`10/10`) y Pre-Auditoría Aislada (`Pool B`):** Verificación 10/10 en `ratificaciones/PRE_AUDITORIA_POOLB_GOB_20261201_02_R2.md` y resolución inmediata de las 6 observaciones menores detectadas (fila `DOCUMENTATION_STATUS.md:175`, truncamiento `#token` en `06-secuencia-inicio-sesion.mmd`, `CommandInvoked` en `build-all.ps1`, pill `v2.1.0` en `11-cronograma-macro-2023-2026`, skills auxiliares y consistencia `v3.0`).
+  3. **QA Manual 6/6 Roles (`MOD-00`) y Capturas Reales (`MOD-04`):** Verificados en vivo Profesor, Moderador, Administrador (7/7 pestañas), Egresado y Empleador (`CandidateCvDialog` sobre CV congelado + fallback legado) sumados a Estudiante (`0` errores consola/GraphQL, backend `API Graphql/` 100 % inmutable vs `37ed360`); reemplazadas las 10 capturas en `assets/mockups/mockup-01..10.png` (Clean Tech Light, `07` retomada en sesión `Egresado` sin textos E2E, QA visual 10/10 PASS; techo técnico `1024×640` de `webview_browser` documentado honestamente).
+  4. **Compilación Oficial `MOD-06` y Defensa `MOD-07` sobre SHA limpio `5ea6b18` (`WorkingTreeClean: true`):**
+     - `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx` (`SHA-256: B0EE534A...E8FE1CEB`) y `.pdf` (`71` págs., `29/29` figuras APA 7, `SHA-256: B23D4D89...15E8BEEF`) auditados `71/71` páginas en 4 lotes paralelos aislados (**PASS CON OBS. MENORES**, `0` bloqueantes).
+     - `OneITB23-Defensa.pptx` (`SHA-256: D6832103...6223D5DF`), `OneITB23-Diapositivas.pdf` (`14/14` **PASS**, `0` obs., `SHA-256: 4357C375...465AFF3F`) y `OneITB23-Paquete-maestro.pdf` (`16/16` **PASS**, `SHA-256: 546163E9...91B307A`).
+     - Actas consolidadas en `docs/entrega_final/modulos/MOD-06_ACTA_VISUAL_V3_OFICIAL.md` y huellas en `docs/entrega_final/EXPORT_CHECKLIST.md`.
+  5. **Cierre Técnico `MOD-08` y `core-web/`:** Corregida guarda null-safe de `$porcelain` en `.agents/skills/speckit-stabilize/scripts/preflight_stabilize.ps1:356` para árboles 100 % limpios; preflight oficial certificado `9/9` PASS (`WorkingTreeClean: true`, `Certified: true`, `396/396` xUnit + `420/420` Vitest en `72` suites = `816/816` core) + corrida separada `GOB12SqlConcurrency` (`11/11` PASS sobre `oneitb23-sql`) + regeneración completa de `core-web/` al `2026-12-02`.
+
+---
 ## [2026-11-19] - Auditoría Manual Rol Estudiante y Estabilización Arquitectónica (EST-01 a EST-03) - branch: release/2026-11-19-etapa-final-code-freeze
 
 ### Auditoría Manual Rol Estudiante y Estabilización Arquitectónica (EST-01 a EST-03)
