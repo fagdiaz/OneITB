@@ -1,17 +1,18 @@
-# Estado de Cierre y Handoff Operativo — OneITB23 (2026-12-02)
+# Estado de Cierre Integral y Handoff Operativo — OneITB23 (2026-12-02)
 
-- **Estado de Cierre Técnico y Editorial:** **COMPLETADO Y RATIFICADO CROSS-FAMILY (`APROBADO CON OBSERVACIONES`)** por `Pool A · Canal 1 · 6.2 Astra (Alto)` en `docs/audit/ratificaciones/RATIFICACION_HARDENING_GRAPHQL_2026-12-02.md` (`OBS-01` cerrada en `ROADMAP.md`; `OBS-02`/`OBS-03` documentadas como límites conocidos sin cambios adicionales de producción).
+- **Estado de Cierre Técnico y Editorial:** **COMPLETADO, CERTIFICADO Y AUDITADO** (`MOD-00` a `MOD-08` + Hardening GraphQL ratificado por `Pool A · 6.2 Astra` en `RATIFICACION_HARDENING_GRAPHQL_2026-12-02.md` + Auditoría Modular `A1–A3` + Cierre `OBS-02` en `AUDITORIA_MODULAR_A1_A2_A3_2026-12-02.md`).
 - **Rama publicada en `origin`:** `release/2026-11-19-etapa-final-code-freeze`
-- **Evidencia certificada sobre árbol limpio (`WorkingTreeClean: true`, SHA `1b92b58`):**
-  - `docs/audit/evidencias/PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json`: `Certified: true`, `9/9` PASS (`409/409` xUnit Release + `420/420` Vitest en `72` suites = **`829/829` core**, `oxlint 0/0`, `0` drift EF Core sobre 39 entidades / 67 FKs / 38 migraciones).
-  - `docs/audit/evidencias/SQL_CONCURRENCY_MOD08_2026-12-02.md`: **`11/11` PASS** (`GOB12SqlConcurrency`, SQL Server 2022 `oneitb23-sql`, mismo SHA `1b92b58`).
-- **Paquete oficial `v3.0` (`d715598`, 5/5 hashes SHA-256 recomputados y verificados por `6.2 Astra`):**
+- **Evidencia certificada sobre árbol limpio (`WorkingTreeClean: true`, SHA `305fe2b`):**
+  - `docs/audit/evidencias/PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json`: `Certified: true`, `9/9` PASS (`417/417` xUnit Release + `420/420` Vitest en `72` suites = **`837/837` core**, `oxlint 0/0`, `0` drift EF Core sobre 39 entidades / 67 FKs / 38 migraciones).
+  - `docs/audit/evidencias/SQL_CONCURRENCY_MOD08_2026-12-02.md`: **`11/11` PASS** (`GOB12SqlConcurrency`, SQL Server 2022 `oneitb23-sql`, mismo SHA `305fe2b`).
+- **Paquete oficial `v3.0` (`8952144`, `WorkingTreeClean: true`, auditoría visual delta `9/9` PASS):**
   - `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.{docx,pdf}` (`73` págs., `29/29` figuras APA 7)
-  - `docs/academic/defense/OneITB23-Defensa.pptx` y `OneITB23-Diapositivas.pdf` (`14` slides, S11 `420/420`, `409/409`, `38`)
-  - `docs/academic/defense/OneITB23-Paquete-maestro.pdf` (`16` págs.)
+  - `docs/academic/defense/OneITB23-Defensa.pptx` y `OneITB23-Diapositivas.pdf` (`14` slides, S11 `420/420`, `417/417`, `38`)
+  - `docs/academic/defense/OneITB23-Paquete-maestro.pdf` (`16` págs., SHA `8952144`)
+  - `docs/academic/defense/SIMULACRO_TRIBUNAL_EXPLICADO_DESDE_CERO.md` (10 preguntas difíciles nuevas explicadas desde cero + `archivo:línea` + test exacto)
 
 ## Próximos Pasos Exclusivamente Presenciales / Externos
 
-1. **`DF-08` (Ensayos):** Ejecutar al menos dos ensayos orales cronometrados de 22–25 min apoyados en `OneITB23-Paquete-maestro.pdf` y `scripts/Test-DefenseDemoReadiness.ps1`.
-2. **`LG-01`–`LG-05` (Logística Física):** Imprimir muestra de 2 páginas (`p. 15`/`50` + vista DER `p. 27`/`29`/`31`), producir 1 copia color encuadernada de las `73` páginas, probar notebook + HDMI y armar pendrive de contingencia contrastando los 5 hashes SHA-256 de `docs/entrega_final/EXPORT_CHECKLIST.md §5.2`.
+1. **`DF-08` (Ensayos):** Estudiar `SIMULACRO_TRIBUNAL_EXPLICADO_DESDE_CERO.md` + `OneITB23-Paquete-maestro.pdf` y ejecutar dos ensayos orales cronometrados de 22–25 min.
+2. **`LG-01`–`LG-05` (Logística Física):** Imprimir muestra de 2 páginas (`p. 15`/`50` + vista DER `p. 27`/`29`/`31`), producir 1 copia color encuadernada de las `73` páginas, probar notebook + HDMI y copiar la carpeta verificada `OneITB23_Defensa_2026/` al pendrive de contingencia.
 3. **`PR-01`–`PR-04`, `PR-06`, `PR-07` (Externos post-defensa):** Credenciales reales SMTP, Redis, Cloudinary, cierre tenant Entra ID, observabilidad central y antivirus/CDR (no bloquean la defensa académica controlada).
