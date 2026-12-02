@@ -100,6 +100,7 @@ TestResults/
 # Runtime uploads
 API Graphql/OneITB/wwwroot/uploads/*
 !API Graphql/OneITB/wwwroot/uploads/.gitkeep
+API Graphql/OneITB/private_uploads/
 API Graphql/OneITB/App_Data/DataProtection-Keys/*
 !API Graphql/OneITB/App_Data/DataProtection-Keys/.gitkeep
 # Development key-ring versions are runtime secrets; keep only explicit .gitkeep files.
@@ -166,6 +167,10 @@ pnpm-debug.log*
 *.docx
 *.pptx
 *.xlsx
+~$*.docx
+~$*.pptx
+~$*.xlsx
+~WRL*.tmp
 OneITB doc TEAMS/
 "Programa 2026 - Prácticas Profesionalizantes III- TSA (1).pdf"
 "Prácticas Profesionalizantes III - Plantilla de documento base (1).docx"
@@ -185,7 +190,10 @@ Credenciales*.txt
 # Core governance skills in .agents/, constitution/templates in .specify/, AGENTS.md,
 # and feature specifications in specs/ are tracked in Git for clone reproducibility.
 .antigravitycli/
+.codex/
 .system_generated/
+.tmp/
+logs/
 .agents/**/local/
 .specify/**/scratch/
 specs/**/runtime-*.ps1
@@ -213,5 +221,6 @@ BACKUP_*.patch
 # Superseded local branding drafts retained only for visual comparison
 /FrontEnd/OneItb-FE/src/assets/logo-oneitb-dark-mode-old.png
 
-# Local SQL Server backups created by the guarded demo rebaseline
+# Local SQL Server backups and offline Git bundles
 backups/
+*.bundle
