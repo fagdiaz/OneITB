@@ -200,8 +200,19 @@ namespace OneItb.Controllers
 
                 if (_context != null)
                 {
-                    _context.PrivateUploads.Add(privateUpload);
-                    await _context.SaveChangesAsync(cancellationToken);
+                    try
+                    {
+                        _context.PrivateUploads.Add(privateUpload);
+                        await _context.SaveChangesAsync(cancellationToken);
+                    }
+                    catch
+                    {
+                        if (System.IO.File.Exists(physicalPath))
+                        {
+                            try { System.IO.File.Delete(physicalPath); } catch { /* ignore */ }
+                        }
+                        throw;
+                    }
                 }
 
                 return Ok(new

@@ -64,13 +64,13 @@ Conforme a la Constitución §IX y a la reconciliación oficial de [ROADMAP.md](
 
 > **Declaración de Procedencia de Métricas y Preflight R5:** Conforme a la corrida oficial de certificación ejecutada el 19/11/2026 (`evidencias/PREFLIGHT_CERTIFIED_AUDITORIA_ESTUDIANTE_2026-11-19.json`), la línea base de **816 pruebas** (396 backend xUnit + 420 frontend Vitest) ha quedado formalmente **CERTIFICADA** al 100% PASS sobre la rama `release/2026-11-19-etapa-final-code-freeze`, con 9/9 compuertas aprobadas, 0 pruebas fallidas y 0 omitidas (`-ExpectedBackendBaseline 396 -ExpectedFrontendBaseline 420`).
 
-### D. Cierre Técnico-Documental Integrado `MOD-00` a `MOD-08` + Hardening Quirúrgico GraphQL (2026-12-02 — Árbol Limpio `WorkingTreeClean: true`)
+### D. Cierre Técnico-Documental Integrado `MOD-00` a `MOD-08` + Hardening GraphQL y Auditoría Modular `A1–A3` (2026-12-02 — Árbol Limpio `WorkingTreeClean: true`)
 
 | Categoría | Total | Pasadas | Falladas | Omitidas | Notas de Ejecución |
 |---|:---:|:---:|:---:|:---:|---|
-| **Backend Ordinario (xUnit Release)** | **409** | **409** | 0 | 0 | Delta quirúrgico autorizado en capa de esquema/privacidad GraphQL (`GraphQlTypeConfiguration.cs`, `UserEmailByIdDataLoader`, `JobOfferFilter`/`JobOfferSort`, exclusión de `Subject.AcademicResources`, gate de moderación en contadores de reportes y `+13` pruebas en `UserGraphQlPrivacyHardeningTests.cs`); `0` cambios en modelo EF Core (`39` `DbSet`s / `67` FKs / `38` migraciones / `0` drift respecto de `37ed360`); `0` advertencias / `0` errores. |
+| **Backend Ordinario (xUnit Release)** | **417** | **417** | 0 | 0 | Delta quirúrgico autorizado en esquema GraphQL (`GraphQlTypeConfiguration.cs`, `UserEmailByIdDataLoader`, `JobOfferFilter`/`JobOfferSort`, `Subject.AcademicResources`) + cierre `OBS-02` (`+4` tests incl. suscripción `MessageReceived`) + cierre `A1-03/04`, `A2-04`, `A3-01/02/04/05` (`+4` tests; `+21` tests totales sobre `396`); `0` cambios en modelo EF Core (`39` `DbSet`s / `67` FKs / `38` migraciones / `0` drift respecto de `37ed360`); `0` advertencias / `0` errores. |
 | **Frontend Ordinario (Vitest)** | **420** | **420** | 0 | 0 | `72` suites en verde (`0` omitidas); limpieza de campos no usados (`employer.email` en `jobs.js` y `totalReportsReceived` en `inquiries.js`); `oxlint 1.94.0` con `0` advertencias / `0` errores; build Vite de producción en verde. |
-| **Subtotal Línea Base Core Certificada** | **829** | **829** | **0** | **0** | **Preflight oficial sobre árbol limpio (`WorkingTreeClean: true`) en `evidencias/PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json` (`9/9` PASS, `Certified: true`; evolución sobre el preflight previo de `816/816` en `5b09284`).** |
+| **Subtotal Línea Base Core Certificada** | **837** | **837** | **0** | **0** | **Preflight oficial sobre árbol limpio (`WorkingTreeClean: true`) en `evidencias/PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json` (`9/9` PASS, `Certified: true`; evolución sobre `829/829` en `1b92b58` y `816/816` en `5b09284`).** |
 | **Opt-in: Concurrencia SQL (`GOB12SqlConcurrency`)** | **11** | **11** | 0 | 0 | Ejecutada y reportada por separado sobre el mismo SHA limpio contra SQL Server 2022 real (`oneitb23-sql`; `evidencias/SQL_CONCURRENCY_MOD08_2026-12-02.md`). |
 | **Smoke HTTP en Vivo (`/graphql` Kestrel + SQL)** | **6 sondas** | **6 sondas** | 0 | 0 | Sondas positivas y negativas en vivo (`Subject.academicResources` y oráculo `JobOfferFilter` rechazados, `0` leaks en `inquiriesPage`/`jobOffers`, `me` preserva email propio, `17/17` emails resueltos por `UserEmailByIdDataLoader` para `Administrador`, `KESTREL_CLEANUP_ALIVE=False`; `ratificaciones/AUDITORIA_PRIVACIDAD_USER_GRAPHQL_2026-12-02.md`). |
 | **QA Manual en Vivo (6/6 Roles Institucionales)** | **6 roles** | **6 roles** | 0 | 0 | Estudiante (`2026-11-19`) + Profesor, Moderador, Administrador, Egresado y Empleador (`2026-12-01`, `MOD-00_CHECKLIST_QA_5_ROLES.md`); `0` errores consola/GraphQL y `0` defectos funcionales/seguridad. |
@@ -80,21 +80,21 @@ Conforme a la Constitución §IX y a la reconciliación oficial de [ROADMAP.md](
 
 ## 3. Compuertas de Preflight y Certificación Oficial (speckit-stabilize)
 
-Ejecución oficial mediante `.agents/skills/speckit-stabilize/scripts/preflight_stabilize.ps1 -RunTests $true -Certify -ExpectedBackendBaseline 409 -ExpectedFrontendBaseline 420 -AuthorizedBranch "release/2026-11-19-etapa-final-code-freeze"`:
+Ejecución oficial mediante `.agents/skills/speckit-stabilize/scripts/preflight_stabilize.ps1 -RunTests $true -Certify -ExpectedBackendBaseline 417 -ExpectedFrontendBaseline 420 -AuthorizedBranch "release/2026-11-19-etapa-final-code-freeze"`:
 
 * **Veredicto Oficial:** **PASS (CERTIFICADO)**
-* **Salida Certificada Vigente (`MOD-08` + Hardening GraphQL 02/12/2026 — Árbol Limpio):** [`./evidencias/PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json`](./evidencias/PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json) (`Certified: true`, `WorkingTreeClean: true`, 829 pruebas PASS: `409` xUnit + `420` Vitest, 9/9 compuertas sobre corte limpio post-`d715598`) + [`./evidencias/SQL_CONCURRENCY_MOD08_2026-12-02.md`](./evidencias/SQL_CONCURRENCY_MOD08_2026-12-02.md) (`11/11` SQL Server 2022 mismo SHA).
+* **Salida Certificada Vigente (`MOD-08` + Hardening GraphQL y `A1–A3` 02/12/2026 — Árbol Limpio):** [`./evidencias/PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json`](./evidencias/PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json) (`Certified: true`, `WorkingTreeClean: true`, 837 pruebas PASS: `417` xUnit + `420` Vitest, 9/9 compuertas sobre árbol limpio) + [`./evidencias/SQL_CONCURRENCY_MOD08_2026-12-02.md`](./evidencias/SQL_CONCURRENCY_MOD08_2026-12-02.md) (`11/11` SQL Server 2022 mismo SHA).
 * **Salida Certificada Previa (Lote Estudiante 19/11/2026):** [`./evidencias/PREFLIGHT_CERTIFIED_AUDITORIA_ESTUDIANTE_2026-11-19.json`](./evidencias/PREFLIGHT_CERTIFIED_AUDITORIA_ESTUDIANTE_2026-11-19.json) (`Certified: true`, 816 pruebas PASS, 9/9 compuertas).
 * **Salida Certificada Previa (Corte 6cd5295):** [`./evidencias/PREFLIGHT_CERTIFIED_6cd5295.json`](./evidencias/PREFLIGHT_CERTIFIED_6cd5295.json) (`Certified: true`, 803 pruebas PASS, 9/9 compuertas).
 * **Salida Histórica de Referencia (Corte 37ed360):** [`./evidencias/PREFLIGHT_CERTIFIED_91d57f9.json`](./evidencias/PREFLIGHT_CERTIFIED_91d57f9.json) (785 pruebas core).
 
-| N.º | Compuerta | Severidad | Estado | Respaldo / Detalle (`MOD-08` + Hardening GraphQL, árbol limpio) |
+| N.º | Compuerta | Severidad | Estado | Respaldo / Detalle (`MOD-08` + Hardening GraphQL y `A1–A3`, árbol limpio) |
 |---|---|:---:|:---:|---|
 | 1 | `git-diff-check` | P1 | **PASS** | 0 conflictos de formato o saltos de línea (0 errores). |
 | 2 | `secret-leak-and-untracked-configs` | P0 | **PASS** | 0 tokens JWT, contraseñas planas o archivos `.env` en seguimiento. |
 | 3 | `backend-dotnet-build` | P0 | **PASS** | Compilación Release net8.0: 0 errores / 0 advertencias. |
 | 4 | `frontend-vite-build` | P0 | **PASS** | Empaquetado de producción Vite en verde (`0` errores). |
-| 5 | `backend-regression-suite` | P0 | **PASS** | 409/409 xUnit superadas sin omisiones (`+13` pruebas de privacidad GraphQL en `UserGraphQlPrivacyHardeningTests.cs`). |
+| 5 | `backend-regression-suite` | P0 | **PASS** | 417/417 xUnit superadas sin omisiones (`+21` pruebas de hardening GraphQL, suscripciones, alcance docente/regularidad y Outbox). |
 | 6 | `frontend-regression-suite` | P0 | **PASS** | 420/420 Vitest superadas en 72 suites sin omisiones. |
 | 7 | `frontend-oxlint-check` | P1 | **PASS** | 0 advertencias y 0 errores sobre 222 archivos analizados (`oxlint 1.94.0`). |
 | 8 | `ef-pending-model-changes` | P1 | **PASS** | 0 cambios pendientes entre modelo de entidades EF Core 8 (39 `DbSet`s / 67 FKs / 38 migraciones) y snapshot (0 drift vs `37ed360`). |

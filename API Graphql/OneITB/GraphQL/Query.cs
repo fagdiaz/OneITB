@@ -475,7 +475,8 @@ namespace GraphQL.GraphQL
             string? searchTerm,
             AcademicResourceCategory? category,
             [Service] IAcademicService academicService,
-            [Service] IHttpContextAccessor httpContextAccessor)
+            [Service] IHttpContextAccessor httpContextAccessor,
+            CancellationToken cancellationToken)
         {
             try
             {
@@ -484,7 +485,8 @@ namespace GraphQL.GraphQL
                     GetAuthenticatedRole(httpContextAccessor),
                     subjectId,
                     searchTerm,
-                    category);
+                    category,
+                    cancellationToken);
             }
             catch (InvalidOperationException ex)
             {
@@ -502,7 +504,8 @@ namespace GraphQL.GraphQL
             string? searchTerm,
             AcademicResourceCategory? category,
             [Service] IAcademicService academicService,
-            [Service] IHttpContextAccessor httpContextAccessor)
+            [Service] IHttpContextAccessor httpContextAccessor,
+            CancellationToken cancellationToken)
         {
             try
             {
@@ -511,7 +514,8 @@ namespace GraphQL.GraphQL
                     GetAuthenticatedRole(httpContextAccessor),
                     subjectId,
                     searchTerm,
-                    category);
+                    category,
+                    cancellationToken);
             }
             catch (InvalidOperationException ex)
             {
@@ -526,11 +530,14 @@ namespace GraphQL.GraphQL
         [Authorize]
         public async Task<IReadOnlyList<AcademicProgress>> GetMyAcademicProgress(
             [Service] IAcademicService academicService,
-            [Service] IHttpContextAccessor httpContextAccessor)
+            [Service] IHttpContextAccessor httpContextAccessor,
+            CancellationToken cancellationToken)
         {
             try
             {
-                return await academicService.GetMyAcademicProgressAsync(GetAuthenticatedUserId(httpContextAccessor));
+                return await academicService.GetMyAcademicProgressAsync(
+                    GetAuthenticatedUserId(httpContextAccessor),
+                    cancellationToken);
             }
             catch (InvalidOperationException ex)
             {
@@ -542,14 +549,16 @@ namespace GraphQL.GraphQL
         public async Task<IReadOnlyList<AcademicProgress>> GetAcademicProgressForUser(
             Guid userId,
             [Service] IAcademicService academicService,
-            [Service] IHttpContextAccessor httpContextAccessor)
+            [Service] IHttpContextAccessor httpContextAccessor,
+            CancellationToken cancellationToken)
         {
             try
             {
                 return await academicService.GetAcademicProgressForUserAsync(
                     GetAuthenticatedUserId(httpContextAccessor),
                     GetAuthenticatedRole(httpContextAccessor),
-                    userId);
+                    userId,
+                    cancellationToken);
             }
             catch (InvalidOperationException ex)
             {
@@ -580,7 +589,7 @@ namespace GraphQL.GraphQL
             }
         }
 
-        [Authorize(Roles = new[] { "Administrador", "Moderador", "Profesor" })]
+        [Authorize(Roles = new[] { "Administrador", "Profesor" })]
         [GraphQLName("sectionRoster")]
         public async Task<SectionRosterPage> GetSectionRoster(
             Guid sectionId,

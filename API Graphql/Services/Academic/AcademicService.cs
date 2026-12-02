@@ -482,7 +482,9 @@ namespace Services.Academic
 
             IQueryable<CourseSection> query = _context.CourseSections
                 .AsNoTracking()
-                .Where(cs => cs.Instructors.Any(si => si.ProfessorId == professorId && si.Professor.IsActive));
+                .Where(cs =>
+                    cs.Instructors.Any(si => si.ProfessorId == professorId && si.Professor.IsActive) &&
+                    _context.UserCareers.Any(uc => uc.UserId == professorId && uc.CareerId == cs.Subject.CareerId));
 
             if (subjectId > 0)
             {
@@ -520,6 +522,7 @@ namespace Services.Academic
 
             CourseSection? section = await _context.CourseSections
                 .AsNoTracking()
+                .Include(cs => cs.Subject)
                 .FirstOrDefaultAsync(cs => cs.Id == sectionId, cancellationToken);
 
             if (section is null)
@@ -527,15 +530,16 @@ namespace Services.Academic
                 throw new InvalidOperationException("La comisión no existe.");
             }
 
-            bool isPrivileged = string.Equals(callerRole, "Administrador", StringComparison.OrdinalIgnoreCase) ||
-                                string.Equals(callerRole, "Moderador", StringComparison.OrdinalIgnoreCase);
+            bool isPrivileged = string.Equals(callerRole, "Administrador", StringComparison.OrdinalIgnoreCase);
 
             if (!isPrivileged)
             {
                 bool isInstructor = await _context.SectionInstructors
                     .AnyAsync(si => si.SectionId == sectionId && si.ProfessorId == callerId && si.Professor.IsActive, cancellationToken);
+                bool hasCareerScope = isInstructor && await _context.UserCareers
+                    .AnyAsync(uc => uc.UserId == callerId && uc.CareerId == section.Subject.CareerId, cancellationToken);
 
-                if (!isInstructor)
+                if (!hasCareerScope)
                 {
                     throw new UnauthorizedAccessException("No tienes permisos para consultar la lista de esta comisión.");
                 }
@@ -597,10 +601,12 @@ namespace Services.Academic
             {
                 bool isInstructor = await _context.SectionInstructors
                     .AnyAsync(si => si.SectionId == input.SectionId && si.ProfessorId == professorId && si.Professor.IsActive, cancellationToken);
+                bool hasCareerScope = isInstructor && await _context.UserCareers
+                    .AnyAsync(uc => uc.UserId == professorId && uc.CareerId == section.Subject.CareerId, cancellationToken);
 
-                if (!isInstructor)
+                if (!hasCareerScope)
                 {
-                    throw new InvalidOperationException("El docente no está asignado a esta comisión.");
+                    throw new InvalidOperationException("El docente no está asignado a esta comisión o no pertenece a su carrera.");
                 }
             }
 
@@ -785,6 +791,9 @@ namespace Services.Academic
                 .Include(c => c.Standing)
                 .Where(c => c.Standing.StudentId == studentId &&
                             c.Standing.CareerId == careerId &&
+                            c.Standing.Status == "Regular" &&
+                            c.Standing.ValidFromUtc <= nowUtc &&
+                            c.Standing.ValidUntilUtc >= nowUtc &&
                             c.Standing.RevokedAtUtc == null &&
                             c.ValidUntil >= nowUtc)
                 .OrderByDescending(c => c.IssuedAt)

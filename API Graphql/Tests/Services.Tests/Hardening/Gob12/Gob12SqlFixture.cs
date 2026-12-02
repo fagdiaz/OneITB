@@ -72,6 +72,9 @@ public sealed class Gob12SqlFixture : IAsyncLifetime
             context.SectionInstructors.AddRange(
                 new SectionInstructor { SectionId = SectionId, ProfessorId = Receiver },
                 new SectionInstructor { SectionId = SectionId, ProfessorId = SecondProfessor });
+            context.UserCareers.AddRange(
+                new UserCareer { UserId = Receiver, Career = career },
+                new UserCareer { UserId = SecondProfessor, Career = career });
             await context.SaveChangesAsync();
             SubjectId = subject.Id;
         }

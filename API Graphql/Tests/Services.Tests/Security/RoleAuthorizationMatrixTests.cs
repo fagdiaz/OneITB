@@ -231,6 +231,7 @@ public sealed class RoleAuthorizationMatrixTests
                 // Historical ownership/instructor links remain after a role downgrade.
                 // Keeping them for every role proves that role gates still apply.
                 context.SectionInstructors.Add(new SectionInstructor { SectionId = SectionId, ProfessorId = ActorId });
+                context.UserCareers.Add(new UserCareer { UserId = ActorId, CareerId = ServiceTestData.CareerId });
                 context.CourseSections.Add(new CourseSection { Id = SectionId, SubjectId = ServiceTestData.SubjectId, Code = "MATRIX", Term = "2026-2C" });
                 context.SectionEnrollments.Add(new SectionEnrollment { SectionId = SectionId, StudentId = TargetId });
                 context.JobOffers.AddRange(

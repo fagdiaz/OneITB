@@ -34,11 +34,14 @@ namespace OneItb.GraphQL.Infrastructure
             Guid? candidateId = await _context.EmployerOnboardingOutboxMessages
                 .AsNoTracking()
                 .Where(message =>
-                    message.Attempts < _options.MaxAttempts &&
-                    message.NextAttemptAt <= utcNow &&
-                    (message.Status == EmployerOutboxStatus.Pending ||
-                     (message.Status == EmployerOutboxStatus.Processing &&
-                      message.LeaseExpiresAt <= utcNow)))
+                    (message.Attempts < _options.MaxAttempts &&
+                     message.NextAttemptAt <= utcNow &&
+                     (message.Status == EmployerOutboxStatus.Pending ||
+                      (message.Status == EmployerOutboxStatus.Processing &&
+                       message.LeaseExpiresAt <= utcNow))) ||
+                    (message.Status == EmployerOutboxStatus.Processing &&
+                     message.LeaseExpiresAt <= utcNow &&
+                     message.Attempts >= _options.MaxAttempts))
                 .OrderBy(message => message.NextAttemptAt)
                 .ThenBy(message => message.CreatedAt)
                 .Select(message => (Guid?)message.Id)
@@ -53,8 +56,32 @@ namespace OneItb.GraphQL.Infrastructure
                 .SingleOrDefaultAsync(
                     item => item.Id == candidateId.Value,
                     cancellationToken);
-            if (message is null ||
-                message.Attempts >= _options.MaxAttempts ||
+            if (message is null)
+            {
+                return false;
+            }
+
+            // A2-04: Recover leases that expired after consuming their final attempt so they reach terminal Failed state.
+            if (message.Status == EmployerOutboxStatus.Processing &&
+                message.LeaseExpiresAt <= utcNow &&
+                message.Attempts >= _options.MaxAttempts)
+            {
+                message.Status = EmployerOutboxStatus.Failed;
+                message.LeaseExpiresAt = null;
+                message.LastErrorCode = "LeaseExpiredExhausted";
+                message.EmployerRequest.EmailDeliveryStatus = EmployerEmailDeliveryStatus.Failed;
+                try
+                {
+                    await _context.SaveChangesAsync(cancellationToken);
+                    return true;
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    return false;
+                }
+            }
+
+            if (message.Attempts >= _options.MaxAttempts ||
                 message.NextAttemptAt > utcNow ||
                 (message.Status != EmployerOutboxStatus.Pending &&
                  !(message.Status == EmployerOutboxStatus.Processing &&

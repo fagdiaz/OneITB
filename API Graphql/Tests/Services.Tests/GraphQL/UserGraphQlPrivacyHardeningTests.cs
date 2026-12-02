@@ -3,6 +3,8 @@ using System.Text.Json;
 using GraphQL.GraphQL;
 using HotChocolate;
 using HotChocolate.Execution;
+using HotChocolate.Subscriptions;
+using OneITB.GraphQL.Subscriptions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -511,14 +513,14 @@ public sealed class UserGraphQlPrivacyHardeningTests
         JsonElement modItem = modDoc.RootElement.GetProperty("data").GetProperty("inquiriesPage").GetProperty("items")
             .EnumerateArray().Single(i => i.GetProperty("user").GetProperty("id").GetGuid() == seeded.PrivateAuthorId);
         Assert.Equal(1, modItem.GetProperty("reportCount").GetInt32());
-        Assert.Equal(1, modItem.GetProperty("user").GetProperty("totalReportsReceived").GetInt32());
+        Assert.Equal(2, modItem.GetProperty("user").GetProperty("totalReportsReceived").GetInt32());
 
         JsonDocument adminDoc = await ExecuteJsonAsync(provider, executor, query, CreatePrincipal(seeded.AdminId, "Administrador"), vars);
         AssertNoErrors(adminDoc);
         JsonElement adminItem = adminDoc.RootElement.GetProperty("data").GetProperty("inquiriesPage").GetProperty("items")
             .EnumerateArray().Single(i => i.GetProperty("user").GetProperty("id").GetGuid() == seeded.PrivateAuthorId);
         Assert.Equal(1, adminItem.GetProperty("reportCount").GetInt32());
-        Assert.Equal(1, adminItem.GetProperty("user").GetProperty("totalReportsReceived").GetInt32());
+        Assert.Equal(2, adminItem.GetProperty("user").GetProperty("totalReportsReceived").GetInt32());
     }
 
     [Fact]
@@ -550,6 +552,189 @@ public sealed class UserGraphQlPrivacyHardeningTests
             """);
 
         AssertHasErrors(anonProbe);
+    }
+
+    [Fact]
+    public async Task UsersProjectedQuery_ResolvesSyntheticEmail_WhenAccountSelectedWithoutEmail_Obs02()
+    {
+        await using ServiceProvider provider = BuildProvider($"oneitb-users-partial-acct-{Guid.NewGuid():N}");
+        SeedContext seeded = await SeedGraphAsync(provider);
+        IRequestExecutor executor = await GetExecutorAsync(provider);
+
+        ClaimsPrincipal admin = CreatePrincipal(seeded.AdminId, "Administrador");
+        JsonDocument doc = await ExecuteJsonAsync(provider, executor, """
+            query {
+              users {
+                id
+                email
+                account {
+                  createdAt
+                }
+              }
+            }
+            """, admin);
+
+        AssertNoErrors(doc);
+        JsonElement privateRow = doc.RootElement.GetProperty("data").GetProperty("users")
+            .EnumerateArray()
+            .Single(u => u.GetProperty("id").GetGuid() == seeded.PrivateAuthorId);
+
+        Assert.Equal("privado@itbeltran.com.ar", privateRow.GetProperty("email").GetString());
+        Assert.NotEqual(JsonValueKind.Null, privateRow.GetProperty("account").GetProperty("createdAt").ValueKind);
+    }
+
+    [Fact]
+    public async Task CommentReportCount_IsMaskedToZeroForStudents_AndVisibleForModeratorAndAdmin_Obs02()
+    {
+        await using ServiceProvider provider = BuildProvider($"oneitb-comment-reports-{Guid.NewGuid():N}");
+        SeedContext seeded = await SeedGraphAsync(provider);
+        IRequestExecutor executor = await GetExecutorAsync(provider);
+
+        const string query = """
+            query($first: Int!) {
+              inquiriesPage(first: $first) {
+                items {
+                  id
+                  user { id }
+                  comments {
+                    id
+                    reportCount
+                  }
+                }
+              }
+            }
+            """;
+        var vars = new Dictionary<string, object?> { ["first"] = 10 };
+
+        JsonDocument peerDoc = await ExecuteJsonAsync(provider, executor, query, CreatePrincipal(seeded.ViewerStudentId, "Estudiante"), vars);
+        AssertNoErrors(peerDoc);
+        JsonElement peerComment = peerDoc.RootElement.GetProperty("data").GetProperty("inquiriesPage").GetProperty("items")
+            .EnumerateArray().Single(i => i.GetProperty("user").GetProperty("id").GetGuid() == seeded.PrivateAuthorId)
+            .GetProperty("comments").EnumerateArray().Single();
+        Assert.Equal(0, peerComment.GetProperty("reportCount").GetInt32());
+
+        JsonDocument modDoc = await ExecuteJsonAsync(provider, executor, query, CreatePrincipal(seeded.ModeratorId, "Moderador"), vars);
+        AssertNoErrors(modDoc);
+        JsonElement modComment = modDoc.RootElement.GetProperty("data").GetProperty("inquiriesPage").GetProperty("items")
+            .EnumerateArray().Single(i => i.GetProperty("user").GetProperty("id").GetGuid() == seeded.PrivateAuthorId)
+            .GetProperty("comments").EnumerateArray().Single();
+        Assert.Equal(1, modComment.GetProperty("reportCount").GetInt32());
+
+        JsonDocument adminDoc = await ExecuteJsonAsync(provider, executor, query, CreatePrincipal(seeded.AdminId, "Administrador"), vars);
+        AssertNoErrors(adminDoc);
+        JsonElement adminComment = adminDoc.RootElement.GetProperty("data").GetProperty("inquiriesPage").GetProperty("items")
+            .EnumerateArray().Single(i => i.GetProperty("user").GetProperty("id").GetGuid() == seeded.PrivateAuthorId)
+            .GetProperty("comments").EnumerateArray().Single();
+        Assert.Equal(1, adminComment.GetProperty("reportCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task MyJobOffers_RejectsRelationalFilterOracleOnEmployerAndApplications_Obs02()
+    {
+        await using ServiceProvider provider = BuildProvider($"oneitb-myjobs-filter-{Guid.NewGuid():N}");
+        SeedContext seeded = await SeedGraphAsync(provider);
+        IRequestExecutor executor = await GetExecutorAsync(provider);
+
+        ClaimsPrincipal employer = CreatePrincipal(seeded.EmployerId, "Empleador");
+
+        JsonDocument employerOracle = await ExecuteJsonAsync(provider, executor, """
+            query {
+              myJobOffers(where: { employer: { firstName: { eq: "Empleador" } } }) {
+                nodes { id }
+              }
+            }
+            """, employer);
+        AssertHasErrors(employerOracle);
+
+        JsonDocument applicationsOracle = await ExecuteJsonAsync(provider, executor, """
+            query {
+              myJobOffers(where: { applications: { some: { id: { neq: "00000000-0000-0000-0000-000000000000" } } } }) {
+                nodes { id }
+              }
+            }
+            """, employer);
+        AssertHasErrors(applicationsOracle);
+    }
+
+    [Fact]
+    public async Task MessageReceivedSubscription_MasksPrivateSenderFields_ForPeerRecipient_Obs02()
+    {
+        await using ServiceProvider provider = BuildProvider($"oneitb-ws-sub-priv-{Guid.NewGuid():N}");
+        SeedContext seeded = await SeedGraphAsync(provider);
+        IRequestExecutor executor = await GetExecutorAsync(provider);
+
+        ClaimsPrincipal viewer = CreatePrincipal(seeded.ViewerStudentId, "Estudiante");
+        IHttpContextAccessor accessor = provider.GetRequiredService<IHttpContextAccessor>();
+        accessor.HttpContext = new DefaultHttpContext { User = viewer };
+
+        IOperationRequest subRequest = OperationRequestBuilder.New()
+            .SetDocument("""
+                subscription {
+                  messageReceived {
+                    id
+                    sender {
+                      id
+                      firstName
+                      email
+                      account { email }
+                      phone
+                      biography
+                      mutedUntil
+                      totalReportsReceived
+                    }
+                  }
+                }
+                """)
+            .SetGlobalState(nameof(ClaimsPrincipal), viewer)
+            .Build();
+
+        IExecutionResult execResult = await executor.ExecuteAsync(subRequest);
+        IResponseStream stream = Assert.IsAssignableFrom<IResponseStream>(execResult);
+
+        using (IServiceScope scope = provider.CreateScope())
+        {
+            OneItbContext db = scope.ServiceProvider.GetRequiredService<OneItbContext>();
+            User privateSender = await db.Users.Include(u => u.Account).SingleAsync(u => u.Id == seeded.PrivateAuthorId);
+            ITopicEventSender sender = provider.GetRequiredService<ITopicEventSender>();
+
+            // Clear HttpContext before event delivery to prove GlobalState principal drives field masking
+            accessor.HttpContext = null;
+
+            await sender.SendAsync(
+                PrivateMessageTopics.ForUser(seeded.ViewerStudentId),
+                new Message
+                {
+                    Id = Guid.NewGuid(),
+                    SenderId = privateSender.Id,
+                    Sender = privateSender,
+                    ReceiverId = seeded.ViewerStudentId,
+                    Content = "Mensaje realtime",
+                    SentAt = DateTime.UtcNow
+                });
+        }
+
+        var enumerator = stream.ReadResultsAsync().GetAsyncEnumerator();
+        try
+        {
+            Assert.True(await enumerator.MoveNextAsync());
+            using JsonDocument doc = JsonDocument.Parse(enumerator.Current.ToJson());
+            AssertNoErrors(doc);
+
+            JsonElement senderNode = doc.RootElement.GetProperty("data")
+                .GetProperty("messageReceived").GetProperty("sender");
+            Assert.Equal("Privado", senderNode.GetProperty("firstName").GetString());
+            Assert.Equal(JsonValueKind.Null, senderNode.GetProperty("email").ValueKind);
+            Assert.Equal(JsonValueKind.Null, senderNode.GetProperty("account").ValueKind);
+            Assert.Equal(JsonValueKind.Null, senderNode.GetProperty("phone").ValueKind);
+            Assert.Equal(JsonValueKind.Null, senderNode.GetProperty("biography").ValueKind);
+            Assert.Equal(JsonValueKind.Null, senderNode.GetProperty("mutedUntil").ValueKind);
+            Assert.Equal(0, senderNode.GetProperty("totalReportsReceived").GetInt32());
+        }
+        finally
+        {
+            await enumerator.DisposeAsync();
+            await stream.DisposeAsync();
+        }
     }
 
     private static ServiceProvider BuildProvider(string databaseName)
@@ -585,7 +770,8 @@ public sealed class UserGraphQlPrivacyHardeningTests
                 o.EnforceCostLimits = true;
             })
             .ModifyRequestOptions(o => o.IncludeExceptionDetails = true)
-            .AddQueryType<Query>();
+            .AddQueryType<Query>()
+            .AddSubscriptionType<Subscription>();
         GraphQlTypeConfiguration.ConfigureTypes(builder);
 
         return services.BuildServiceProvider();
@@ -747,6 +933,26 @@ public sealed class UserGraphQlPrivacyHardeningTests
             InquiryId = privateInquiryId,
             ReporterId = viewerId,
             Reason = "Contenido inapropiado",
+            Status = "Pending",
+            CreatedAt = DateTime.UtcNow
+        });
+        Guid privateCommentId = Guid.NewGuid();
+        db.Comments.Add(new Comment
+        {
+            Id = privateCommentId,
+            InquiryId = privateInquiryId,
+            UserId = privateId,
+            Content = "Comentario con reporte",
+            CreatedAt = DateTime.UtcNow,
+            IsActive = true
+        });
+        db.CommunityReports.Add(new CommunityReport
+        {
+            Id = Guid.NewGuid(),
+            InquiryId = privateInquiryId,
+            CommentId = privateCommentId,
+            ReporterId = viewerId,
+            Reason = "Comentario inapropiado",
             Status = "Pending",
             CreatedAt = DateTime.UtcNow
         });

@@ -370,4 +370,106 @@ public sealed class AcademicSectionGradeTests
         var otherCert = await service.GetMyRegularStudentCertificateAsync(ServiceTestData.OtherStudentUserId, ServiceTestData.CareerId);
         Assert.Null(otherCert);
     }
+
+    [Fact]
+    public async Task ProfessorWithRevokedUserCareer_IsDeniedSectionRosterAndGradeWrite_A301()
+    {
+        await using var context = ServiceTestData.CreateContext();
+        await ServiceTestData.SeedAcademicGraphAsync(context);
+
+        var notifications = CreateNotificationMock();
+        var siu = new Mock<ISiuIntegrationService>(MockBehavior.Strict);
+        var service = new AcademicService(context, notifications.Object, siu.Object);
+
+        var section = new CourseSection
+        {
+            Id = Guid.NewGuid(),
+            SubjectId = ServiceTestData.SubjectId,
+            Term = "2026-2C",
+            Code = "K3091"
+        };
+        context.CourseSections.Add(section);
+        context.SectionInstructors.Add(new SectionInstructor { SectionId = section.Id, ProfessorId = ServiceTestData.TeacherUserId });
+        context.SectionEnrollments.Add(new SectionEnrollment { SectionId = section.Id, StudentId = ServiceTestData.StudentUserId });
+
+        // Revoke teacher's UserCareer while stale SectionInstructor assignment still exists
+        UserCareer teacherCareer = await context.UserCareers.SingleAsync(uc =>
+            uc.UserId == ServiceTestData.TeacherUserId && uc.CareerId == ServiceTestData.CareerId);
+        context.UserCareers.Remove(teacherCareer);
+        await context.SaveChangesAsync();
+
+        var mySections = await service.GetMyCourseSectionsAsync(ServiceTestData.TeacherUserId, ServiceTestData.SubjectId, "2026-2C");
+        Assert.Empty(mySections);
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            service.GetSectionRosterPageAsync(ServiceTestData.TeacherUserId, "Profesor", section.Id, 20, null));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.SaveSectionGradeAsync(
+                ServiceTestData.TeacherUserId,
+                "Profesor",
+                new SectionGradeInput(section.Id, ServiceTestData.StudentUserId, 8m, AcademicProgressStatus.Approved, null)));
+    }
+
+    [Fact]
+    public async Task Moderator_IsDeniedSectionRosterRead_A302()
+    {
+        await using var context = ServiceTestData.CreateContext();
+        await ServiceTestData.SeedAcademicGraphAsync(context);
+
+        var notifications = CreateNotificationMock();
+        var siu = new Mock<ISiuIntegrationService>(MockBehavior.Strict);
+        var service = new AcademicService(context, notifications.Object, siu.Object);
+
+        var section = new CourseSection
+        {
+            Id = Guid.NewGuid(),
+            SubjectId = ServiceTestData.SubjectId,
+            Term = "2026-2C",
+            Code = "K3092"
+        };
+        context.CourseSections.Add(section);
+        context.SectionEnrollments.Add(new SectionEnrollment { SectionId = section.Id, StudentId = ServiceTestData.StudentUserId });
+        await context.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            service.GetSectionRosterPageAsync(ServiceTestData.ModeratorUserId, "Moderador", section.Id, 20, null));
+    }
+
+    [Fact]
+    public async Task GetMyRegularStudentCertificate_ReturnsNullWhenStandingStatusIsNoLongerRegular_A305()
+    {
+        await using var context = ServiceTestData.CreateContext();
+        await ServiceTestData.SeedAcademicGraphAsync(context);
+
+        var notifications = CreateNotificationMock();
+        var siu = new Mock<ISiuIntegrationService>(MockBehavior.Strict);
+        var service = new AcademicService(context, notifications.Object, siu.Object);
+
+        var standing = new EnrollmentStanding
+        {
+            Id = Guid.NewGuid(),
+            StudentId = ServiceTestData.StudentUserId,
+            CareerId = ServiceTestData.CareerId,
+            Term = "2026-2C",
+            Source = "SIU-Guarani",
+            SourceReference = "SIU-REG-2026-A305",
+            Status = "Regular",
+            ValidFromUtc = DateTime.UtcNow.AddDays(-10),
+            ValidUntilUtc = DateTime.UtcNow.AddMonths(3),
+            RevokedAtUtc = null
+        };
+        context.EnrollmentStandings.Add(standing);
+        await context.SaveChangesAsync();
+
+        var issued = await service.IssueRegularStudentCertificateAsync(ServiceTestData.StudentUserId, ServiceTestData.CareerId);
+        Assert.NotNull(issued);
+
+        // Standing loses Regular status without setting RevokedAtUtc
+        standing.Status = "Libre";
+        await context.SaveChangesAsync();
+
+        var fetched = await service.GetMyRegularStudentCertificateAsync(ServiceTestData.StudentUserId, ServiceTestData.CareerId);
+        Assert.Null(fetched);
+    }
 }

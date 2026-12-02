@@ -1,7 +1,7 @@
 # Dossier de Trabajo — `MOD-01`: Manifiesto de Figuras, Versionado Único y Matriz de Cifras
 
 **Fecha:** 2026-12-02
-**Estado:** **RECONCILIADO Y CONGELADO** post-`MOD-00`, `MOD-04` y Hardening GraphQL (6/6 roles verificados, 829/829 core = 409 xUnit + 420 Vitest + 11/11 SQL + smoke HTTP 6/6, 39 entidades / 67 FKs / 38 migraciones sin drift)
+**Estado:** **RECONCILIADO Y CONGELADO** post-`MOD-00`, `MOD-04`, Hardening GraphQL y Auditoría Modular `A1–A3` (6/6 roles verificados, 837/837 core = 417 xUnit + 420 Vitest + 11/11 SQL + smoke HTTP 6/6, 39 entidades / 67 FKs / 38 migraciones sin drift)
 **Agentes ejecutores:** Subagente `research` (`MOD-01 Figures & Versions Researcher`) + `Local AGY (Gemini 4 Neon High · Alto)`
 
 ---
@@ -24,7 +24,7 @@
 | Consolidación `6cd5295` | HEAD `6cd5295` (`WorkingTreeClean: false`, 17 mod.; `RATIFICACION_PREFLIGHT_803_2026-11-18.md`) | `396/396` | `407/407` (`71` suites) | Antecedente `a62c4e3` | `38` | `39` |
 | Worktree 2026-11-19 | HEAD `a80581c` + 8 unstaged (`WorkingTreeClean: false`, `PREFLIGHT_CERTIFIED_AUDITORIA_ESTUDIANTE_2026-11-19.json`) | `396/396` | `420/420` (`72` suites) | No ejecutada en este árbol | `38` | `39` |
 | Corte `MOD-08` previo (2026-12-02) | HEAD `5b09284` (`WorkingTreeClean: true`, `API Graphql/` idéntico a `37ed360`) | `396/396` | `420/420` (`72` suites) | `11/11` PASS (`oneitb23-sql`) | `38` (0 drift) | `39` |
-| **Corte Final Integrado (`MOD-00` → `MOD-08` + Hardening GraphQL)** | **Rama `release/2026-11-19-etapa-final-code-freeze` (árbol limpio `WorkingTreeClean: true`, delta quirúrgico `GraphQlTypeConfiguration`/`JobOfferFilter`/`UserEmailByIdDataLoader`)** | **`409/409`** | **`420/420` (`72` suites)** | **`11/11` PASS (`oneitb23-sql`)** | **`38` (0 drift)** | **`39`** |
+| **Corte Final Integrado (`MOD-00` → `MOD-08` + Hardening GraphQL y `A1–A3`)** | **Rama `release/2026-11-19-etapa-final-code-freeze` (árbol limpio `WorkingTreeClean: true`, cierre `OBS-02` + `A1-03/04`, `A2-04`, `A3-01/02/04/05`)** | **`417/417`** | **`420/420` (`72` suites)** | **`11/11` PASS (`oneitb23-sql`)** | **`38` (0 drift)** | **`39`** |
 
 ---
 

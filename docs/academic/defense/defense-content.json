@@ -112,7 +112,7 @@
       11,
       "Qué midieron las pruebas",
       "Mostrar resultados registrados y SHA. Leer denominadores por separado.",
-      "La línea base oficial comprende 829 pruebas automáticas core: 420 frontend con Vitest en 72 suites y 409 backend con xUnit en Release (incorporando 13 pruebas adversariales de privacidad GraphQL), certificadas en el preflight oficial bajo la Constitución v2.1.0 y distinguidas de las 816 previas al hardening, las 803 de la revisión intermedia y las 785 del tag histórico. Son suites distintas: una observa comportamiento del cliente y otra verifica servicios y contratos. Además se cuenta con 11 pruebas de concurrencia SQL opt-in aprobadas sobre SQL Server 2022, smoke HTTP en vivo 6/6 contra Kestrel y 38 migraciones fuente sobre 39 entidades de Entity Framework sin drift respecto al snapshot. Para reproducir el resultado importa conocer el commit, el comando y el entorno. Una prueba verde de un servicio tampoco demuestra por sí sola que una consulta pública no tenga un camino alternativo."
+      "La línea base oficial comprende 837 pruebas automáticas core: 420 frontend con Vitest en 72 suites y 417 backend con xUnit en Release (incorporando 21 pruebas nuevas de privacidad GraphQL, suscripciones, autorización docente/regularidad y Outbox), certificadas en el preflight oficial bajo la Constitución v2.1.0 y distinguidas de las 816 previas al hardening, las 803 de la revisión intermedia y las 785 del tag histórico. Son suites distintas: una observa comportamiento del cliente y otra verifica servicios y contratos. Además se cuenta con 11 pruebas de concurrencia SQL opt-in aprobadas sobre SQL Server 2022, smoke HTTP en vivo 6/6 contra Kestrel y 38 migraciones fuente sobre 39 entidades de Entity Framework sin drift respecto al snapshot. Para reproducir el resultado importa conocer el commit, el comando y el entorno. Una prueba verde de un servicio tampoco demuestra por sí sola que una consulta pública no tenga un camino alternativo."
     ],
     [
       11,
@@ -233,11 +233,11 @@
     [
       "Evidencia del corte",
       "Las cifras pertenecen a suites y comprobaciones diferentes.",
-      "420/420 Vitest|409/409 xUnit|38 migraciones fuente",
-      "Tres cifras grandes con sus unidades (Vitest en 72 suites, xUnit Release con 13 pruebas de privacidad GraphQL, 38 migraciones fuente / 39 entidades), preflight oficial de 829 pruebas core + 11/11 SQL opt-in y distinción del tag histórico.",
-      "Mostrar el caso UpdatingExistingGradeWithoutExpectedVersionThrowsConcurrencyConflict y explicar la suite de 829 pruebas core más 11/11 de concurrencia SQL.",
+      "420/420 Vitest|417/417 xUnit|38 migraciones fuente",
+      "Tres cifras grandes con sus unidades (Vitest en 72 suites, xUnit Release con 21 pruebas nuevas de hardening GraphQL y A1–A3, 38 migraciones fuente / 39 entidades), preflight oficial de 837 pruebas core + 11/11 SQL opt-in y distinción del tag histórico.",
+      "Mostrar el caso UpdatingExistingGradeWithoutExpectedVersionThrowsConcurrencyConflict y explicar la suite de 837 pruebas core más 11/11 de concurrencia SQL.",
       "Constitución v2.1.0; PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json; UserGraphQlPrivacyHardeningTests.cs; AcademicSectionGradeTests.cs",
-      "420 / 420|409 / 409|38"
+      "420 / 420|417 / 417|38"
     ],
     [
       "Auditoría y estabilización",
@@ -325,7 +325,7 @@
     ],
     [
       "¿Los tests verdes y cero migraciones pendientes certifican producción?",
-      "Las suites respaldan 829 pruebas automatizadas core ejecutadas en verde (409 backend xUnit Release —con 13 pruebas nuevas de privacidad GraphQL— y 420 frontend Vitest en 72 suites), acreditadas mediante el preflight oficial sobre árbol limpio en la rama release/2026-11-19-etapa-final-code-freeze (con modelo EF Core 100 % sin cambios respecto a 37ed360 y endurecimiento quirúrgico del esquema HotChocolate validado por smoke HTTP 6/6). Como evidencia opt-in ejecutada y reportada por separado se suman 11/11 pruebas de concurrencia SQL pura sobre SQL Server 2022 y la calibración de BCrypt. La verificación de drift compara el modelo EF de 39 entidades y 67 FKs con su snapshot sin cambios pendientes. Para saber si una base específica está al día hay que consultar sus migraciones aplicadas. A esto se suman la aceptación de infraestructura del destino y el corte candidato histórico 37ed360 preservado en el tag v1.0.0-rc.",
+      "Las suites respaldan 837 pruebas automatizadas core ejecutadas en verde (417 backend xUnit Release —con 21 pruebas nuevas de privacidad GraphQL, suscripciones, alcance docente/regularidad y Outbox— y 420 frontend Vitest en 72 suites), acreditadas mediante el preflight oficial sobre árbol limpio en la rama release/2026-11-19-etapa-final-code-freeze (con modelo EF Core 100 % sin cambios respecto a 37ed360 y endurecimiento quirúrgico auditado en Pool A). Como evidencia opt-in ejecutada y reportada por separado se suman 11/11 pruebas de concurrencia SQL pura sobre SQL Server 2022 y la calibración de BCrypt. La verificación de drift compara el modelo EF de 39 entidades y 67 FKs con su snapshot sin cambios pendientes. Para saber si una base específica está al día hay que consultar sus migraciones aplicadas. A esto se suman la aceptación de infraestructura del destino y el corte candidato histórico 37ed360 preservado en el tag v1.0.0-rc.",
       "docs/audit/DEVELOPMENT_LOG.md · 09/11; docs/project_docs/ROADMAP.md · CF-03 a CF-06 y PR-*"
     ],
     [
@@ -350,7 +350,7 @@
     ],
     [
       "¿Por qué se enmendó la Constitución del proyecto (v1.8.0 §IX hasta v2.1.0 §X) en lugar de mantener las cifras fijas de 234/252 tests?",
-      "La enmienda §IX desvinculó el principio de certificación de los números históricos del corte inicial de la Spec 218. Fijar números estáticos creaba contradicciones cuando el hardening y la auditoría manual incorporaban nuevas matrices de prueba. La redacción vigente bajo la Constitución v2.1.0 establece que todas las suites oficiales existentes deben ejecutarse sobre el mismo SHA candidato limpio, sin fallos ni omisiones no autorizadas, registrando las cifras exactas (actualmente 409 backend xUnit y 420 frontend Vitest en 72 suites, totalizando 829 pruebas core certificadas + 11/11 SQL opt-in separadas) en el manifiesto RC, junto con el enrutamiento multi-modelo en 3 Pools independientes (§X).",
+      "La enmienda §IX desvinculó el principio de certificación de los números históricos del corte inicial de la Spec 218. Fijar números estáticos creaba contradicciones cuando el hardening y la auditoría manual incorporaban nuevas matrices de prueba. La redacción vigente bajo la Constitución v2.1.0 establece que todas las suites oficiales existentes deben ejecutarse sobre el mismo SHA candidato limpio, sin fallos ni omisiones no autorizadas, registrando las cifras exactas (actualmente 417 backend xUnit y 420 frontend Vitest en 72 suites, totalizando 837 pruebas core certificadas + 11/11 SQL opt-in separadas) en el manifiesto RC, junto con el enrutamiento multi-modelo en 3 Pools independientes (§X).",
       ".specify/memory/constitution.md §IX; docs/audit/RUNBOOK_DEV.md §14.1"
     ],
     [

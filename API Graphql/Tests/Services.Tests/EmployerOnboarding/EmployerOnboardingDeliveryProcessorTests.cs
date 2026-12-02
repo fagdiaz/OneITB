@@ -58,6 +58,33 @@ public sealed class EmployerOnboardingDeliveryProcessorTests
                 .SingleAsync());
     }
 
+    [Fact]
+    public async Task ProcessNext_TransitionsExpiredLeaseWithExhaustedAttemptsToFailed_A204()
+    {
+        await using var context = ServiceTestData.CreateContext();
+        EmployerRequest request = await SeedApprovedRequestAsync(context);
+        EmployerOnboardingOutboxMessage outbox = await context.EmployerOnboardingOutboxMessages.SingleAsync();
+        outbox.Status = EmployerOutboxStatus.Processing;
+        outbox.Attempts = 3;
+        outbox.LeaseExpiresAt = DateTime.UtcNow.AddMinutes(-2);
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var auth = new StubEmployerAuthService();
+        var processor = CreateProcessor(context, auth, maxAttempts: 3);
+
+        bool recovered = await processor.ProcessNextAsync();
+
+        Assert.True(recovered);
+        Assert.Empty(auth.WelcomeRequestIds);
+        EmployerOnboardingOutboxMessage persistedOutbox = await context.EmployerOnboardingOutboxMessages.AsNoTracking().SingleAsync();
+        EmployerRequest persistedRequest = await context.EmployerRequests.AsNoTracking().SingleAsync(r => r.Id == request.Id);
+        Assert.Equal(EmployerOutboxStatus.Failed, persistedOutbox.Status);
+        Assert.Null(persistedOutbox.LeaseExpiresAt);
+        Assert.Equal("LeaseExpiredExhausted", persistedOutbox.LastErrorCode);
+        Assert.Equal(EmployerEmailDeliveryStatus.Failed, persistedRequest.EmailDeliveryStatus);
+    }
+
     private static EmployerOnboardingDeliveryProcessor CreateProcessor(
         OneItb.Data.OneItbContext context,
         IEmployerAuthService auth,

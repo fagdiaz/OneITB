@@ -49,15 +49,18 @@ namespace OneItb.Controllers
             }
 
             string physicalPath = attachment.Upload.StorageKey;
-            if (!System.IO.File.Exists(physicalPath))
+            FileStream stream;
+            try
+            {
+                stream = new FileStream(physicalPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            }
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
             {
                 _logger.LogWarning("Physical file not found for attachment {AttachmentId}", attachmentId);
                 return NotFound();
             }
 
             Response.Headers["Cache-Control"] = "private, no-store, no-cache";
-
-            var stream = new FileStream(physicalPath, FileMode.Open, FileAccess.Read, FileShare.Read);
             return File(stream, attachment.ContentType, attachment.FileName, enableRangeProcessing: true);
         }
     }
