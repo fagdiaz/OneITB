@@ -80,7 +80,13 @@ $docBaseSha = (Get-FileHash -Algorithm SHA256 -Path $docBasePath).Hash
 $manifestSha = (Get-FileHash -Algorithm SHA256 -Path $manifestPath).Hash
 $gitStatus = (git -C $repoRoot status --porcelain | Out-String).Trim()
 $workingTreeClean = [string]::IsNullOrWhiteSpace($gitStatus)
-$isStaging = ((Resolve-Path $resolvedOutDir).Path.TrimEnd('\','/')) -ine ((Resolve-Path $officialOutDir).Path.TrimEnd('\','/'))
+$resolvedOfficialOut = if (Test-Path $officialOutDir) { (Resolve-Path $officialOutDir).Path.TrimEnd('\','/') } else { [System.IO.Path]::GetFullPath($officialOutDir).TrimEnd('\','/') }
+$isStaging = ((Resolve-Path $resolvedOutDir).Path.TrimEnd('\','/')) -ine $resolvedOfficialOut
+$boundArgs = ($PSBoundParameters.GetEnumerator() | ForEach-Object {
+  if ($_.Value -is [switch]) { if ($_.Value.IsPresent) { "-$($_.Key)" } }
+  else { "-$($_.Key) `"$($_.Value)`"" }
+}) -join " "
+$commandInvoked = "scripts/docs-build/build-all.ps1 $boundArgs".Trim()
 
 $receipt = [ordered]@{
   Timestamp            = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ssK")
@@ -91,7 +97,7 @@ $receipt = [ordered]@{
   GitBranch            = (git -C $repoRoot rev-parse --abbrev-ref HEAD).Trim()
   GitHeadSha           = (git -C $repoRoot rev-parse HEAD).Trim()
   WorkingTreeClean     = $workingTreeClean
-  CommandInvoked       = $MyInvocation.Line.Trim()
+  CommandInvoked       = $commandInvoked
   NodeVersion          = $nodeVer
   PandocVersion        = $pandocVer
   OfficeVersion        = $finalMeta.OfficeVersion

@@ -82,7 +82,7 @@ is documented under Complexity and Exceptions with explicit approval.*
 | VII. Evidence and release truth | [PASS/BLOCKED] | [PASS/BLOCKED] | [tests/runtime/blocked checks] |
 | VIII. External adapters and environment safety | [PASS/BLOCKED] | [PASS/BLOCKED] | [configuration/fallback/fail-closed] |
 | IX. Single-spec execution and full closeout evidence | [PASS/BLOCKED] | [PASS/BLOCKED] | [single active spec, same-SHA manifest, SQL separate] |
-| X. Antigravity Pro delegation, non-hoarding and preventive context | [PASS/BLOCKED] | [PASS/BLOCKED] | [role/subagent split, read-only handoff, serialized prompt.txt] |
+| X. 3-pool multi-model routing, cross-family fallback and preventive context (v2.1.0) | [PASS/BLOCKED] | [PASS/BLOCKED] | [Pool A/B/C split, effort discipline, read-only handoff, serialized prompt.txt] |
 
 **Constitution result:** [PASS | BLOCKED].  
 **Known project gap touched:** [None or GAP-* identifier and containment strategy].

@@ -7,8 +7,8 @@
 **Alumno:** Francisco Díaz<br>
 **Mesa evaluadora:** Saldivar Sebastian Alfredo (presidente) y Benitez Silvio Daniel (vocal)<br>
 **Ciclo lectivo:** 2026<br>
-**Versión del documento:** 3.0 — edición académica consolidada (en reconciliación final post-MOD-00)<br>
-**Fecha de corte técnico-documental:** 1 de diciembre de 2026 (corte editorial provisional; cifras definitivas sujetas a cierre sobre SHA limpio)<br>
+**Versión del documento:** 3.0 — edición académica consolidada (cierre técnico-documental integrado)<br>
+**Fecha de corte técnico-documental:** 2 de diciembre de 2026 (corte técnico-documental reconciliado sobre rama `release/2026-11-19-etapa-final-code-freeze`)<br>
 **Fecha originalmente prevista de defensa:** 7 de agosto de 2026, 09:00 (no realizada)<br>
 **Nueva fecha de defensa:** no documentada<br>
 
@@ -20,7 +20,7 @@ OneITB23 es una plataforma web institucional que integra comunicación académic
 
 La solución adopta una arquitectura desacoplada: una aplicación de página única o SPA (Mozilla, 2025) consume una API GraphQL desarrollada en .NET 8; Entity Framework Core administra la persistencia en SQL Server; las operaciones en tiempo real utilizan el protocolo WebSocket (Fette y Melnikov, 2011); y la carga binaria se resuelve mediante un endpoint basado en el estilo arquitectónico REST (Fielding, 2000). El despliegue productivo se modela con contenedores Docker (Docker, Inc., s. f.) para NGINX (NGINX, Inc., s. f.), la API, SQL Server y Redis (Redis Ltd., s. f.), con adaptadores por ambiente para SMTP (Klensin, 2008) y almacenamiento Cloudinary (Cloudinary, 2026). Development mantiene pickup de correo y storage local explícitos; Production exige las configuraciones externas y falla cerrado si están incompletas.
 
-El núcleo funcional se encuentra implementado y el roadmap registra un 100 % global (117 de 117 ítems): 46 se encuentran verificados `[V]` y 71 implementados `[I]`. Esta medición expresa cobertura del alcance contabilizado, no aceptación productiva total. En persistencia, el modelo Entity Framework Core 8.0.6 declara exactamente **39 entidades (`DbSet`) mapeadas en 39 tablas y 67 claves foráneas** sobre **38 migraciones fuente** sin deriva respecto del snapshot. Para preservar trazabilidad exacta bajo la Constitución v2.0.0, esta memoria separa explícitamente tres cortes verificados con distinto estado del árbol de trabajo: (a) el antecedente histórico del tag `v1.0.0-rc` (código candidato `37ed360`, tag anotado sobre `d806822`, preflight sobre `91d57f9` con `785/785` pruebas core: 396 xUnit y 389 Vitest en 70 suites); (b) la revisión consolidada `6cd5295` (`803/803` pruebas core: 396 xUnit y 407 Vitest en 71 suites, ejecutada con árbol modificado y consolidada en `5c0bbb6` / `94a52af`); y (c) el resultado operativo de la auditoría manual del rol Estudiante sobre el worktree `a80581c` (`816/816` pruebas core: 396 xUnit y 420 Vitest en 72 suites, aún sin integrar en un commit limpio). Las cifras definitivas de publicación quedarán congeladas tras completar la auditoría manual de los cinco roles restantes (`MOD-00`) y ejecutar el preflight certificado junto con la corrida independiente de concurrencia SQL (`GOB12SqlConcurrency`) sobre el mismo SHA con árbol limpio (`WorkingTreeClean: true`); entretanto, la categoría opt-in `GOB12SqlConcurrency` (11/11 pruebas aprobadas sobre SQL Server 2022 en commit `a62c4e3`) y el benchmark BCrypt se conservan como antecedentes históricos independientes. Las compuertas de Release Candidate CF-01 a CF-05 fueron certificadas en el ciclo de congelamiento (`CF-04` con los seis roles y `CF-05` en tiempo real multi-sesión unmocked), mientras `CF-06` consolidó el tag `v1.0.0-rc` en el repositorio remoto `origin` (objeto `9faddd9`, ratificado en `RATIFICACION_TAG_ORIGIN_RC_2026-11-18.md`). La base de demostración fue respaldada y reconstruida desde las migraciones canónicas (34 migraciones al corte de Spec 196 —que ya incluían identidad Microsoft Entra y onboarding B2B—; las cuatro migraciones posteriores, n.º 35 a 38, incorporaron instantáneas de CV en postulaciones `JobApplicationCvs`, adjuntos privados de chat `PrivateUploads`/`MessageAttachments`, reportes sobre comentarios con índices filtrados y comisiones/regularidad académica sin alterar el grafo demo base). El acceso institucional Microsoft 365 se implementó con MSAL Authorization Code + PKCE sobre OAuth 2.0 (Hardt, 2012), redirección completa, callback aislado y validación backend del access token (Microsoft, s. f.). Una cuenta institucional real completó login, callback, onboarding y acceso al muro; restan cancelación/error, logout y aislamiento con una segunda cuenta institucional. El alta empresarial se verificó desde la solicitud GraphQL hasta aprobación, Outbox y correo `.eml`; su recorrido visual público/Admin permanece como verificación complementaria. La convocatoria formal de la mesa evaluadora y la producción material de la entrega constituyen compuertas logísticas y editoriales independientes del congelamiento del software.
+El núcleo funcional se encuentra implementado y el roadmap registra un 100 % global (117 de 117 ítems): 46 se encuentran verificados `[V]` y 71 implementados `[I]`. Esta medición expresa cobertura del alcance contabilizado, no aceptación productiva total. En persistencia, el modelo Entity Framework Core 8.0.6 declara exactamente **39 entidades (`DbSet`) mapeadas en 39 tablas y 67 claves foráneas** sobre **38 migraciones fuente** sin deriva respecto del snapshot. Para preservar trazabilidad exacta bajo la Constitución v2.1.0, esta memoria separa explícitamente la evolución de cortes verificados: (a) el antecedente histórico del tag `v1.0.0-rc` (código candidato `37ed360`, tag anotado sobre `d806822`, preflight sobre `91d57f9` con `785/785` pruebas core: 396 xUnit y 389 Vitest en 70 suites); (b) la revisión consolidada `6cd5295` (`803/803` pruebas core: 396 xUnit y 407 Vitest en 71 suites, consolidada en `5c0bbb6` / `94a52af`); y (c) el corte integrado de la rama `release/2026-11-19-etapa-final-code-freeze` tras completar la auditoría manual en vivo de los **seis roles institucionales** (`MOD-00`, sin defectos funcionales ni de seguridad y con backend `API Graphql/` 100 % inmutable respecto de `37ed360`): **`816/816` pruebas automatizadas core en verde** (`396/396` backend xUnit Release y `420/420` frontend Vitest en `72` suites, más `oxlint` con `0` errores/advertencias y EF Core con `0` deriva), complementadas por **`11/11` pruebas opt-in de concurrencia SQL (`GOB12SqlConcurrency`)** ejecutadas y reportadas por separado contra SQL Server 2022 (`oneitb23-sql`), y el benchmark BCrypt conservado como antecedente calibrado. Las compuertas de Release Candidate CF-01 a CF-05 fueron certificadas en el ciclo de congelamiento (`CF-04` con los seis roles y `CF-05` en tiempo real multi-sesión unmocked), mientras `CF-06` consolidó el tag `v1.0.0-rc` en el repositorio remoto `origin` (objeto `9faddd9`, ratificado en `RATIFICACION_TAG_ORIGIN_RC_2026-11-18.md`). La base de demostración fue respaldada y reconstruida desde las migraciones canónicas (34 migraciones al corte de Spec 196 —que ya incluían identidad Microsoft Entra y onboarding B2B—; las cuatro migraciones posteriores, n.º 35 a 38, incorporaron instantáneas de CV en postulaciones `JobApplicationCvs`, adjuntos privados de chat `PrivateUploads`/`MessageAttachments`, reportes sobre comentarios con índices filtrados y comisiones/regularidad académica sin alterar el grafo demo base). El acceso institucional Microsoft 365 se implementó con MSAL Authorization Code + PKCE sobre OAuth 2.0 (Hardt, 2012), redirección completa, callback aislado y validación backend del access token (Microsoft, s. f.). Una cuenta institucional real completó login, callback, onboarding y acceso al muro; restan cancelación/error, logout y aislamiento con una segunda cuenta institucional. El alta empresarial se verificó desde la solicitud GraphQL hasta aprobación, Outbox y correo `.eml`; su recorrido visual público/Admin permanece como verificación complementaria. La convocatoria formal de la mesa evaluadora y la producción física/logística de la entrega constituyen compuertas independientes del congelamiento del software.
 
 La defensa planificada para el 7 de agosto de 2026 no se realizó porque no se completaron
 a tiempo la documentación final, el refinamiento/cierre y la auditoría manual. No hubo
@@ -429,17 +429,17 @@ Los tres gráficos complementarios de gestión —el **Cronograma Macro 2023–2
 
 *Secuencia modular y ruta crítica propuesta para el cierre técnico-documental (`MOD-00` a `MOD-08`)*
 
-| Módulo | Actividad principal | Prerrequisito | En ruta crítica | Estado provisional |
+| Módulo | Actividad principal | Prerrequisito | En ruta crítica | Estado de cierre |
 |---|---|---|:---:|---|
-| `MOD-00` | Auditoría manual de 5 roles restantes e integración en SHA limpio | Gobernanza v2.0.0 | Sí | En curso (Estudiante cerrado) |
-| `MOD-01` | Manifiesto de figuras (`Figura 1`–`29`), versionado `v3.0` y matriz de cifras | Gobernanza v2.0.0 | Paralelo | Provisional listo |
-| `MOD-02` | Infografía institucional 300 DPI (`oneitb-infografia-v3.png`) y Figura 2 | `MOD-01` | Paralelo | Provisional listo (QA PASS) |
-| `MOD-03` | Matriz 39 entidades EF Core, 12 Mermaid `3x` y 6 `.drawio` (`DF-04`) | `MOD-01` | Paralelo | Provisional listo (QA PASS) |
-| `MOD-04` | 10 capturas HD reales (`2880×1800 px`) en Clean Tech sobre SHA limpio | `MOD-00` + Reconciliación | Sí | Pendiente post-`MOD-00` |
-| `MOD-05` | Toolchain reproducible (`MOD-05A`) y Memoria APA 7 (`MOD-05B`) | `MOD-04` (final) | Sí | `05A` listo; `05B` provisional |
-| `MOD-06` | Compilación DOCX/PDF y auditoría visual 100 % de páginas (4 pasadas) | `MOD-05` | Sí | Pendiente post-`MOD-04` |
-| `MOD-07` | Sincronización de defensa (`14` slides PPTX/PDF) y Paquete Maestro | `MOD-06` | Sí | Pendiente post-`MOD-04` |
-| `MOD-08` | Cierres separados: Técnico (SHA limpio + SQL), Editorial y Logístico (`LG-01..05`) | `MOD-07` | Sí | Pendiente de cierre final |
+| `MOD-00` | Auditoría manual de 6 roles institucionales e integración en SHA limpio | Gobernanza v2.1.0 | Sí | **Completado** (6/6 roles PASS, 0 bugs) |
+| `MOD-01` | Manifiesto de figuras (`Figura 1`–`29`), versionado `v3.0` y matriz de cifras | Gobernanza v2.1.0 | Paralelo | **Completado** (reconciliado) |
+| `MOD-02` | Infografía institucional 300 DPI (`oneitb-infografia-v3.png`) y Figura 2 | `MOD-01` | Paralelo | **Completado** (QA visual PASS) |
+| `MOD-03` | Matriz 39 entidades EF Core, 12 Mermaid `3x` y 6 `.drawio` (`DF-04`) | `MOD-01` | Paralelo | **Completado** (QA visual PASS) |
+| `MOD-04` | 10 capturas reales en Clean Tech Light (`assets/mockups/mockup-01..10.png`) | `MOD-00` | Sí | **Completado** (10/10 PASS en vivo) |
+| `MOD-05` | Toolchain reproducible (`MOD-05A`) y Memoria APA 7 (`MOD-05B`) | `MOD-04` | Sí | **Completado** (`v3.0` integrado) |
+| `MOD-06` | Compilación DOCX/PDF `v3_OFICIAL` y auditoría visual 100 % de páginas | `MOD-05` | Sí | En cierre oficial (`MOD-06`) |
+| `MOD-07` | Sincronización de defensa (`14` slides PPTX/PDF) y Paquete Maestro | `MOD-06` | Sí | En regeneración oficial (`MOD-07`) |
+| `MOD-08` | Cierres separados: Técnico (SHA limpio + SQL), Editorial y Logístico (`LG-01..05`) | `MOD-07` | Sí | Técnico/Editorial en cierre; Logístico `[P]` |
 
 *Nota.* Planificación propuesta de cierre técnico-documental representada en la Red PERT de la Figura 29 (Anexo §7.10); no presupone fecha de defensa.
 
@@ -457,7 +457,7 @@ La estrategia combina análisis estático, pruebas automatizadas, compilación, 
 6. **Smoke runtime:** API conectada a SQL Server Docker y operación GraphQL `{ __typename }` con HTTP 200.
 7. **Regresión manual:** navegación autenticada de los seis roles, responsive, multimedia, moderación, académico, empleos e impresión.
 
-**Trazabilidad exacta de cortes automatizados (Constitución v2.0.0 §IX)**
+**Trazabilidad exacta de cortes automatizados (Constitución v2.1.0 §IX)**
 
 Con el propósito de impedir que corridas sobre árboles modificados se presenten como certificaciones sobre árbol limpio, la Tabla 7 distingue cada corte verificado con su SHA exacto, estado del árbol, pruebas ordinarias y categoría SQL opt-in por separado.
 
@@ -469,10 +469,10 @@ Con el propósito de impedir que corridas sobre árboles modificados se presente
 |---|---|---:|---:|---|---|
 | Histórico `v1.0.0-rc` | Código `37ed360`; tag `d806822`; preflight `91d57f9` (`WorkingTreeClean: false`) | `396/396` | `389/389` (`70` suites) | `11/11` sobre `a62c4e3` (histórico) | Antecedente histórico inmutable |
 | Consolidación `6cd5295` | HEAD `6cd5295` (`WorkingTreeClean: false`, 17 mod.; `5c0bbb6` / `94a52af`) | `396/396` | `407/407` (`71` suites) | Antecedente `a62c4e3` | Corte consolidado previo |
-| Worktree Estudiante (2026-11-19) | HEAD `a80581c` + 8 unstaged (`WorkingTreeClean: false`) | `396/396` | `420/420` (`72` suites) | No ejecutada en este árbol | Referencia operativa provisional |
-| **Corte Final Integrado (`MOD-00` → `MOD-08`)** | **Pendiente de commit limpio (`WorkingTreeClean: true`)** | *Por congelar* | *Por congelar* | *Obligatoria en mismo SHA (o `BLOCKED`)* | **Línea base definitiva de publicación** |
+| Worktree Estudiante (2026-11-19) | HEAD `a80581c` + 8 unstaged (`WorkingTreeClean: false`, luego consolidado en `23165e1`) | `396/396` | `420/420` (`72` suites) | No ejecutada en ese árbol | Referencia operativa intermedia |
+| **Corte Final Integrado (`MOD-00` → `MOD-08`)** | **Rama `release/2026-11-19-etapa-final-code-freeze` (código `23165e1`, árbol limpio `WorkingTreeClean: true` registrado en `.provenance.json` y manifiesto RC)** | **`396/396`** | **`420/420` (`72` suites)** | **`11/11` PASS sobre SQL Server 2022 (`oneitb23-sql`)** | **Línea base definitiva de publicación (`816/816` core + `11/11` SQL)** |
 
-*Nota.* Las métricas finales de publicación se completarán únicamente tras cerrar `MOD-00` y ejecutar `speckit-stabilize` sobre árbol limpio más la corrida opt-in `GOB12SqlConcurrency` sobre el mismo SHA.
+*Nota.* El backend (`API Graphql/`) permanece 100 % inmutable respecto del corte `37ed360`. La corrida de concurrencia SQL Server 2022 (`Category=GOB12SqlConcurrency`) se ejecuta y reporta por separado de la regresión ordinaria de `816/816` pruebas core conforme a la Constitución v2.1.0 §IX.
 
 **Tabla 8**
 
@@ -543,11 +543,10 @@ Adicionalmente, permanecen explícitos los siguientes límites de entorno: SMTP 
 
 - [x] Certificar compuertas `CF-01` a `CF-05` sobre el congelamiento `v1.0.0-rc` (incluyendo base demo Spec 196, Redis/SMTP locales, seis roles `CF-04` y realtime multi-sesión `CF-05`).
 - [x] Publicar el tag inmutable `v1.0.0-rc` en local y en `origin` (`CF-06`, objeto `9faddd9`).
-- [x] Completar auditoría manual del rol `Estudiante` y verificación automatizada del worktree (`816/816` pruebas).
-- [ ] Completar la auditoría manual de los cinco roles restantes (`MOD-00`: Profesor, Moderador, Administrador, Egresado y Empleador) e integrar el SHA limpio final.
-- [ ] Ejecutar `speckit-stabilize` (`preflight_stabilize.ps1 -RunTests $true -Certify`) sobre árbol limpio (`WorkingTreeClean: true`) y la corrida independiente `GOB12SqlConcurrency` sobre el mismo SHA.
-- [ ] Ejecutar `scripts/validate-demo-database.ps1` en el equipo de defensa y confirmar respaldo offline en pendrive saneado (`LG-02`–`LG-05`).
-- [ ] Completar las 10 capturas HD reales (`MOD-04`), auditoría visual 100 % de páginas del PDF (`MOD-06`), prueba impresa de dos páginas (`LG-01`) y dos ensayos orales cronometrados de 22–25 minutos (`DF-08`).
+- [x] Completar auditoría manual en vivo de los seis roles institucionales (`MOD-00`: Estudiante, Profesor, Moderador, Administrador, Egresado y Empleador; 0 errores de consola y 0 defectos funcionales/seguridad) e integrar en commits limpios (`23165e1`..HEAD).
+- [x] Ejecutar la regresión automatizada dual-stack (`816/816` core: `396/396` xUnit + `420/420` Vitest en `72` suites, `oxlint 0/0`, EF `0` drift) y la corrida independiente `GOB12SqlConcurrency` (`11/11` PASS sobre SQL Server 2022), cerrando el preflight oficial `speckit-stabilize` sobre árbol limpio (`WorkingTreeClean: true`).
+- [x] Reemplazar las 10 capturas reales en Clean Tech Light (`MOD-04`, QA visual 10/10 PASS; con nota explícita sobre el techo de `1024×640 px` del visor automatizado y opción de recaptura `2880×1800 px` en Chrome local), generar los 6 diagramas editables `.drawio` (`DF-04`) y compilar la memoria `v3_OFICIAL` con auditoría visual al 100 % de páginas (`MOD-06`).
+- [ ] Ejecutar `scripts/validate-demo-database.ps1` en la notebook de defensa, confirmar respaldo offline en pendrive saneado (`LG-02`–`LG-05`), completar la muestra impresa y copia a color encuadernada (`LG-01`) y realizar dos ensayos orales cronometrados de 22–25 minutos (`DF-08`).
 
 ### 5.4 Plan de Cierre Modular y Compuertas Separadas
 
@@ -559,8 +558,8 @@ El estado defendible del sistema es **Release Candidate académico, Feature Comp
 
 | Compuerta | Módulos / Ítems | Criterio objetivo de aceptación | Estado vigente |
 |---|---|---|---|
-| **Cierre Técnico** | `MOD-00`, `MOD-08` (técnico) | Preflight certificado sobre SHA limpio (`WorkingTreeClean: true`), corrida SQL `GOB12` en mismo SHA y QA manual de los 6 roles | En curso (`Estudiante` completado; 5 roles abiertos) |
-| **Cierre Editorial** | `MOD-01`–`MOD-07`, `DF-04`–`DF-07` | 29 figuras APA 7 (incluidas 10 capturas `2880×1800 px`), DOCX/PDF auditado al 100 % de páginas, 14 slides, Paquete Maestro, hashes SHA-256 y `core-web/` regenerado | Avanzado (`MOD-01`, `02`, `03`, `05A` listos; `05B` provisional) |
+| **Cierre Técnico** | `MOD-00`, `MOD-08` (técnico) | Preflight certificado sobre SHA limpio (`WorkingTreeClean: true`), corrida SQL `GOB12` (`11/11`) en mismo SHA y QA manual en vivo de los 6 roles | **Verificado en corte integrado** (`816/816` core + `11/11` SQL + 6/6 roles PASS) |
+| **Cierre Editorial** | `MOD-01`–`MOD-07`, `DF-04`–`DF-07` | 29 figuras APA 7 (18 técnicas ≥300 DPI + 1 infografía 300 DPI + 10 capturas reales en vivo), DOCX/PDF `v3_OFICIAL` auditado al 100 % de páginas, 14 slides, Paquete Maestro, hashes SHA-256 y `core-web/` regenerado | **Compilación oficial `v3_OFICIAL` y actas visuales en cierre** (ratificación *cross-family* final registrada en `EXPORT_CHECKLIST.md`) |
 | **Cierre Logístico** | `DF-08` (ensayos), `LG-01`–`LG-05` | Dos ensayos cronometrados (22–25 min), muestra impresa + copia color encuadernada, notebook/HDMI, pendrive saneado y snapshot offline | Pendiente de ejecución presencial del alumno |
 | **Aceptación Producción Externa** | `PR-*`, `GAP-FILE-01`, `GAP-INFRA-01`, `GAP-OPS-01` | Secretos SMTP/Redis/Cloudinary reales, tenant Entra completo, observabilidad central y escaneo de archivos | Fuera de bloqueo para defensa académica controlada |
 
@@ -756,7 +755,7 @@ El proyecto utiliza Spec Kit (GitHub, s. f.-b). Cada intervención relevante dis
 
 ### 7.8 Declaración de estado para una futura defensa
 
-OneITB23 mantiene la clasificación de **Release Candidate académico**, con **Feature Complete del core** y **Code Freeze operativo local**. Dispone de documentación canónica, pruebas automatizadas, infraestructura de aceptación reproducible y una ruta controlada de ejecución. Esta denominación no implica que exista una versión final presentada: el cierre de la auditoría manual de los cinco roles restantes (`MOD-00`), la captura de las diez interfaces reales (`MOD-04`), la auditoría visual del 100 % de páginas del PDF (`MOD-06`) y el gate integral sobre SHA limpio siguen en curso. Los proveedores externos todavía requieren credenciales y smokes en destino.
+OneITB23 mantiene la clasificación de **Release Candidate académico**, con **Feature Complete del core** y **Code Freeze operativo local**. Dispone de documentación canónica, pruebas automatizadas (`816/816` core + `11/11` `GOB12SqlConcurrency` en SQL Server 2022), auditoría manual en vivo de los seis roles institucionales (`MOD-00`), diez capturas reales de interfaz (`MOD-04`), infraestructura de aceptación reproducible y una ruta controlada de ejecución. Esta denominación no implica que exista una versión final presentada ante mesa ni aptitud productiva pública: restan la ratificación *cross-family* final de cierre, la logística presencial (`DF-08` ensayos cronometrados y `LG-01`–`LG-05`) y los gates externos de producción (`PR-*`) que requieren credenciales y smokes en destino.
 
 La base de demostración forma parte de ese Release Candidate: no depende de datos históricos del equipo, se puede recuperar desde un backup verificado y cuenta con credenciales no versionadas y un grafo relacional estable para los seis roles.
 
@@ -767,7 +766,7 @@ La presentación debe diferenciar con precisión:
 - **Condicional:** requiere variables, secretos o proveedor externo.
 - **Pendiente de validación manual:** requiere recorrido visual final en navegador.
 
-Al corte editorial provisional de diciembre de 2026, SMTP con Mailpit, Redis local y el handshake WebSocket en tiempo real con aislamiento multi-sesión poseen evidencia de integración y certificación (`CF-03` y `CF-05`). La aceptación Microsoft Entra en el tenant institucional, Cloudinary productivo, Redis administrado y SMTP público permanecen identificados como gates externos de producción. Esta distinción evita sobreafirmaciones, facilita preguntas técnicas y demuestra una gestión profesional de riesgos y evidencia.
+Al corte de diciembre de 2026, SMTP con Mailpit, Redis local y el handshake WebSocket en tiempo real con aislamiento multi-sesión poseen evidencia de integración y certificación (`CF-03` y `CF-05`). La aceptación Microsoft Entra en el tenant institucional, Cloudinary productivo, Redis administrado y SMTP público permanecen identificados como gates externos de producción. Esta distinción evita sobreafirmaciones, facilita preguntas técnicas y demuestra una gestión profesional de riesgos y evidencia.
 
 ### 7.9 Condiciones históricas y preparación de una nueva presentación
 
@@ -786,7 +785,7 @@ No existe una plantilla institucional adicional. La hora de llegada, el aula, la
 
 ### 7.10 Anexo de Gestión del Proyecto, Gobernanza y Estabilización
 
-Este anexo incorpora los tres diagramas de gestión exigidos por la compuerta `DF-04` (generados a partir de fuentes vectoriales editables `.drawio` a ≥300 DPI efectivos) junto con el marco de gobernanza multiagente vigente bajo la **Constitución v2.0.0** (Principios IX y X).
+Este anexo incorpora los tres diagramas de gestión exigidos por la compuerta `DF-04` (generados a partir de fuentes vectoriales editables `.drawio` a ≥300 DPI efectivos) junto con el marco de gobernanza multiagente vigente bajo la **Constitución v2.1.0** (Principios IX y X).
 
 <!-- FIGURE_SLOT:macro-2023-2026 -->
 
@@ -800,9 +799,9 @@ La Figura 28 presenta la cadencia metodológica de referencia de un Sprint de do
 
 La Figura 29 modela la red PERT y la ruta crítica propuesta para el cierre técnico-documental (`MOD-00` a `MOD-08`), separando los módulos paralelos de preparación documental respecto de la secuencia crítica dependiente de la auditoría manual de los seis roles y la congelación del SHA limpio.
 
-**Gobernanza multiagente y control de estabilización (`Constitución v2.0.0`)**
+**Gobernanza multiagente y control de estabilización (`Constitución v2.1.0`)**
 
-La fase de endurecimiento y cierre opera bajo la **Constitución del Proyecto v2.0.0**, que establece dos controles obligatorios: (a) **Estabilización certificada (`speckit-stabilize`, Principio IX)**, exigiendo compilación .NET 8 Release y Vite sin errores, cero deriva EF Core, ejecución completa de pruebas automatizadas vinculadas al SHA candidato limpio y separación explícita de las pruebas de concurrencia SQL (`GOB12SqlConcurrency`); y (b) **Separación estricta de responsabilidades entre agentes (Principio X)**, donde el Integrador local coordina la validación en disco sin acaparar inspecciones visuales pesadas, delega el análisis de seguridad y arbitraje arquitectónico a un canal auditor de solo lectura y evita consolidar cambios o commits sin autorización explícita del alumno.
+La fase de endurecimiento y cierre opera bajo la **Constitución del Proyecto v2.1.0**, que establece dos controles obligatorios: (a) **Estabilización certificada (`speckit-stabilize`, Principio IX)**, exigiendo compilación .NET 8 Release y Vite sin errores, cero deriva EF Core, ejecución completa de pruebas automatizadas vinculadas al SHA candidato limpio y separación explícita de las pruebas de concurrencia SQL (`GOB12SqlConcurrency`); y (b) **Enrutamiento multi-modelo en 3 Pools independientes y separación estricta de funciones (Principio X)**, coordinando Pool A (canales externos Codex de auditoría y hardening), Pool B (Antigravity Gemini 4 como Integrador único en disco con delegación de subagentes aislados) y Pool C (Antigravity Anthropic como fallback *cross-family* de solo lectura), bajo disciplina unificada de esfuerzo, prohibición de autorratificación, preservación preventiva de contexto y control humano explícito de todo commit o publicación.
 
 ---
 

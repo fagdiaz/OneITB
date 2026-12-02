@@ -19,7 +19,7 @@ sequenceDiagram
         C->>C: verificar hash (WF 12) y emitir JWT HS256
         C-->>F: AuthPayload o AUTH_INVALID_CREDENTIALS
         deactivate C
-    else Magic Link de Empleador (/employer-login#token=...)
+    else Magic Link de Empleador (/employer-login con token en fragmento)
         F->>C: loginWithMagicLink(token)
         activate C
         C->>DB: validar digest SHA-256 vigente y consumir (IsUsed=true)

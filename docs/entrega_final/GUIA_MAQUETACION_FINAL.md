@@ -4,14 +4,14 @@
 **Documento fuente:** `docs/entrega_final/DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md` (con 29 marcadores `<!-- FIGURE_SLOT:... -->`)<br>
 **Toolchain reproducible:** `scripts/docs-build/` (`build-all.ps1`, `configure-reference.ps1`, `build-docx.mjs`, `finalize-word-pdf.ps1`, `build-master-packet.mjs`, `sync-defense-deck.ps1`)<br>
 **Resultado esperado:** archivo `.docx` editable, `.pdf` de imprenta, `.provenance.json`, presentación `OneITB23-Defensa.pptx`/`OneITB23-Diapositivas.pdf` y `OneITB23-Paquete-maestro.pdf`<br>
-**Versión de la guía:** 4.0 — procedimiento modular actualizado al 1 de diciembre de 2026 (`MOD-01`–`MOD-08`)<br>
-**Inventario de la memoria:** **29 figuras APA 7** (`Figura 1`–`Figura 29` en `diagramas_fuente/FIGURE_MANIFEST.md` v2.0: 1 infografía 300 DPI + 12 Mermaid `3x` + 6 `.drawio` `DF-04` cubriendo 39 entidades/67 FKs + 10 capturas HD `2880×1800 px`)<br>
+**Versión de la guía:** 4.1 — procedimiento modular actualizado al 2 de diciembre de 2026 (`MOD-01`–`MOD-08`)<br>
+**Inventario de la memoria:** **29 figuras APA 7** (`Figura 1`–`Figura 29` en `diagramas_fuente/FIGURE_MANIFEST.md` v2.0: 1 infografía 300 DPI + 12 Mermaid `3x` + 6 `.drawio` `DF-04` cubriendo 39 entidades/67 FKs + 10 capturas reales en vivo `1024×640 px` / `958×800 px` con objetivo opcional `2880×1800 px` en Chrome desktop)<br>
 **Paquete técnico complementario:** 13 vistas Mermaid en `docs/academic/04-design-diagrams.md`<br>
-**Criterio editorial:** APA 7.ª edición (márgenes `25,4 mm`, A4, ≥300 DPI efectivos), sujeto a las convenciones del Instituto Tecnológico Beltrán
+**Criterio editorial:** APA 7.ª edición (márgenes `25,4 mm`, A4, ≥300 DPI efectivos en diagramas e infografía), sujeto a las convenciones del Instituto Tecnológico Beltrán
 
 > El documento Markdown (`DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md`) y el manifiesto declarativo (`scripts/docs-build/figures.manifest.json`) son la fuente canónica. Nunca corregir cifras únicamente en el DOCX/PDF.
 
-> **Estado de entrada reconciliado (Diciembre de 2026 — Constitución v2.0.0).** La memoria fuente se encuentra actualizada a `v3.0` provisional con **39 entidades (`DbSet`) / 67 FKs / 38 migraciones** y trazabilidad separada por SHA y estado del árbol (`37ed360` `785`, `6cd5295` `803`, worktree Estudiante `a80581c` `816` con `WorkingTreeClean: false`). Las cifras definitivas de publicación quedarán congeladas únicamente tras cerrar la auditoría manual de los 5 roles restantes (`MOD-00`), integrar un SHA limpio (`WorkingTreeClean: true`), ejecutar `speckit-stabilize` más la corrida independiente `GOB12SqlConcurrency` en ese mismo SHA y completar las 10 capturas HD de `MOD-04`. La defensa original del 7 de agosto de 2026 no se realizó y no existe nueva fecha institucional documentada.
+> **Estado de entrada reconciliado (Diciembre de 2026 — Constitución v2.1.0).** La memoria fuente se encuentra actualizada a `v3.0` consolidada con **39 entidades (`DbSet`) / 67 FKs / 38 migraciones**, trazabilidad separada por SHA y estado del árbol (`37ed360` `785`, `6cd5295` `803`, corte integrado `release/2026-11-19-etapa-final-code-freeze` con **`816/816` pruebas core** + **`11/11` `GOB12SqlConcurrency`** en SQL Server 2022), auditoría manual en vivo de los **6 roles institucionales** (`MOD-00`) y **10/10 capturas reales** (`MOD-04`, techo técnico `1024 px` de `webview_browser`, recapturable opcionalmente a `2880×1800 px` en Chrome local). Los 16 binarios legados huérfanos ya fueron retirados. La defensa original del 7 de agosto de 2026 no se realizó y no existe nueva fecha institucional documentada.
 
 ---
 
@@ -77,8 +77,8 @@ pandoc --version | Select-Object -First 1
   11. `diagramas/07b-der-social-mensajeria-moderacion.png` (`.drawio` + PNG Crow's Foot `2720×3440 px`)
   12. `diagramas/07c-der-academico-comisiones-auditoria.png` (`.drawio` + PNG Crow's Foot `2720×3440 px`)
   13. `diagramas/07d-diagrama-clases-dominio.png` (Mermaid `07c-diagrama-clases-dominio.mmd`, `3x`)
-- **10 capturas reales de interfaz HD en Clean Tech Light (Figuras 14–23 — `MOD-04`):**
-  14–23. `assets/mockups/mockup-01-landing.png` a `mockup-10-admin.png` (`2880×1800 px`, `1440×900 @2x`)
+- **10 capturas reales de interfaz en Clean Tech Light (Figuras 14–23 — `MOD-04`):**
+  14–23. `assets/mockups/mockup-01-landing.png` a `mockup-10-admin.png` (`1024×640 px` en 9 pantallas y `958×800 px` en `07` por tope interno de `webview_browser`; recaptura opcional a `2880×1800 px` / `1440×900 @2x` en Chrome desktop si se exige ≥300 DPI en imprenta)
 - **Arquitectura y calendarización (Figuras 24–26 — 3 vistas Mermaid `3x`):**
   24. `diagramas/08-arquitectura-componentes.png`
   25. `diagramas/09-arquitectura-despliegue.png`
@@ -100,7 +100,7 @@ La versión v3.0 del documento ya incluye las siguientes decisiones. No deben re
 | Casos de uso modularizados por actor | 5 vistas independientes por rol institucional (`Figuras 3–7`), sin sobrecarga visual |
 | Interacciones autenticadas | Secuencias separadas para registro (`Figura 8`) e inicio de sesión (`Figura 9`: BCrypt, Magic Link `loginWithMagicLink` y Microsoft Entra ID PKCE) |
 | DER normalizado (39 entidades / 67 FKs) | 3 vistas de 13 entidades (`Figuras 10–12`) con conectores visuales ortogonales Crow's Foot y `.drawio` equivalentes generados por `scripts/docs-build/generate-df04-diagrams.mjs` + Diagrama de Clases (`Figura 13`) |
-| Capturas HD intercaladas (`MOD-04`) | 10 capturas reales `2880×1800 px` en Clean Tech Light (`Figuras 14–23`) integradas en §3.5 |
+| Capturas reales intercaladas (`MOD-04`) | 10 capturas reales en vivo en Clean Tech Light (`Figuras 14–23`: `1024×640 px` / `958×800 px`, opción `2880×1800 px` en Chrome desktop) integradas en §3.5 |
 | Calendarización y gestión honestas | Gantt con contraste WCAG AA (`Figura 26`) + Cronograma Macro, Calendario Scrum y Red PERT en §7.10 (`Figuras 27–29`), sin inventar fecha de defensa |
 | Rigor académico APA 7 | 11 tablas numeradas APA 7 y 40 referencias exactas 1:1 (incluyendo `Seth, G., 2023` para .NET 8 y citas de Cascada, Scrum y Water-Scrum-Fall) |
 | Cierre de autorización Spec 201 y brechas `GAP-*` | Registro Student-only, Profesor acotado por carrera, privacidad Follow y 6 brechas `GAP-*` explícitas |
@@ -115,7 +115,7 @@ Las estimaciones presuponen congelamiento funcional (`Code Freeze`). Los identif
 | 1 | `DF-01` | Confirmar portada y datos institucionales precargados | 20-30 min | Portada centrada APA 7 con `logo-beltran-oficial.jpg` y `logo-ba-educacion.jpg` |
 | 2 | `DF-03` | Exportar los 12 diagramas Mermaid a `3x` + infografía HTML/CSS 300 DPI | 2-3 h | 12 SVG/PNG `3x` + infografía `2480×3508 px` verificados visualmente |
 | 3 | `DF-04` | Generar 6 `.drawio` editables y PNGs ≥300 DPI (3 vistas DER + 3 gráficos de gestión) | 4-6 h | `scripts/docs-build/generate-df04-diagrams.mjs` + 6 `.drawio` + 6 PNGs |
-| 4 | `MOD-04` | Capturar 10 pantallas reales HD en Clean Tech Light | 2-3 h | 10 PNGs `2880×1800 px` con preflight no destructivo y QA visual 10/10 |
+| 4 | `MOD-04` | Capturar 10 pantallas reales en Clean Tech Light | 2-3 h | 10 PNGs reales (`1024×640 px` / `958×800 px`, recaptura opcional `2880×1800 px` en Chrome desktop) con preflight no destructivo y QA visual 10/10 |
 | 5 | `DF-05` | Compilar Memoria v3.0 DOCX + plantilla APA 7 vía `build-all.ps1` | 1-2 h | `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx` + `.provenance.json` |
 | 6 | `DF-06` | Auditar 100 % de páginas del PDF en 4 pasadas por rango | 2-3 h | `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf` + actas vinculadas a SHA-256 |
 | 7 | `DF-07` | Sincronizar presentación PPTX/PDF y regenerar Paquete Maestro | 2-3 h | `OneITB23-Defensa.pptx`, `OneITB23-Diapositivas.pdf` (14/14) y `OneITB23-Paquete-maestro.pdf` |
@@ -433,7 +433,7 @@ docs/entrega_final/
 |   |-- logo-ba-educacion.jpg
 |   |-- oneitb-infografia-v3.png
 |   |-- fuentes/oneitb-infografia-v3.html
-|   `-- mockups/mockup-01-landing.png .. mockup-10-admin.png (2880x1800 px)
+|   `-- mockups/mockup-01-landing.png .. mockup-10-admin.png (capturas reales MOD-04: 1024x640 / 958x800 px)
 |-- diagramas_fuente/
 |   |-- FIGURE_MANIFEST.md
 |   |-- memoria/ (12 fuentes .mmd)
@@ -486,7 +486,7 @@ El paquete académico se considera completo cuando contiene:
 2. `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx`, editable, sin comentarios y tras aprobar figuras, campos y revisión visual;
 3. `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf`, idéntico al DOCX aprobado y auditado al **100 % de sus páginas en 4 pasadas** (`MOD-06`);
 4. presentación `docs/academic/defense/OneITB23-Defensa.pptx`, su exportación `OneITB23-Diapositivas.pdf` (14 láminas verificadas) y `OneITB23-Paquete-maestro.pdf` regenerado desde `defense-content.json`;
-5. las **29 figuras APA 7** (`Figura 1`–`Figura 29`, incluyendo las 10 capturas HD `2880×1800 px` de `MOD-04` y las 6 fuentes editables `.drawio` de `DF-04`) y sus fuentes editables;
+5. las **29 figuras APA 7** (`Figura 1`–`Figura 29`, incluyendo las 10 capturas reales en vivo de `MOD-04` y las 6 fuentes editables `.drawio` de `DF-04`) y sus fuentes editables;
 6. el Markdown canónico (`DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md`) y el archivo de procedencia `<OutName>.provenance.json` con hashes SHA-256;
 7. registro en `docs/entrega_final/EXPORT_CHECKLIST.md` con el SHA limpio final del candidato integrado (`WorkingTreeClean: true`), sin denominarlo "presentado" antes de una defensa real.
 
@@ -499,7 +499,7 @@ Antes de congelar el DOCX definitivo, contrastar como mínimo estas afirmaciones
 | Afirmación documental | Fuente de comprobación |
 |---|---|
 | 100 % global y 117/117 ítems | `docs/project_docs/ROADMAP.md` |
-| Separación exacta de cortes por SHA y estado del árbol (`37ed360` `785`, `6cd5295` `803`, worktree `a80581c` `816` y corte final limpio post-`MOD-00` con `WorkingTreeClean: true`) + corrida independiente `GOB12SqlConcurrency` en mismo SHA | Constitución `v2.0.0` §IX, `CANDIDATE_MANIFEST_RC.md`, `ROADMAP.md` y preflight certificado |
+| Separación exacta de cortes por SHA y estado del árbol (`37ed360` `785`, `6cd5295` `803`, corte integrado `release/2026-11-19-etapa-final-code-freeze` `816` con `WorkingTreeClean: true`) + corrida independiente `GOB12SqlConcurrency` (`11/11`) en mismo SHA | Constitución `v2.1.0` §IX, `CANDIDATE_MANIFEST_RC.md`, `ROADMAP.md` y preflight certificado |
 | 39 entidades (`DbSet`) / 39 tablas / 67 FKs / 38 migraciones fuente sin drift | `OneItbContext.cs`, `OneItbContextModelSnapshot.cs` y `dotnet ef migrations has-pending-model-changes` |
 | Backup, migraciones canónicas, seed doble idempotente y seis roles | evidencia de Spec 196, Runbook y auditoría final |
 | Redis local y SMTP Mailpit verificados (`CF-03`), 6 roles (`CF-04`) y realtime multi-sesión (`CF-05`) | evidencias `CF-03`–`CF-06` y regresión post-`MOD-00` |

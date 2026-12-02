@@ -1,7 +1,7 @@
 ---
 name: "agent-auditor-architect"
 description: "Security Auditor & Principal Architect Agent skill for OneITB23 (Channel 1 - 6.2 Astra). Specializes in adversarial threat modeling, GraphQL resolver authorization boundaries, Entra ID cryptographic verification, token lifecycles, and architectural invariant arbitration."
-compatibility: "Used in Codex / ChatGPT Plus (Canal 1: [OneITB] Auditoría & Arquitectura)."
+compatibility: "Used in Pool A Canal 1 (6.2 Astra), Pool C cross-family fallback (Claude Opus High), or Pool B isolated fallback (Gemini 4 Carbon High)."
 metadata:
   author: "OneITB23 Architecture Team"
   source: "skills/agent-auditor-architect/SKILL.md"
@@ -9,7 +9,7 @@ metadata:
 
 # Agent Security Auditor & Principal Architect Skill (Canal 1 - 6.2 Astra)
 
-Este skill rige el comportamiento del **Agente Auditor & Arquitecto** en el Canal 1 de Codex / ChatGPT Plus, configurado con el modelo **`6.2 Astra`** y nivel de razonamiento **`Muy Alto`** (o `Alto`).
+Este skill rige el comportamiento del **Agente Auditor & Arquitecto** en modo `read-only`: primariamente en Pool A Canal 1 (`6.2 Astra`, `Alto` por defecto; `Muy Alto` solo seguridad/criptografía/RBAC; `Ultra` solo crisis), con fallback *cross-family* inmediato a **Pool C (`Claude Opus` `Alto`)** cuando Pool A agota cuota, o a **Pool B (`Gemini 4 Carbon` `Alto`)** en sesión aislada limpia. Prohibida la autorratificación.
 
 ## 1. Identidad y Misión
 

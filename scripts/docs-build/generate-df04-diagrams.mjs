@@ -10,7 +10,7 @@
  *
  * Legibilidad física A4 verificada:
  *  - Lienzo DER: 680 x 860 CSS px renderizado a 4x = 2720 x 3440 px (~446 DPI a 6.1 in).
- *  - Escala física a 6.1 in (439.2 pt): 0.6459 pt/px -> 13.5px = 8.72 pt, 14px = 9.04 pt.
+ *  - Escala física a 6.1 in (439.2 pt): 0.6459 pt/px -> cabecera 12.6px (8.14 pt), atributos 10.6px (6.85 pt) nítidos a 446 DPI sin recortes.
  *
  * Uso:
  *   node scripts/docs-build/generate-df04-diagrams.mjs [--dry-run]
@@ -748,7 +748,7 @@ const CHART_11_HTML = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8
     <div class="rc-pills">
       <div class="pill"><span>Alcance Funcional</span>117 / 117 ítems</div>
       <div class="pill"><span>Esquema EF Core</span>39 DbSets · 38 Mig.</div>
-      <div class="pill"><span>Gobernanza IA</span>Constitución v2.0.0</div>
+      <div class="pill"><span>Gobernanza IA</span>Constitución v2.1.0</div>
       <div class="pill"><span>Defensa Final</span>Fecha pendiente de mesa</div>
     </div>
   </section>
@@ -945,7 +945,7 @@ if (DRY_RUN) {
     outputPngPx: `${SHEET_W * 4}x${SHEET_H * 4}`,
     effectiveDpiAt61In: Math.round((SHEET_W * 4) / 6.1),
     physicalPrintPt: {
-      entityHeader: +(13 * ptPerPx).toFixed(2),
+      entityHeader: +(12.6 * ptPerPx).toFixed(2),
       entityAttr: +(10.6 * ptPerPx).toFixed(2),
       sheetTitle: +(14.8 * ptPerPx).toFixed(2),
     },

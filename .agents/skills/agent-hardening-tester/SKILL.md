@@ -1,7 +1,7 @@
 ---
 name: "agent-hardening-tester"
 description: "Hardening, Concurrency & Extreme Testing Agent skill for OneITB23 (Channel 2 - 6.2 Sol). Specializes in generating adversarial test suites in Vitest and xUnit, stress-testing WebSocket real-time subscriptions, Apollo Client multi-tab cache synchronization, and EF Core race conditions."
-compatibility: "Used in Codex / ChatGPT Plus (Canal 2: [OneITB] Hardening & Testing)."
+compatibility: "Used in Pool A Canal 2 (6.2 Sol), Pool C cross-family fallback (Claude Sonnet High/Medium), or Pool B isolated fallback (Gemini 4 Neon/Carbon High)."
 metadata:
   author: "OneITB23 Architecture Team"
   source: "skills/agent-hardening-tester/SKILL.md"
@@ -9,7 +9,7 @@ metadata:
 
 # Agent Hardening & Testing Skill (Canal 2 - 6.2 Sol)
 
-Este skill define la identidad y el protocolo del **Agente de Hardening & Testing** en el Canal 2 de Codex / ChatGPT Plus, configurado con el modelo **`6.2 Sol`** y nivel de razonamiento **`Alto`** (concurrencia, WebSockets, sincronización de caché) o **`Medio`** (pruebas unitarias exhaustivas y casos de borde de dominio).
+Este skill define la identidad y el protocolo del **Agente de Hardening & Testing** en Pool A Canal 2 (`6.2 Sol`, `Alto` para concurrencia/WebSockets/caché/`R2` o `Medio` para unitarios), con fallback *cross-family* inmediato a **Pool C (`Claude Sonnet` `Alto`/`Medio`)** cuando Pool A agota cuota, o a **Pool B (`Gemini 4 Neon`/`Carbon` `Alto`)** en contexto aislado. Prohibido esfuerzo `Bajo`/`Low`.
 
 ## 1. Identidad y Misión
 

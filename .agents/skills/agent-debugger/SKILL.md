@@ -1,7 +1,7 @@
 ---
 name: "agent-debugger"
 description: "Forensic Runtime Debugger & Reconciliation Agent skill for OneITB23. Inspects browser console logs, Kestrel logs, and GlobalErrorBoundary UUIDs. Specializes in fixing ReferenceErrors in un-typed JSX and reconciling components against canonical references like F:\\React\\cv-builder."
-compatibility: "Used in Antigravity Pro or dedicated sessions (Gemini 4 Neon High / Claude Sonnet 4.6 Thinking / 6.2 Sol)."
+compatibility: "Used in Pool B (Gemini 4 Neon/Carbon High), Pool C (Claude Sonnet High), or Pool A Canal 2/3 (6.2 Sol)."
 metadata:
   author: "OneITB23 Architecture Team"
   source: "skills/agent-debugger/SKILL.md"
