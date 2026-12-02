@@ -19,6 +19,7 @@ sequenceDiagram
         C->>C: verificar hash (WF 12) y emitir JWT HS256
         C-->>F: AuthPayload o AUTH_INVALID_CREDENTIALS
         deactivate C
+        F->>U: hidratar sesión limpia y navegar a /feed
     else Magic Link de Empleador (/employer-login con token en fragmento)
         F->>C: loginWithMagicLink(token)
         activate C
@@ -27,6 +28,7 @@ sequenceDiagram
         C->>C: emitir JWT HS256 local
         C-->>F: JWT local o AUTH_MAGIC_LINK_INVALID
         deactivate C
+        F->>U: hidratar sesión limpia y navegar a /empleos/mis-ofertas
     else Microsoft 365 institucional (OAuth 2.0 + PKCE)
         F->>E: loginRedirect (Auth Code + PKCE)
         E-->>F: retorno a /auth/microsoft/callback
@@ -42,6 +44,6 @@ sequenceDiagram
         DB-->>C: usuario local autorizado
         C-->>F: AuthPayload con JWT local
         deactivate C
+        F->>U: hidratar sesión y navegar a /feed o /onboarding/academic
     end
-    F->>U: hidratar sesión limpia y navegar a /feed
     deactivate F

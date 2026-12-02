@@ -115,8 +115,9 @@ classDiagram
     Subject "1" -- "*" Inquiry : agrupa
     Subject "1" -- "*" AcademicResource : recursos
     Inquiry "1" *-- "*" Comment : respuestas
-    Inquiry "1" *-- "*" SocialAttachment : adjuntos XOR
-    Comment "1" *-- "*" Comment : nivel 2
+    Inquiry "0..1" o-- "0..*" SocialAttachment : adjuntos (XOR)
+    Comment "0..1" o-- "0..*" SocialAttachment : adjuntos (XOR)
+    Comment "0..1" o-- "0..*" Comment : padre opcional nivel 2
     User "1" -- "*" JobOffer : ofrece
     JobOffer "1" *-- "*" JobApplication : recibe
     User "1" -- "*" JobApplication : postula

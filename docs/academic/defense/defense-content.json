@@ -236,7 +236,7 @@
       "420/420 Vitest|396/396 xUnit|38 migraciones fuente",
       "Tres cifras grandes con sus unidades (Vitest en 72 suites, xUnit Release, 38 migraciones fuente / 39 entidades), preflight oficial de 816 pruebas core + 11/11 SQL opt-in y distinción del tag histórico.",
       "Mostrar el caso UpdatingExistingGradeWithoutExpectedVersionThrowsConcurrencyConflict y explicar la suite de 816 pruebas core más 11/11 de concurrencia SQL.",
-      "Constitution v2.1.0; PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json; AcademicSectionGradeTests.cs",
+      "Constitución v2.1.0; PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json; AcademicSectionGradeTests.cs",
       "420 / 420|396 / 396|38"
     ],
     [
@@ -365,8 +365,8 @@
     ],
     [
       "Plan de contingencia in situ: ¿Qué harían si en plena defensa falla la conexión de red del aula o el proyector HDMI tiene problemas de resolución?",
-      "Contamos con tres niveles de contingencia probados (DF-08 / LG-03): 1) Entorno 100% autónomo offline: Docker SQL Server local, Kestrel .NET 8 y frontend servido localmente sin dependencias externas de Internet; 2) Proyección alternativa: si el cliente web o el socket sufrieran alguna interrupción, disponemos de la suite interactiva de comandos cURL/PowerShell para demostrar la autorización de descarga y la respuesta HTTP 206 en vivo por consola; 3) Proyección de láminas: si el proyector HDMI falla con PowerPoint, disponemos del paquete maestro en PDF de alta fidelidad (OneITB23-Diapositivas.pdf) y una copia impresa a color anillada para entregar a la mesa examinadora.",
-      "scripts/Test-DefenseDemoReadiness.ps1; docs/academic/defense/OneITB23-Diapositivas.pdf; docs/audit/RUNBOOK_DEV.md"
+      "El plan de contingencia previsto para la mesa (cuya verificación presencial y ensayos cronometrados permanecen pendientes en DF-08 y LG-01 a LG-03) contempla tres niveles: 1) entorno local offline autónomo con Docker SQL Server 2022, Kestrel .NET 8 y frontend servido localmente sin dependencia de Internet; 2) respaldo de consola PowerShell/cURL para demostrar la autorización de descarga privada y la respuesta HTTP 206 en caso de fallo de interfaz o WebSocket; y 3) respaldo de proyección con OneITB23-Diapositivas.pdf, el dossier OneITB23-Paquete-maestro.pdf en pendrive de contingencia (LG-03) y la copia impresa a color encuadernada de la memoria prevista para la entrega física (LG-01).",
+      "scripts/Test-DefenseDemoReadiness.ps1; docs/academic/defense/OneITB23-Diapositivas.pdf; docs/project_docs/ROADMAP.md (DF-08, LG-01..03)"
     ]
   ]
 }

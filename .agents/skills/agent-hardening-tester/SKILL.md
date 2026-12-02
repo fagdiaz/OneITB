@@ -9,7 +9,7 @@ metadata:
 
 # Agent Hardening & Testing Skill (Canal 2 - 6.2 Sol)
 
-Este skill define la identidad y el protocolo del **Agente de Hardening & Testing** en Pool A Canal 2 (`6.2 Sol`, `Alto` para concurrencia/WebSockets/caché/`R2` o `Medio` para unitarios), con fallback *cross-family* inmediato a **Pool C (`Claude Sonnet` `Alto`/`Medio`)** cuando Pool A agota cuota, o a **Pool B (`Gemini 4 Neon`/`Carbon` `Alto`)** en contexto aislado. Prohibido esfuerzo `Bajo`/`Low`.
+Este skill define la identidad y el protocolo del **Agente de Hardening & Testing** en Pool A Canal 2 (`6.2 Sol`, `Alto` para concurrencia/WebSockets/caché/`R2` o `Medio` para unitarios/mocks), con fallback *cross-family* inmediato a **Pool C (`Claude Sonnet` `Alto` para re-verificaciones de diff `R2` y hardening; `Medio` únicamente para tests unitarios/mocks acotados)** cuando Pool A agota cuota, o fallback secundario a **Pool B** en sesión/subagente aislado (**`Gemini 4 Neon` `Alto`** para revalidaciones acotadas y **`Gemini 4 Carbon` `Alto`** únicamente para concurrencia o arbitraje complejo, conforme a Constitución `v2.1.0` §X). Prohibido esfuerzo `Bajo`/`Low`.
 
 ## 1. Identidad y Misión
 

@@ -81,21 +81,22 @@ Conforme a la Constitución §IX y a la reconciliación oficial de [ROADMAP.md](
 Ejecución oficial mediante `.agents/skills/speckit-stabilize/scripts/preflight_stabilize.ps1 -RunTests $true -Certify -ExpectedBackendBaseline 396 -ExpectedFrontendBaseline 420 -AuthorizedBranch "release/2026-11-19-etapa-final-code-freeze"`:
 
 * **Veredicto Oficial:** **PASS (CERTIFICADO)**
-* **Salida Certificada Oficial (Lote Estudiante 19/11/2026):** [`./evidencias/PREFLIGHT_CERTIFIED_AUDITORIA_ESTUDIANTE_2026-11-19.json`](./evidencias/PREFLIGHT_CERTIFIED_AUDITORIA_ESTUDIANTE_2026-11-19.json) (`Certified: true`, 816 pruebas PASS, 9/9 compuertas).
+* **Salida Certificada Vigente (`MOD-08` 02/12/2026 — Árbol Limpio):** [`./evidencias/PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json`](./evidencias/PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json) (`Certified: true`, `WorkingTreeClean: true`, 816 pruebas PASS, 9/9 compuertas sobre SHA `5b09284`) + [`./evidencias/SQL_CONCURRENCY_MOD08_2026-12-02.md`](./evidencias/SQL_CONCURRENCY_MOD08_2026-12-02.md) (`11/11` SQL Server 2022 mismo SHA).
+* **Salida Certificada Previa (Lote Estudiante 19/11/2026):** [`./evidencias/PREFLIGHT_CERTIFIED_AUDITORIA_ESTUDIANTE_2026-11-19.json`](./evidencias/PREFLIGHT_CERTIFIED_AUDITORIA_ESTUDIANTE_2026-11-19.json) (`Certified: true`, 816 pruebas PASS, 9/9 compuertas).
 * **Salida Certificada Previa (Corte 6cd5295):** [`./evidencias/PREFLIGHT_CERTIFIED_6cd5295.json`](./evidencias/PREFLIGHT_CERTIFIED_6cd5295.json) (`Certified: true`, 803 pruebas PASS, 9/9 compuertas).
 * **Salida Histórica de Referencia (Corte 37ed360):** [`./evidencias/PREFLIGHT_CERTIFIED_91d57f9.json`](./evidencias/PREFLIGHT_CERTIFIED_91d57f9.json) (785 pruebas core).
 
-| N.º | Compuerta | Severidad | Estado | Respaldo / Detalle |
+| N.º | Compuerta | Severidad | Estado | Respaldo / Detalle (`MOD-08`, SHA limpio `5b09284`) |
 |---|---|:---:|:---:|---|
 | 1 | `git-diff-check` | P1 | **PASS** | 0 conflictos de formato o saltos de línea (0 errores). |
 | 2 | `secret-leak-and-untracked-configs` | P0 | **PASS** | 0 tokens JWT, contraseñas planas o archivos `.env` en seguimiento. |
 | 3 | `backend-dotnet-build` | P0 | **PASS** | Compilación Release net8.0: 0 errores / 0 advertencias. |
-| 4 | `frontend-vite-build` | P0 | **PASS** | Empaquetado de producción Vite en 568ms (570 módulos). |
-| 5 | `backend-regression-suite` | P0 | **PASS** | 396/396 xUnit superadas sin omisiones. |
-| 6 | `frontend-regression-suite` | P0 | **PASS** | 407/407 Vitest superadas en 71 suites sin omisiones. |
-| 7 | `frontend-oxlint-check` | P1 | **PASS** | 0 advertencias y 0 errores sobre 220 archivos analizados. |
-| 8 | `ef-pending-model-changes` | P1 | **PASS** | 0 cambios pendientes entre modelo de entidades EF Core 8 y la última migración compilada (0 drift). |
-| 9 | `speckit-dod-compliance` | P0 | **PASS** | 100% de tareas completas en `tasks.md`, branch autorizado y bitácora trazable. |
+| 4 | `frontend-vite-build` | P0 | **PASS** | Empaquetado de producción Vite en verde (`0` errores). |
+| 5 | `backend-regression-suite` | P0 | **PASS** | 396/396 xUnit superadas sin omisiones (`API Graphql/` inmutable vs `37ed360`). |
+| 6 | `frontend-regression-suite` | P0 | **PASS** | 420/420 Vitest superadas en 72 suites sin omisiones. |
+| 7 | `frontend-oxlint-check` | P1 | **PASS** | 0 advertencias y 0 errores sobre 222 archivos analizados (`oxlint 1.94.0`). |
+| 8 | `ef-pending-model-changes` | P1 | **PASS** | 0 cambios pendientes entre modelo de entidades EF Core 8 (39 `DbSet`s / 67 FKs / 38 migraciones) y snapshot (0 drift). |
+| 9 | `speckit-dod-compliance` | P0 | **PASS** | 100% de tareas completas en `tasks.md`, branch autorizado y bitácora `2026-12-02` trazable (`WorkingTreeClean: true`). |
 
 ---
 

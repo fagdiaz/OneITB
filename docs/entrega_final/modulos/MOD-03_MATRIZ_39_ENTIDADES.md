@@ -14,7 +14,7 @@
 
 ## 1. Matriz Entidad–Tabla–PK–FK–Restricciones–Vista DER (39/39 Entidades)
 
-Partición balanceada **13 / 13 / 13** en tres vistas A4 de alto contraste (`07a`, `07b`, `07c`) para garantizar atributos legibles (≥9–10 pt impresos) y minimizar cruces entre hojas:
+Partición balanceada **13 / 13 / 13** en tres vistas A4 de alto contraste (`07a`, `07b`, `07c`) exportadas a `2720×3440 px` (~`446 DPI` a `6,1 in`) para equilibrar completitud de las 39 entidades en 3 hojas A4 individuales (sin fragmentar el DER en 6 láminas) y minimizar cruces entre hojas. *Compromiso físico explícito (`generate-df04-diagrams.mjs`):* las cabeceras de entidad imprimen a `8,14 pt` y los atributos a `6,85 pt` (inferior al rango `9–10 pt` del cuerpo narrativo, nítido a 446 DPI y sujeto a verificación física en la prueba de 2 páginas `LG-01`):
 
 | # | Entidad C# (`dbo.Tabla`) | Clave Primaria | Claves Foráneas (`FK -> Destino`, Cardinalidad, DeleteBehavior) | Índices Únicos, Checks, `RowVersion`, QueryFilter | DER Previo | Vista `DF-04` |
 |---:|---|---|---|---|---|---|
