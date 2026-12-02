@@ -703,8 +703,8 @@ namespace GraphQL.GraphQL
 
         [Authorize]
         [UsePaging(MaxPageSize = 50, IncludeTotalCount = true)]
-        [UseFiltering]
-        [UseSorting]
+        [UseFiltering(typeof(JobOfferFilter))]
+        [UseSorting(typeof(JobOfferSort))]
         public IQueryable<JobOffer> GetJobOffers(
             bool? onlyActive,
             [Service] IJobService jobService,
@@ -716,8 +716,8 @@ namespace GraphQL.GraphQL
 
         [Authorize]
         [UsePaging(MaxPageSize = 50, IncludeTotalCount = true)]
-        [UseFiltering]
-        [UseSorting]
+        [UseFiltering(typeof(JobOfferFilter))]
+        [UseSorting(typeof(JobOfferSort))]
         public IQueryable<JobOffer> GetMyJobOffers(
             [Service] IJobService jobService,
             [Service] IHttpContextAccessor httpContextAccessor)

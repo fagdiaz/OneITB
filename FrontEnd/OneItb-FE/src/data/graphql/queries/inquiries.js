@@ -33,7 +33,6 @@ export const GET_INQUIRIES_PAGE = gql`
           totalPosts
           totalComments
           totalLikesReceived
-          totalReportsReceived
         }
         subject {
           id
@@ -83,7 +82,6 @@ export const GET_INQUIRIES_PAGE = gql`
             totalPosts
             totalComments
             totalLikesReceived
-            totalReportsReceived
           }
         }
       }

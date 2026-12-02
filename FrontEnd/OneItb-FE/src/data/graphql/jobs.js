@@ -12,7 +12,6 @@ const JOB_OFFER_FIELDS = gql`
     employer {
       id
       fullName
-      email
       role
       avatarUrl
     }

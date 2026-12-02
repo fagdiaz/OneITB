@@ -63,16 +63,17 @@ Conforme a la Constitución §IX y a la reconciliación oficial de [ROADMAP.md](
 
 > **Declaración de Procedencia de Métricas y Preflight R5:** Conforme a la corrida oficial de certificación ejecutada el 19/11/2026 (`evidencias/PREFLIGHT_CERTIFIED_AUDITORIA_ESTUDIANTE_2026-11-19.json`), la línea base de **816 pruebas** (396 backend xUnit + 420 frontend Vitest) ha quedado formalmente **CERTIFICADA** al 100% PASS sobre la rama `release/2026-11-19-etapa-final-code-freeze`, con 9/9 compuertas aprobadas, 0 pruebas fallidas y 0 omitidas (`-ExpectedBackendBaseline 396 -ExpectedFrontendBaseline 420`).
 
-### D. Cierre Técnico-Documental Integrado `MOD-00` a `MOD-08` (2026-12-02 — Árbol Limpio `WorkingTreeClean: true`)
+### D. Cierre Técnico-Documental Integrado `MOD-00` a `MOD-08` + Hardening Quirúrgico GraphQL (2026-12-02 — Árbol Limpio `WorkingTreeClean: true`)
 
 | Categoría | Total | Pasadas | Falladas | Omitidas | Notas de Ejecución |
 |---|:---:|:---:|:---:|:---:|---|
-| **Backend Ordinario (xUnit Release)** | **396** | **396** | 0 | 0 | Código `API Graphql/` 100 % inmutable respecto de `37ed360`; `0` advertencias / `0` errores; EF Core 39 `DbSet`s / 67 FKs / 38 migraciones sin drift. |
-| **Frontend Ordinario (Vitest)** | **420** | **420** | 0 | 0 | `72` suites en verde (`0` omitidas); `oxlint 1.94.0` con `0` advertencias / `0` errores; build Vite de producción en verde. |
-| **Subtotal Línea Base Core Certificada** | **816** | **816** | **0** | **0** | **Preflight oficial sobre árbol limpio (`WorkingTreeClean: true`) en `evidencias/PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json` (`9/9` PASS, `Certified: true`).** |
+| **Backend Ordinario (xUnit Release)** | **409** | **409** | 0 | 0 | Delta quirúrgico autorizado en capa de esquema/privacidad GraphQL (`GraphQlTypeConfiguration.cs`, `UserEmailByIdDataLoader`, `JobOfferFilter`/`JobOfferSort`, exclusión de `Subject.AcademicResources`, gate de moderación en contadores de reportes y `+13` pruebas en `UserGraphQlPrivacyHardeningTests.cs`); `0` cambios en modelo EF Core (`39` `DbSet`s / `67` FKs / `38` migraciones / `0` drift respecto de `37ed360`); `0` advertencias / `0` errores. |
+| **Frontend Ordinario (Vitest)** | **420** | **420** | 0 | 0 | `72` suites en verde (`0` omitidas); limpieza de campos no usados (`employer.email` en `jobs.js` y `totalReportsReceived` en `inquiries.js`); `oxlint 1.94.0` con `0` advertencias / `0` errores; build Vite de producción en verde. |
+| **Subtotal Línea Base Core Certificada** | **829** | **829** | **0** | **0** | **Preflight oficial sobre árbol limpio (`WorkingTreeClean: true`) en `evidencias/PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json` (`9/9` PASS, `Certified: true`; evolución sobre el preflight previo de `816/816` en `5b09284`).** |
 | **Opt-in: Concurrencia SQL (`GOB12SqlConcurrency`)** | **11** | **11** | 0 | 0 | Ejecutada y reportada por separado sobre el mismo SHA limpio contra SQL Server 2022 real (`oneitb23-sql`; `evidencias/SQL_CONCURRENCY_MOD08_2026-12-02.md`). |
+| **Smoke HTTP en Vivo (`/graphql` Kestrel + SQL)** | **6 sondas** | **6 sondas** | 0 | 0 | Sondas positivas y negativas en vivo (`Subject.academicResources` y oráculo `JobOfferFilter` rechazados, `0` leaks en `inquiriesPage`/`jobOffers`, `me` preserva email propio, `17/17` emails resueltos por `UserEmailByIdDataLoader` para `Administrador`, `KESTREL_CLEANUP_ALIVE=False`; `ratificaciones/AUDITORIA_PRIVACIDAD_USER_GRAPHQL_2026-12-02.md`). |
 | **QA Manual en Vivo (6/6 Roles Institucionales)** | **6 roles** | **6 roles** | 0 | 0 | Estudiante (`2026-11-19`) + Profesor, Moderador, Administrador, Egresado y Empleador (`2026-12-01`, `MOD-00_CHECKLIST_QA_5_ROLES.md`); `0` errores consola/GraphQL y `0` defectos funcionales/seguridad. |
-| **Auditoría Visual Paquete Oficial `v3.0` (`R2`)** | **102 págs.** | **102 págs.** | 0 bloq. | 0 | `v3_OFICIAL.pdf` (`72` págs.: `71/71` + `14/14` delta `R2`) + `OneITB23-Diapositivas.pdf` (`14/14`) + `OneITB23-Paquete-maestro.pdf` (`16/16` + delta `R2`) auditados en `MOD-06_ACTA_VISUAL_V3_OFICIAL.md` (SHA `53f2dda`, `WorkingTreeClean: true`). |
+| **Auditoría Visual Paquete Oficial `v3.0`** | **102 págs.** | **102 págs.** | 0 bloq. | 0 | `v3_OFICIAL.pdf` (`72` págs.) + `OneITB23-Diapositivas.pdf` (`14/14`) + `OneITB23-Paquete-maestro.pdf` (`16/16`) auditados en `MOD-06_ACTA_VISUAL_V3_OFICIAL.md` (recompilados sobre árbol limpio tras hardening GraphQL). |
 
 ---
 

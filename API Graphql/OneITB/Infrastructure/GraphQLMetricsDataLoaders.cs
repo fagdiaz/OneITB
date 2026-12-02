@@ -4,6 +4,36 @@ using OneItb.Data;
 
 namespace OneItb.GraphQL.Infrastructure
 {
+    public sealed class UserEmailByIdDataLoader : BatchDataLoader<Guid, string?>
+    {
+        private readonly IDbContextFactory<OneItbContext> _dbContextFactory;
+
+        public UserEmailByIdDataLoader(
+            IBatchScheduler batchScheduler,
+            IDbContextFactory<OneItbContext> dbContextFactory,
+            DataLoaderOptions? options = null)
+            : base(batchScheduler, options ?? new DataLoaderOptions())
+        {
+            _dbContextFactory = dbContextFactory;
+        }
+
+        protected override async Task<IReadOnlyDictionary<Guid, string?>> LoadBatchAsync(
+            IReadOnlyList<Guid> keys,
+            CancellationToken cancellationToken)
+        {
+            await using OneItbContext context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+            Dictionary<Guid, string> emails = await context.Accounts
+                .AsNoTracking()
+                .Where(account => keys.Contains(account.Id))
+                .Select(account => new { account.Id, account.Email })
+                .ToDictionaryAsync(item => item.Id, item => item.Email, cancellationToken);
+
+            return keys.ToDictionary(
+                key => key,
+                key => emails.TryGetValue(key, out string? email) ? email : null);
+        }
+    }
+
     public sealed class UserPostCountDataLoader : BatchDataLoader<Guid, int>
     {
         private readonly IDbContextFactory<OneItbContext> _dbContextFactory;

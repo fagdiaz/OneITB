@@ -11,7 +11,7 @@
 
 > El documento Markdown (`DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md`) y el manifiesto declarativo (`scripts/docs-build/figures.manifest.json`) son la fuente canónica. Nunca corregir cifras únicamente en el DOCX/PDF.
 
-> **Estado de entrada reconciliado (Diciembre de 2026 — Constitución v2.1.0).** La memoria fuente se encuentra actualizada a `v3.0` consolidada con **39 entidades (`DbSet`) / 67 FKs / 38 migraciones**, trazabilidad separada por SHA y estado del árbol (`37ed360` `785`, `6cd5295` `803`, corte integrado `release/2026-11-19-etapa-final-code-freeze` con **`816/816` pruebas core** + **`11/11` `GOB12SqlConcurrency`** en SQL Server 2022), auditoría manual en vivo de los **6 roles institucionales** (`MOD-00`) y **10/10 capturas reales** (`MOD-04`, techo técnico `1024 px` de `webview_browser`, recapturable opcionalmente a `2880×1800 px` en Chrome local). Los 16 binarios legados huérfanos ya fueron retirados. La defensa original del 7 de agosto de 2026 no se realizó y no existe nueva fecha institucional documentada.
+> **Estado de entrada reconciliado (Diciembre de 2026 — Constitución v2.1.0).** La memoria fuente se encuentra actualizada a `v3.0` consolidada con **39 entidades (`DbSet`) / 67 FKs / 38 migraciones** (0 deriva EF Core), trazabilidad separada por SHA y estado del árbol (`37ed360` `785`, `6cd5295` `803`, corte `5b09284` `816`, y corte final con endurecimiento quirúrgico GraphQL en `release/2026-11-19-etapa-final-code-freeze` con **`829/829` pruebas core** = `409` xUnit + `420` Vitest en `72` suites + **`11/11` `GOB12SqlConcurrency`** en SQL Server 2022 + smoke HTTP `6/6`), auditoría manual en vivo de los **6 roles institucionales** (`MOD-00`) y **10/10 capturas reales** (`MOD-04`, techo técnico `1024 px` de `webview_browser`, recapturable opcionalmente a `2880×1800 px` en Chrome local). Los 16 binarios legados huérfanos ya fueron retirados. La defensa original del 7 de agosto de 2026 no se realizó y no existe nueva fecha institucional documentada.
 
 ---
 
@@ -499,7 +499,7 @@ Antes de congelar el DOCX definitivo, contrastar como mínimo estas afirmaciones
 | Afirmación documental | Fuente de comprobación |
 |---|---|
 | 100 % global y 117/117 ítems | `docs/project_docs/ROADMAP.md` |
-| Separación exacta de cortes por SHA y estado del árbol (`37ed360` `785`, `6cd5295` `803`, corte integrado `release/2026-11-19-etapa-final-code-freeze` `816` con `WorkingTreeClean: true`) + corrida independiente `GOB12SqlConcurrency` (`11/11`) en mismo SHA | Constitución `v2.1.0` §IX, `CANDIDATE_MANIFEST_RC.md`, `ROADMAP.md` y preflight certificado |
+| Separación exacta de cortes por SHA y estado del árbol (`37ed360` `785`, `6cd5295` `803`, `5b09284` `816`, corte integrado final `release/2026-11-19-etapa-final-code-freeze` `829` con `WorkingTreeClean: true`) + corrida independiente `GOB12SqlConcurrency` (`11/11`) en mismo SHA | Constitución `v2.1.0` §IX, `CANDIDATE_MANIFEST_RC.md`, `ROADMAP.md` y preflight certificado |
 | 39 entidades (`DbSet`) / 39 tablas / 67 FKs / 38 migraciones fuente sin drift | `OneItbContext.cs`, `OneItbContextModelSnapshot.cs` y `dotnet ef migrations has-pending-model-changes` |
 | Backup, migraciones canónicas, seed doble idempotente y seis roles | evidencia de Spec 196, Runbook y auditoría final |
 | Redis local y SMTP Mailpit verificados (`CF-03`), 6 roles (`CF-04`) y realtime multi-sesión (`CF-05`) | evidencias `CF-03`–`CF-06` y regresión post-`MOD-00` |

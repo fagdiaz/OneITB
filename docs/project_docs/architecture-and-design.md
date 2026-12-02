@@ -205,6 +205,7 @@ docs/
 - El schema actual contiene **47 resolvers mutacionales**: seis públicos controlados
   (`registerUser`, `login`, `microsoftLogin`, `requestMagicLink`, `loginWithMagicLink` y
   `submitEmployerRequest`) y 41 con `[Authorize]`.
+- `GraphQlTypeConfiguration.cs` centraliza el registro de tipos HotChocolate con lista blanca explícita (`BindFieldsExplicitly()`) sobre `ObjectType<User>` y `ObjectType<Account>`, enmascaramiento de privacidad por actor/rol bajo `[UseProjection]`, `UserEmailByIdDataLoader` (batched `AsNoTracking`), contadores de moderación (`totalReportsReceived` y `reportCount`) restringidos a `Administrador`/`Moderador`, exclusión de `Subject.AcademicResources` en el catálogo público y registro explícito de `JobOfferFilter`/`JobOfferSort` sin oráculos relacionales.
 - `GraphQLErrorFilter` evita devolver detalles internos sin procesar.
 
 ### 5.2 Límites GraphQL vigentes
