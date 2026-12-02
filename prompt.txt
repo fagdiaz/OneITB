@@ -1,18 +1,14 @@
-# Re-Verificación Acotada `R2` (Solo Diff `6037b80..HEAD`) — Cierre `GOB-20261201-02-R2` + `v2.1.0` + `MOD-08`
+# Micro-Chequeo Editorial y de Defensa (`Pool C · Claude Sonnet · Alto · READ-ONLY`)
 
-- **Pool / Canal:** `Pool A` (`6.2 Astra` o `6.2 Sol` · **`Alto`**) · **Modo estricto `READ-ONLY`** (NO modificar archivos ni `prompt.txt`).
-- **Alcance estricto (NO rehacer auditoría general ni re-ejecutar suites):** contrastar **únicamente** los 6 hallazgos del dictamen `R1` (`docs/audit/ratificaciones/RATIFICACION_FINAL_MOD08_2026-12-02_R1.md`) sobre el diff `6037b80..HEAD` y la coincidencia de huellas SHA-256 actualizadas:
+- **Pool / Modelo destino:** **`Pool C · Anthropic` (`Claude Sonnet` · `Alto`)** en una sesión limpia `read-only` de Antigravity (cuota independiente de Gemini y Codex).
+- **Modo estricto:** **`READ-ONLY`** — NO modificar archivos ni `prompt.txt`, NO ejecutar commits.
+- **Contexto:** `Pool A` (`6.2 Astra · Alto`) ya emitió **`APROBADO CON OBSERVACIONES`** en `docs/audit/ratificaciones/RATIFICACION_FINAL_MOD08_2026-12-02_R2.md` cerrando `R1-01..R1-06`, `v2.1.0` y `MOD-08`.
 
-1. **R1-01 (Alta — `MOD-04` preflight):** Verificar `docs/entrega_final/modulos/MOD-04_GUION_CAPTURAS_HD.md:43,53-54` (`§2.2` marcado `[x]`, `§2.1` adjunto privado en `/chat` marcado honestamente `[ ] [PARCIAL / NO CAPTURADO EN FIGURA 20]`).
-2. **R1-02 (Alta — `P20` defensa y Paquete Maestro):** Verificar `docs/academic/defense/defense-content.json:239,368` (`Constitución v2.1.0`, `P20` redactado como plan previsto/pendiente en `DF-08` y `LG-01..03` sin sobreafirmar contingencias probadas ni copia impresa ya disponible) y confirmar que `OneITB23-Paquete-maestro.pdf` fue regenerado y coincide con su SHA-256 en `EXPORT_CHECKLIST.md`.
-3. **R1-03 (Media — Diagramas `06` y `07d`):** Verificar `docs/entrega_final/diagramas_fuente/memoria/07c-diagrama-clases-dominio.mmd:117-120` (`Comment 0..1` padre opcional + `Inquiry/Comment 0..1 o-- 0..* SocialAttachment : adjuntos (XOR)`) y `docs/entrega_final/diagramas_fuente/memoria/06-secuencia-inicio-sesion.mmd:22-48` (`Magic Link` navega a `/empleos/mis-ofertas`, `login` a `/feed`, `microsoftLogin` a `/feed o /onboarding/academic`), más regeneración `06`/`07d` y `v3_OFICIAL` (`72` págs.) sobre SHA limpio `53f2dda`.
-4. **R1-04 (Media — Legibilidad física DER):** Verificar reconciliación explícita (`8,14 pt` cabeceras / `6,85 pt` atributos a `446 DPI`, sujeto a muestra física `LG-01`) en `docs/entrega_final/modulos/MOD-03_MATRIZ_39_ENTIDADES.md:17`.
-5. **R1-05 (Media — Fallback skill hardening):** Verificar alineación exacta con `constitution.md` §X en `.agents/skills/agent-hardening-tester/SKILL.md:12`.
-6. **R1-06 (Media — Sincronización `PR-*` y manifiesto):** Verificar `docs/entrega_final/EXPORT_CHECKLIST.md:67-70` (`PR-01..04, PR-06, PR-07` pendientes preservando `PR-05` verificado) y `docs/audit/CANDIDATE_MANIFEST_RC.md:83-99` (`PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json` + Gate 6 `420/420 Vitest en 72 suites`), más coincidencia de huellas SHA-256 de los artefactos `R2` en disco (`v3_OFICIAL.docx/.pdf/.provenance.json`, `OneITB23-Paquete-maestro.pdf`, `defense-content.json`).
+## Tarea Acotada (~1 minuto, alto valor para la defensa oral `DF-08`)
 
-## Formato de Respuesta (Conciso, <=35 líneas)
+1. Leer `docs/academic/defense/defense-content.json` (los 23 bloques de `speech` y las 20 `qa`) y evaluar desde la perspectiva de un **presidente de mesa evaluadora exigente**:
+   - ¿Hay alguna contradicción menor, muletilla repetitiva o cifra desfasada respecto de `816` core (`396` xUnit + `420` Vitest en `72` suites), `11/11` SQL, `39` entidades / `67` FKs / `38` migraciones y `Constitución v2.1.0`?
+   - Proponer **3 preguntas difíciles adicionales** (con respuesta breve basada en código real del repo) que la mesa podría hacer sobre seguridad GraphQL, privacidad o concurrencia.
+2. Verificar brevemente en `docs/entrega_final/EXPORT_CHECKLIST.md` que la lista de entregables `v3_OFICIAL` esté 100 % clara para preparar la imprenta (`LG-01`) y el pendrive (`LG-03`).
 
-1. Veredicto formal único: **`APROBADO`** / **`APROBADO CON OBSERVACIONES`** / **`BLOQUEADO`** (indicando Pool, Modelo y Razonamiento).
-2. Tabla breve `R1-01`..`R1-06` (`CERRADO` / `ABIERTO` + `archivo:línea`).
-3. Confirmación de coincidencia SHA-256 `R2` (`0` cambios en `API Graphql/`, `git diff --check` PASS, árbol limpio).
-4. Bloque obligatorio de continuidad de consola (Constitución `v2.1.0` §X).
+Devolver un informe breve (<40 líneas) cerrando con el bloque obligatorio de continuidad (Constitución `v2.1.0` §X).
