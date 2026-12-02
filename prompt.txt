@@ -1,29 +1,32 @@
-# Handoff Acotado `GOB-20261201-02-R2` + `GOB-20261201-03` (Diff-Only, Multi-Pool Cross-Family)
+# Handoff Acotado de Ratificación Cross-Family Final (`GOB-20261201-02-R2` + `GOB-20261201-03` + Cierre `MOD-08`)
 
-**Destinatario inmediato (mientras Pool A Codex sigue sin cuota — Constitución `v2.1.0` §X):**
-- **Opción recomendada hoy (cuota independiente + auditoría cross-family):** **Pool C · Anthropic Read-Only** — **`Claude Sonnet` (`Alto`)** para re-verificación `GOB-20261201-02-R2` (o **`Claude Opus` (`Alto`)** si también se desea ratificar formalmente la enmienda Minor `v2.1.0` en el mismo pase acotado; NO usar razonamiento máximo/extendido).
-- **Opción cuando renueve Pool A (Codex):** Canal 2 (`6.2 Sol` · `Alto`) o Canal 1 (`6.2 Astra` · `Alto`).
-- **Restricción estricta:** Entorno `read-only`. No modificar archivos ni ejecutar commits. Inspeccionar **únicamente** los archivos listados (no desempaquetar binarios ni auditar el repo entero). Devolver dictamen conciso (<65 líneas) con estado `CERRADO` / `OBSERVADO` por ítem.
+- **Pool / Canal destino recomendado:**
+  - **Opción 1 (Preferida si Codex sigue sin cuota — Pool C · Anthropic cuota independiente):** `Claude Opus` (`Alto`) o `Claude Sonnet` (`Alto`) en sesión `read-only` limpia.
+  - **Opción 2 (Si Pool A Codex renovó cuota):** Canal 1 `[OneITB] Auditoría & Arquitectura` (`6.2 Astra` · `Alto`) o Canal 2 (`6.2 Sol` · `Alto`).
+- **Nivel de razonamiento:** **`Alto`** (NO usar `Muy Alto` / `xHigh` / `Max-Extended` ni `Bajo`).
+- **Modo estricto:** **`READ-ONLY`** — NO modificar archivos del repositorio, NO sobrescribir `prompt.txt`, NO ejecutar commits ni reinicios destructivos.
+- **Rama publicada en `origin`:** `release/2026-11-19-etapa-final-code-freeze` (código backend `API Graphql/` 100 % inmutable vs `37ed360`; commits limpios `23165e1` → `6b63e96` → `7500145` → `5ea6b18` → `5b09284` → HEAD).
 
-**Rama / Base:** `release/2026-11-19-etapa-final-code-freeze` · HEAD `a80581c` (worktree modificado).
+---
 
-## Bloque A — Re-Verificación Quirúrgica `GOB-20261201-02-R2` (`G02-01` a `G02-09` + `APA-01`)
+## Alcance Exacto a Ratificar (Checklist Acotado, Sin Barridos Masivos)
 
-1. **`G02-01` (Atributos/tipos EF Core exactos):** Contrastar contra `OneItbContextModelSnapshot.cs` los archivos `docs/entrega_final/diagramas_fuente/memoria/07c-diagrama-clases-dominio.mmd` y `scripts/docs-build/generate-df04-diagrams.mjs` (`Subject.Id: int`, `CourseSection.Term/Code/CreatedAtUtc`, `MagicLink.Token` sin `UsedAt`, `Outbox` sin `LeaseOwner`, `PrivateUpload.StorageKey/ByteSize`, `MessageAttachment.FileName/ByteSize/OrderIndex`, `ModerationAudit.Summary`).
-2. **`G02-02` (DER legible + Crow's Foot versionado):** Confirmar `scripts/docs-build/generate-df04-diagrams.mjs --dry-run`, geometría compartida `.drawio` ↔ SVG Crow's Foot (`2720×3440 px`) y cierre de recortes en `07a`–`07c`.
-3. **`G02-03` (Auth secuencia):** Confirmar 3 ramas `alt` en `docs/entrega_final/diagramas_fuente/memoria/06-secuencia-inicio-sesion.mmd` (`login`, `loginWithMagicLink(token)`, `microsoftLogin(accessToken)`).
-4. **`G02-04` (`sync-defense-deck.ps1`):** Confirmar en `scripts/docs-build/sync-defense-deck.ps1` y `docs/entrega_final/modulos/MOD-07_DEFENSA_TOOLCHAIN.md` el sync real de KPIs visibles S11/S14 + alcance explícito manual de layout visual/imágenes.
-5. **`G02-05` (`build-all.ps1 -DryRun`):** Confirmar rechazo de `-DryRun -RebuildReference` y cero escrituras/mkdir en `-DryRun`.
-6. **`G02-06` (`GUIA_MAQUETACION_FINAL.md` + `DOCUMENTATION_STATUS.md`):** Confirmar ausencia de restos `13 figuras`/`10 Mermaid`/`v2.1` en la guía y separación entre binarios históricos `v2_OFICIAL_IMPRENTA` y fuente `v3.0` provisional en `DOCUMENTATION_STATUS.md:86-125`.
-7. **`G02-07` & `APA-01` (`DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md`):** Confirmar flujo `JobApplicationCv` (+ legacy sin CV), migraciones 35–38 reales, filtro `--filter "Category!=GOB12SqlConcurrency..."` en `dotnet test`, y `Seth, G. (2023, 14 de noviembre)` (L15, §4.1, §8) + `Microsoft (2023)` sin `a`/`b`.
-8. **`G02-08` (`MOD-04_GUION_CAPTURAS_HD.md`):** Confirmar `<h1> "Empleos y oportunidades"`, `CandidateCvDialog` y preflight no destructivo §2.
-9. **`G02-09` (`.provenance.json`):** Confirmar en `scripts/docs-build/build-all.ps1` y `finalize-word-pdf.ps1` los campos `WorkingTreeClean`, `Mode`, `EditorialAuditStatus`, `CommandInvoked`, `OfficeVersion`, `ComCleanupStatus` e `Inputs` SHA-256.
+1. **Cierre 10/10 de `GOB-20261201-02-R2` + remediación de pre-auditoría Pool B:**
+   - Leer `docs/audit/ratificaciones/PRE_AUDITORIA_POOLB_GOB_20261201_02_R2.md` y contrastar puntualmente contra los diffs de `7500145` y `5ea6b18`:
+     * `G02-01`/`G02-02`: `07c-diagrama-clases-dominio.mmd` y `scripts/docs-build/generate-df04-diagrams.mjs` (39 entidades verbatim EF Core, conectores Crow's Foot reales, pill `v2.1.0`).
+     * `G02-03`: `06-secuencia-inicio-sesion.mmd` (3 ramas `alt`, corregido truncamiento `#token`).
+     * `G02-04`/`G02-05`/`G02-09`: `sync-defense-deck.ps1`, `build-all.ps1` (`-DryRun` limpio, `CommandInvoked` en línea única, `Resolve-Path` resguardado), y `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.provenance.json` (`WorkingTreeClean: true` sobre `5ea6b18`).
+     * `G02-06`/`G02-07`/`G02-08`/`APA-01`: `GUIA_MAQUETACION_FINAL.md` v4.1, `DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md` v3.0 (`Seth, G., 2023`, migraciones #35–#38, `JobApplicationCv`, `816/816` + `11/11`), `MOD-04_GUION_CAPTURAS_HD.md` (10/10 capturas reales + retoma limpia `mockup-07-chat.png`) y retiro de 16 binarios legacy huérfanos.
+2. **Ratificación de Enmienda Constitucional `v2.1.0` (`GOB-20261201-03`):**
+   - Revisar `.specify/memory/constitution.md` (§X), `AGENTS.md`, `docs/project_docs/MULTI_AGENT_FRAMEWORK.md`, `.agents/skills/agent-{orchestrator,ui-ux,auditor-architect,hardening-tester,debugger}/SKILL.md` y `docs/audit/DOCUMENTATION_STATUS.md:175`: coherencia de 3 Pools (`A` Codex / `B` Gemini 4 / `C` Anthropic), disciplina de esfuerzo, fallback `read-only` sin autorratificación y bloque de consola.
+3. **Ratificación de Cierre Técnico-Editorial `MOD-08`:**
+   - Verificar `docs/audit/evidencias/PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json` (`Certified: true`, `WorkingTreeClean: true`, `9/9` PASS, `396/396` xUnit + `420/420` Vitest = `816/816` core sobre SHA limpio `5b09284`) y `docs/audit/evidencias/SQL_CONCURRENCY_MOD08_2026-12-02.md` (`11/11` PASS sobre SQL Server 2022 en el mismo SHA `5b09284`).
+   - Verificar `docs/entrega_final/modulos/MOD-06_ACTA_VISUAL_V3_OFICIAL.md` (`101/101` páginas auditadas: `71/71` Memoria + `14/14` Diapositivas + `16/16` Paquete Maestro) y `docs/entrega_final/EXPORT_CHECKLIST.md` (huellas SHA-256 exactas, preservación explícita de `DF-08`, `LG-01..05` y `PR-*` como pendientes).
+   - Confirmar ausencia de secretos/credenciales y de sobreafirmaciones de producción o defensa realizada.
 
-## Bloque B — Ratificación Enmienda Minor `v2.1.0` (`GOB-20261201-03`)
+## Formato de Respuesta Esperado
 
-10. Verificar coherencia y ausencia de contradicciones entre `.specify/memory/constitution.md` (`v2.1.0`), `AGENTS.md`, `docs/project_docs/MULTI_AGENT_FRAMEWORK.md`, `.agents/skills/agent-orchestrator/SKILL.md` y `docs/audit/DOCUMENTATION_STATUS.md`:
-    - 3 Pools de cuota independientes (`Pool A` Codex · `Pool B` Gemini 4 `Hydrogen`/`Neon`/`Carbon` · `Pool C` Anthropic `Sonnet`/`Opus`).
-    - Fallback no bloqueante ante cuota Codex agotada (priorizando `Pool C` cross-family y prohibiendo auto-ratificación del productor).
-    - Disciplina unificada de esfuerzo (`Bajo` prohibido; `Muy Alto`/`xHigh`/máximo estrictamente restringido a necesidad exclusiva).
-
-**Continuidad inmediata en Local AGY (sin bloquearse):** Ejecutar `MOD-00` siguiendo `docs/entrega_final/modulos/MOD-00_CHECKLIST_QA_5_ROLES.md`, obtener autorización explícita de commits limpios por lote (`WorkingTreeClean: true`) y pasar a `MOD-04` (10 capturas HD `2880×1800 px`).
+1. Veredicto formal único: **`APROBADO`** / **`APROBADO CON OBSERVACIONES`** / **`BLOQUEADO`** (indicando explícitamente Pool, Modelo y Nivel de Razonamiento para registro en `docs/audit/ratificaciones/RATIFICACION_FINAL_MOD08_2026-12-02.md`).
+2. Matriz breve de los 3 bloques (1: `R2` 10/10, 2: `v2.1.0`, 3: `MOD-08`) con evidencia exacta `archivo:línea`.
+3. Observaciones remanentes (si existieran) clasificadas por severidad (`Crítica` / `Alta` / `Media` / `Baja`).
+4. Bloque obligatorio de continuidad de consola (Constitución `v2.1.0` §X).
