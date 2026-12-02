@@ -13,9 +13,9 @@
 |---|---:|---|---:|---|
 | `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf` | `72` | `7E894802ACF640EA662AE6529888B0AF91F560DA3E43B29CC253E4AA35CFB9B8` | `71/71` base + `14/14` delta `R2` (`p. 24–34`, `70–72`) | **PASS CON OBS. MENORES** (`0` bloq.) |
 | `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx` | `72` | `0218E6E77B98F6688FE04C85889136D02C52093AA275204D6F4F1C6C507BB4BC` | Fuente Word COM del PDF | **CONFORME** (`ComCleanupStatus: RELEASED_AND_GC_COLLECTED`) |
-| `docs/academic/defense/OneITB23-Diapositivas.pdf` | `14` | `4357C375E88ACD417490AF718019358CA315BE4D3D1B15CF09662CAC465AFF3F` | `14/14` (sin cambios en R2) | **PASS** (`0` observaciones) |
-| `docs/academic/defense/OneITB23-Defensa.pptx` | `14` | `D6832103FE41B6B2BD35FE3D2C5D076CE0760A3031CF86299E7954826223D5DF` | Fuente PowerPoint COM | **CONFORME** (14 notas + 5 formas KPI S11/S14 sincronizadas) |
-| `docs/academic/defense/OneITB23-Paquete-maestro.pdf` | `16` | `6C22B1EA9E578979F9C5BEBC440F87EA902A7A1051B970FB091A1450475D1975` | `16/16` base + `2/2` delta `R2` (`p. 04`, `p. 16`) | **PASS** (`R2` delta sin observaciones) |
+| `docs/academic/defense/OneITB23-Diapositivas.pdf` | `14` | `542FA2EB109FB859DDB9BB5BDFFF37D1F859AA18DF0DD377AD0CEA0E58949999` | `14/14` (re-exportado notas S10 `Pool C`) | **PASS** (`0` observaciones) |
+| `docs/academic/defense/OneITB23-Defensa.pptx` | `14` | `C11069EC55862765998C60EECEF1D1CB52B8EFAE1D924BB92A48F2E9E831E43C` | Fuente PowerPoint COM | **CONFORME** (14 notas + 5 formas KPI S11/S14 sincronizadas) |
+| `docs/academic/defense/OneITB23-Paquete-maestro.pdf` | `16` | `E6269D99F8DA8A17D21276DCD02742EF59039FC2F7ECB8234AA5B4827D471582` | `16/16` base + delta `R2` + ajustes `Pool C` (Q16/Q18/S10) | **PASS** (`0` bloq.) |
 
 ### Anexo de Verificación Delta `R2` (`53f2dda`, subagente `393636aa-019f-480d-ade8-5e95f7475939`)
 

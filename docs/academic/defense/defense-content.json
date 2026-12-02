@@ -100,7 +100,7 @@
       10,
       "Calificar con versión",
       "Mostrar sectionRoster autenticado. Ejecutar saveSectionGrade con versión actual y repetir con la anterior.",
-      "Aquí el docente tiene asignada una comisión y el alumno está inscripto. Uso el padrón autorizado y leo la versión de una calificación existente. Guardo un cambio con esa versión y repito la operación con la anterior. En el segundo intento esperamos un conflicto y que la primera nota se conserve. Si omitimos la versión al actualizar, el servicio también rechaza la petición. SQL Server genera una nueva rowversion cuando se modifica la fila. Una cursada en otro período tiene otra comisión y conserva su propio intento."
+      "Aquí el docente tiene asignada una comisión y el alumno está inscripto. Uso el padrón autorizado y leo la versión de una calificación existente. Guardo un cambio con esa versión y repito la operación con la anterior. En el segundo intento el servicio rechaza la petición y conserva la primera nota, y ante una carrera concurrente en SQL Server EF mapea el conflicto tipado CONCURRENCY_CONFLICT. Si omitimos la versión al actualizar, el servicio también la rechaza. SQL Server genera una nueva rowversion cuando se modifica la fila. Una cursada en otro período tiene otra comisión y conserva su propio intento."
     ],
     [
       10,
@@ -345,7 +345,7 @@
     ],
     [
       "¿Qué mecanismos impiden que un atacante sature la CPU mediante consultas GraphQL recursivas o con miles de aliases?",
-      "HotChocolate 14 está configurado en Startup con tres capas defensivas coordinadas probadas en GOB-16: 1) MaxExecutionDepth fijado en 15, que aborta de inmediato cualquier consulta anidada a profundidad 16 (incluso mediante fragmentos) antes de invocar resolvers o tocar la base de datos; 2) Reglas de complejidad y costo (MaxFieldCost y MaxTypeCost = 200.000 con EnforceCostLimits = true), que rechazan ataques de multiplicación por alias; y 3) ParserOptions con límites rígidos (MaxAllowedFields=20.000, MaxAllowedNodes=50.000, MaxAllowedTokens=100.000), bloqueando documentos anómalos en fase léxica antes de asignar memoria de ejecución.",
+      "HotChocolate 14 está configurado en Startup con tres capas defensivas coordinadas probadas en GOB-16 (valores por defecto configurables vía GraphQL:*): 1) MaxExecutionDepth de 15 por defecto, que aborta de inmediato cualquier consulta anidada a profundidad 16 (incluso mediante fragmentos) antes de invocar resolvers o tocar la base de datos, complementado con MaxPageSize = 50; 2) Reglas de complejidad y costo (MaxFieldCost y MaxTypeCost = 200.000 por defecto con EnforceCostLimits = true), que rechazan ataques de multiplicación por alias; y 3) ParserOptions con límites léxicos (MaxAllowedFields=20.000, MaxAllowedNodes=50.000, MaxAllowedTokens=100.000), bloqueando documentos anómalos antes de asignar memoria de ejecución.",
       "API Graphql/OneITB/Startup.cs; API Graphql/Tests/Services.Tests/GraphQL/GraphQLSecurityHardeningTests.cs"
     ],
     [
@@ -355,7 +355,7 @@
     ],
     [
       "¿Cómo garantizan en el enrutamiento de React que un Estudiante o Profesor no pueda acceder indebidamente a las vistas y mutaciones de reclutamiento laboral de Empleador?",
-      "En el frontend, EmployerJobOffers.jsx verifica el rol del usuario mediante useAuth() y aplica una barrera estricta que autoriza únicamente a Empleador y Administrador. Si accede un Estudiante, Profesor, Egresado o Moderador, se renderiza una vista de 'Acceso restringido' y se suspende la consulta GraphQL (skip: !isAuthorized). En el backend, las mutaciones CreateJobOffer y CloseJobOffer imponen la misma regla de autorización por rol, asegurando que el frontend nunca actúe como único límite de seguridad.",
+      "En el frontend, EmployerJobOffers.jsx verifica el rol del usuario mediante useAuth() y aplica una barrera estricta que autoriza únicamente a Empleador y Administrador. Si accede un Estudiante, Profesor, Egresado o Moderador, se renderiza una vista de 'Acceso restringido' y se suspende la consulta GraphQL (skip: !isAuthorized). En el backend, la consulta myJobOffers y las mutaciones CreateJobOffer y UpdateApplicationStatus imponen la misma autorización por rol (EnsureCanCreateJobOffer) más control de pertenencia del empleador propietario (EmployerId == actorId), asegurando que el frontend nunca actúe como único límite de seguridad.",
       "FrontEnd/OneItb-FE/src/Components/jobs/EmployerJobOffers.jsx; API Graphql/Services/Jobs/JobService.cs; roleRoutingMatrix.test.jsx"
     ],
     [

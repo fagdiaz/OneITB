@@ -102,6 +102,16 @@ El Integrador (`Local AGY`) es el **único escritor autorizado en disco** y tien
    - Como criterio preventivo cualitativo (sin inventar porcentajes no expuestos), recomendar `/compact` o relevo limpio vía `prompt.txt` antes de presión de contexto o al cierre de cada módulo.
    - **Persistencia serializada de `prompt.txt`:** Únicamente **Local AGY (Orquestador)** escribe `prompt.txt`; los agentes `read-only` devuelven el bloque de continuidad en texto.
 
+### 4.1 Invocación CLI No-Interactiva de Pools `A` y `C` (Verificada en Estación Local)
+
+Cuando el Orquestador (`Local AGY · Pool B`) necesite ejecutar auditorías o revisiones `read-only` en otro Pool directamente desde terminal sin intervención manual:
+
+- **Pool A (`codex-cli`):** `codex exec -s read-only --ephemeral -c 'model_reasoning_effort="high"' -o scratch/<salida>.md -` *(soporta `medium` / `high` / `xhigh`; usar `high` por defecto para auditorías/ratificaciones y nunca `low`)*.
+- **Pool C (`agy.exe` CLI — cuota independiente Anthropic):** `agy models` expone tanto el flag `--effort (medium|high|xhigh|max)` como los IDs de modelo con razonamiento incorporado:
+  - `claude-sonnet-5-5-medium` / `claude-sonnet-5-5-high`
+  - `claude-opus-5-5-medium` / `claude-opus-5-5-high`
+  - Invocación `read-only` recomendada: `agy --model claude-sonnet-5-5-high --mode plan --sandbox --print "<prompt>"` (o `claude-opus-5-5-high` para arbitrajes críticos de arquitectura/seguridad).
+
 ---
 
 ## 5. Contrato de Handoff y Protocolo de Entrega

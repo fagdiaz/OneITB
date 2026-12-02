@@ -136,10 +136,10 @@ la **Constitución `v2.1.0`**.
 
 | Archivo | Disponibilidad | SHA-256 del ejemplar local verificado |
 | --- | --- | --- |
-| `OneITB23-Defensa.pptx` | Entrega local, ignorada por Git (`14` slides, notas + 5 KPIs sincronizados) | `D6832103FE41B6B2BD35FE3D2C5D076CE0760A3031CF86299E7954826223D5DF` |
-| `OneITB23-Diapositivas.pdf` | Entrega local, ignorada por Git (`14/14` PASS visual) | `4357C375E88ACD417490AF718019358CA315BE4D3D1B15CF09662CAC465AFF3F` |
-| `OneITB23-Paquete-maestro.pdf` | Entrega local, ignorada por Git (`16/16` + delta `R2` PASS visual, SHA `53f2dda`) | `6C22B1EA9E578979F9C5BEBC440F87EA902A7A1051B970FB091A1450475D1975` |
-| `defense-content.json` | Fuente versionada en Git (`v3.0 R2`) | `592797C656339C88F929F2837029F07AA6274835F08349BD8C4354DA3379F3BC` |
+| `OneITB23-Defensa.pptx` | Entrega local, ignorada por Git (`14` slides, notas + 5 KPIs sincronizados `Pool C`) | `C11069EC55862765998C60EECEF1D1CB52B8EFAE1D924BB92A48F2E9E831E43C` |
+| `OneITB23-Diapositivas.pdf` | Entrega local, ignorada por Git (`14/14` PASS visual) | `542FA2EB109FB859DDB9BB5BDFFF37D1F859AA18DF0DD377AD0CEA0E58949999` |
+| `OneITB23-Paquete-maestro.pdf` | Entrega local, ignorada por Git (`16/16` + `R2`/`Pool C` PASS visual, SHA `53f2dda`) | `E6269D99F8DA8A17D21276DCD02742EF59039FC2F7ECB8234AA5B4827D471582` |
+| `defense-content.json` | Fuente versionada en Git (`v3.0 R2 + Pool C`) | `1E3D62A3629D90466D2D66249359C75EF7BE3E86B54F4F6A11B0C5F40C5CC057` |
 
 En otra máquina, recuperar los tres binarios de la copia de entrega de Local AGY,
 colocarlos en ese directorio y contrastar sus huellas con `Get-FileHash -Algorithm SHA256`.
