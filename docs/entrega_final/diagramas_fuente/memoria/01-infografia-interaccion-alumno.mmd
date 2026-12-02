@@ -1,25 +1,43 @@
-%%{init: {"flowchart": {"curve": "step"}}}%%
-flowchart LR
-    A["Estudiante"] -->|"crea su perfil y elige carreras"| P["OneITB23"]
-    P --> M["Muro por materias"]
-    P --> R["Recursos académicos"]
-    P --> C["Mensajería privada"]
-    P --> N["Notas y progreso"]
-    P --> E["Bolsa de Trabajo"]
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#eff6ff", "primaryBorderColor": "#2563eb", "primaryTextColor": "#0f172a", "lineColor": "#334155", "edgeLabelBackground": "#ffffff"}, "flowchart": {"curve": "step", "nodeSpacing": 30, "rankSpacing": 56, "padding": 20}}}%%
+flowchart TB
+    subgraph ROLES["Seis Roles Institucionales OneITB23"]
+        direction LR
+        EST["Estudiante<br/>(Carreras y cursada)"]:::role
+        PROF["Profesor<br/>(Docencia por carrera)"]:::role
+        EGR["Egresado<br/>(Red y empleabilidad)"]:::role
+        EMP["Empleador<br/>(Alta B2B aprobada)"]:::ext
+        MOD["Moderador<br/>(Convivencia y reportes)"]:::gov
+        ADM["Administrador<br/>(Catálogo y auditoría)"]:::gov
+    end
 
-    D["Profesor"] -->|"publica recursos y asigna progreso"| R
-    D -->|"responde y orienta"| M
-    B["Empleador"] -->|"publica ofertas"| E
-    E -->|"postulación y cambio de estado"| A
-    C <-->|"conversación uno a uno"| D
-    M -->|"comentarios, reacciones y menciones"| A
-    R -->|"descarga o consulta"| A
-    N -->|"consulta privada"| A
-    X["Administración y Moderación"] -->|"protege, audita y organiza"| P
+    PLAT["OneITB23 — Plataforma Web Integrada · GraphQL HTTP/WS + Seguridad RBAC"]:::platform
 
-    classDef person fill:#dbeafe,stroke:#2563eb,color:#0f172a,stroke-width:2px;
-    classDef platform fill:#0f172a,stroke:#38bdf8,color:#f8fafc,stroke-width:3px;
-    classDef module fill:#f1f5f9,stroke:#64748b,color:#0f172a;
-    class A,D,B,X person;
-    class P platform;
-    class M,R,C,N,E module;
+    subgraph MODS["Cinco Módulos Operativos Centrales"]
+        direction LR
+        MURO["Muro Académico<br/>por Materias"]:::module
+        REC["Hub de Recursos<br/>y Notas"]:::module
+        CHAT["Chat Privado y<br/>Notificaciones RT"]:::module
+        CV["Perfil Privado y<br/>CV ATS (A4)"]:::module
+        JOBS["Bolsa de Empleo<br/>B2B"]:::module
+    end
+
+    EST -->|"consultas, CV, postulaciones"| PLAT
+    PROF -->|"recursos, notas, respuestas"| PLAT
+    EGR -->|"mentoría, CV, empleos"| PLAT
+    EMP -->|"ofertas y candidatos"| PLAT
+    MOD -->|"reportes y sanciones"| PLAT
+    ADM -->|"catálogo, roles, auditoría"| PLAT
+
+    PLAT --> MURO
+    PLAT --> REC
+    PLAT --> CHAT
+    PLAT --> CV
+    PLAT --> JOBS
+
+    classDef role fill:#dbeafe,stroke:#1d4ed8,color:#0f172a,stroke-width:2px,font-weight:bold;
+    classDef ext fill:#fef3c7,stroke:#b45309,color:#0f172a,stroke-width:2px,font-weight:bold;
+    classDef gov fill:#ffedd5,stroke:#c2410c,color:#0f172a,stroke-width:2px,font-weight:bold;
+    classDef platform fill:#0f172a,stroke:#2563eb,color:#ffffff,stroke-width:3px,font-weight:bold;
+    classDef module fill:#f8fafc,stroke:#475569,color:#0f172a,stroke-width:1.8px;
+    style ROLES fill:#f8fafc,stroke:#93c5fd,stroke-width:1.5px,color:#1e3a8a
+    style MODS fill:#f8fafc,stroke:#94a3b8,stroke-width:1.5px,color:#0f172a

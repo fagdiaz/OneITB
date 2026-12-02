@@ -160,9 +160,12 @@ GOB-11 registra **67 relaciones FK**. Para maquetar la versión actual usar los
 DER de [identidad, perfil y catálogo](diagrams/03-der-identidad-perfil-catalogo.mmd),
 [muro, mensajería y moderación](diagrams/04-der-social-mensajeria-moderacion.mmd)
 y [académico, empleo y auditoría](diagrams/05-der-academico-empleo-auditoria.mmd).
-El [inventario GOB-11](diagrams/GOB-20261109-11-entrega.md) distingue entidades
-propias de referencias repetidas. Las figuras 3 a 5 reproducidas abajo documentan
-el modelo anterior de 30 conjuntos; para imprimir se toman las fuentes enlazadas.
+El [inventario GOB-11](diagrams/GOB-20261109-11-entrega.md) y la matriz verificada en
+`docs/entrega_final/modulos/MOD-03_MATRIZ_39_ENTIDADES.md` distinguen entidades
+propias de referencias repetidas (39 `DbSet`s / 39 tablas `dbo` / 67 FK). Las figuras 3 a 5
+reproducidas abajo conservan la vista previa de 30 conjuntos como antecedente de lectura
+rápida; para impresión final A4 se utilizan exclusivamente las fuentes de 39 entidades
+enlazadas arriba y las vistas `DF-04` (`07a`–`07c`) en `docs/entrega_final/diagramas_fuente/drawio/`.
 
 ### Figura 3 - DER de identidad, perfil y catálogo académico
 

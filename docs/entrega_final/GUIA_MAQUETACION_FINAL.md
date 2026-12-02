@@ -1,28 +1,17 @@
 # GUÍA DE MAQUETACIÓN FINAL
 
 **Proyecto:** OneITB23<br>
-**Documento fuente:** `docs/entrega_final/DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md`<br>
-**Resultado esperado:** archivo `.docx` editable y archivo `.pdf` listo para presentar<br>
-**Versión de la guía:** 3.3 - procedimiento reconciliado al 8 de agosto de 2026<br>
-**Inventario de la memoria:** 10 diagramas Mermaid y 3 gráficos de gestión para anexos<br>
+**Documento fuente:** `docs/entrega_final/DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md` (con 29 marcadores `<!-- FIGURE_SLOT:... -->`)<br>
+**Toolchain reproducible:** `scripts/docs-build/` (`build-all.ps1`, `configure-reference.ps1`, `build-docx.mjs`, `finalize-word-pdf.ps1`, `build-master-packet.mjs`, `sync-defense-deck.ps1`)<br>
+**Resultado esperado:** archivo `.docx` editable, `.pdf` de imprenta, `.provenance.json`, presentación `OneITB23-Defensa.pptx`/`OneITB23-Diapositivas.pdf` y `OneITB23-Paquete-maestro.pdf`<br>
+**Versión de la guía:** 4.0 — procedimiento modular actualizado al 1 de diciembre de 2026 (`MOD-01`–`MOD-08`)<br>
+**Inventario de la memoria:** **29 figuras APA 7** (`Figura 1`–`Figura 29` en `diagramas_fuente/FIGURE_MANIFEST.md` v2.0: 1 infografía 300 DPI + 12 Mermaid `3x` + 6 `.drawio` `DF-04` cubriendo 39 entidades/67 FKs + 10 capturas HD `2880×1800 px`)<br>
 **Paquete técnico complementario:** 13 vistas Mermaid en `docs/academic/04-design-diagrams.md`<br>
-**Criterio editorial:** APA 7, sujeto a los requisitos particulares del Instituto Tecnológico Beltrán
+**Criterio editorial:** APA 7.ª edición (márgenes `25,4 mm`, A4, ≥300 DPI efectivos), sujeto a las convenciones del Instituto Tecnológico Beltrán
 
-> El documento Markdown es la fuente canónica. No debe reemplazarse ni editarse destructivamente durante la maquetación. Se recomienda trabajar sobre una copia y conservar los diagramas originales en formato Mermaid.
+> El documento Markdown (`DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md`) y el manifiesto declarativo (`scripts/docs-build/figures.manifest.json`) son la fuente canónica. Nunca corregir cifras únicamente en el DOCX/PDF.
 
-> **Estado de entrada reconciliado (Noviembre de 2026).** La memoria fuente está alineada con el
-> Release Candidate académico: 117/117 ítems contabilizados (46 verificados y 71
-> implementados), línea base técnica certificada de 803 pruebas core automáticas (396 backend xUnit y 407 frontend Vitest en 71 suites) acreditada mediante preflight oficial sobre la revisión `6cd5295` (con árbol en modificación) y consolidada en `5c0bbb6` / `94a52af` bajo la Constitución v1.8.0, distinguiéndose de la línea base histórica de 785 pruebas del tag `v1.0.0-rc` (anclado a `d806822` / candidato `37ed360`). Se cuenta con 11 pruebas de concurrencia SQL opt-in (categoría `GOB12SqlConcurrency`, evidencia en `a62c4e3`), 38 migraciones fuente disponibles con modelo EF sin drift respecto al snapshot según preflight,
-> base demo canónica, acceso Microsoft Entra real hasta onboarding/muro, Redis local y
-> SMTP Mailpit verificados. Las compuertas de Release Candidate CF-01 a CF-05 se encuentran
-> formalmente certificadas, y la compuerta técnica CF-06 quedó consolidada con el tag `v1.0.0-rc` registrado localmente y publicado en `origin` (objeto `9faddd9`, ratificado el 18/11/2026).
-> Los 13 diagramas Mermaid del paquete técnico y los 10 de la memoria cuentan con fuentes normalizadas;
-> la selección, inserción y revisión visual dentro del Word continúan siendo compuertas editoriales en curso.
-> Esta guía no debe utilizarse para declarar como productivos los proveedores externos pendientes.
->
-> La defensa planificada para el 7 de agosto de 2026 no se realizó porque la
-> documentación final, el refinamiento/cierre y la auditoría manual no se completaron a
-> tiempo. No hubo versión presentada ni tag final en esa fecha, y no existe una nueva fecha institucional convocada.
+> **Estado de entrada reconciliado (Diciembre de 2026 — Constitución v2.0.0).** La memoria fuente se encuentra actualizada a `v3.0` provisional con **39 entidades (`DbSet`) / 67 FKs / 38 migraciones** y trazabilidad separada por SHA y estado del árbol (`37ed360` `785`, `6cd5295` `803`, worktree Estudiante `a80581c` `816` con `WorkingTreeClean: false`). Las cifras definitivas de publicación quedarán congeladas únicamente tras cerrar la auditoría manual de los 5 roles restantes (`MOD-00`), integrar un SHA limpio (`WorkingTreeClean: true`), ejecutar `speckit-stabilize` más la corrida independiente `GOB12SqlConcurrency` en ese mismo SHA y completar las 10 capturas HD de `MOD-04`. La defensa original del 7 de agosto de 2026 no se realizó y no existe nueva fecha institucional documentada.
 
 ---
 
@@ -49,340 +38,185 @@ Todas las opciones indicadas en esta guía disponen de una modalidad completamen
 Test-Path ".\docs\entrega_final\DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md"
 ```
 
-3. Crear carpetas separadas para diagramas y archivos exportados:
+3. Confirmar la estructura de carpetas de fuentes editables, renders y salida:
 
 ```powershell
-New-Item -ItemType Directory -Force ".\docs\entrega_final\diagramas"
-New-Item -ItemType Directory -Force ".\docs\entrega_final\salida"
+Test-Path ".\docs\entrega_final\diagramas_fuente\memoria"
+Test-Path ".\docs\entrega_final\diagramas_fuente\drawio"
+Test-Path ".\docs\entrega_final\diagramas"
+Test-Path ".\docs\entrega_final\assets\mockups"
+Test-Path ".\scripts\docs-build\build-all.ps1"
 ```
 
-4. Crear una copia de trabajo. El documento base debe permanecer intacto:
+4. La copia transitoria `DOCUMENTO_MAQUETACION.md` ya **no se copia ni edita manualmente**: la genera de forma determinista `scripts/docs-build/build-docx.mjs` resolviendo las 29 directivas `<!-- FIGURE_SLOT:<slot> -->` desde `scripts/docs-build/figures.manifest.json`, manteniendo intacto `DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md`.
+5. Comprobar disponibilidad de herramientas locales (`node`, `pandoc` y Microsoft Office Word/PowerPoint COM):
 
 ```powershell
-Copy-Item `
-  ".\docs\entrega_final\DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md" `
-  ".\docs\entrega_final\DOCUMENTO_MAQUETACION.md"
+node -v
+pandoc --version | Select-Object -First 1
 ```
 
-5. Abrir `DOCUMENTO_MAQUETACION.md` en Visual Studio Code.
-6. Instalar Pandoc y comprobar su disponibilidad:
+### 1.2 Catálogo Canónico de 29 Figuras APA 7 (`FIGURE_MANIFEST.md` v2.0)
 
-```powershell
-pandoc --version
-```
+`DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md` v3.0 ya **no incrusta código Mermaid**; en su lugar utiliza exactamente **29 marcadores `<!-- FIGURE_SLOT:<slot> -->`** mapeados 1:1 en `scripts/docs-build/figures.manifest.json` y documentados en `docs/entrega_final/diagramas_fuente/FIGURE_MANIFEST.md`:
 
-### 1.2 Nomenclatura recomendada
+- **Infografía institucional y de interacción (Figuras 1–2):**
+  1. `assets/oneitb-infografia-v3.png` (fuente editable `assets/fuentes/oneitb-infografia-v3.html`, `2480×3508 px`, 300 DPI A4)
+  2. `diagramas/01-infografia-interaccion-alumno.png` (`.mmd` + `.svg`, `3x`)
+- **Casos de uso modularizados por actor (Figuras 3–7 — 5 vistas Mermaid `3x`):**
+  3. `diagramas/02a-casos-uso-estudiante.png`
+  4. `diagramas/02b-casos-uso-profesor.png`
+  5. `diagramas/02c-casos-uso-egresado.png`
+  6. `diagramas/02d-casos-uso-administracion.png`
+  7. `diagramas/02e-casos-uso-empleador.png`
+- **Secuencias autenticadas (Figuras 8–9 — 2 vistas Mermaid `3x`):**
+  8. `diagramas/05-secuencia-registro.png`
+  9. `diagramas/06-secuencia-inicio-sesion.png` (ramas separadas: BCrypt, Magic Link `loginWithMagicLink(token)` y Microsoft Entra ID PKCE)
+- **Modelo de datos EF Core (39 `DbSet`s / 67 FKs) y Clases de Dominio (Figuras 10–13):**
+  10. `diagramas/07a-der-identidad-cv-empleabilidad.png` (`.drawio` editable + PNG Crow's Foot `2720×3440 px` vía `scripts/docs-build/generate-df04-diagrams.mjs`)
+  11. `diagramas/07b-der-social-mensajeria-moderacion.png` (`.drawio` + PNG Crow's Foot `2720×3440 px`)
+  12. `diagramas/07c-der-academico-comisiones-auditoria.png` (`.drawio` + PNG Crow's Foot `2720×3440 px`)
+  13. `diagramas/07d-diagrama-clases-dominio.png` (Mermaid `07c-diagrama-clases-dominio.mmd`, `3x`)
+- **10 capturas reales de interfaz HD en Clean Tech Light (Figuras 14–23 — `MOD-04`):**
+  14–23. `assets/mockups/mockup-01-landing.png` a `mockup-10-admin.png` (`2880×1800 px`, `1440×900 @2x`)
+- **Arquitectura y calendarización (Figuras 24–26 — 3 vistas Mermaid `3x`):**
+  24. `diagramas/08-arquitectura-componentes.png`
+  25. `diagramas/09-arquitectura-despliegue.png`
+  26. `diagramas/10-calendarizacion-gantt.png`
+- **Gráficos de gestión en Anexo §7.10 (Figuras 27–29 — 3 fuentes `.drawio` `DF-04`):**
+  27. `diagramas/11-cronograma-macro-2023-2026.png` (`2400×1500 px`, reconstrucción histórica)
+  28. `diagramas/12-calendario-scrum-dos-semanas.png` (`2400×1500 px`, cadencia metodológica de referencia)
+  29. `diagramas/13-red-pert-ruta-critica.png` (`2400×1500 px`, planificación propuesta sin fecha de defensa)
 
-El documento contiene diez bloques Mermaid en su cuerpo principal. Deben exportarse en este orden para que la numeración de figuras coincida con su aparición:
-
-1. `01-infografia-interaccion-alumno.png`
-2. `02-casos-uso-social-academico.png`
-3. `03-casos-uso-bolsa-trabajo.png`
-4. `04-casos-uso-administracion.png`
-5. `05-secuencia-registro.png`
-6. `06-secuencia-inicio-sesion.png`
-7. `07-modelo-dominio-der.png`
-8. `08-arquitectura-componentes.png`
-9. `09-arquitectura-despliegue.png`
-10. `10-calendarizacion-gantt.png`
-
-Además, la sección 5 especifica tres gráficos de gestión que deben recrearse e incorporarse en los Anexos:
-
-11. `11-cronograma-macro-2023-2026.png`
-12. `12-calendario-scrum-dos-semanas.png`
-13. `13-red-pert-ruta-critica.png`
-
-Conservar una copia `.svg` de cada figura y el archivo `.drawio` de los gráficos recreados manualmente. El PNG se utiliza para maximizar la compatibilidad con editores y exportadores de Word; el SVG o `.drawio` permanece como fuente maestra editable.
-
-> **No mezclar inventarios.** Los 13 Mermaid de `docs/academic/04-design-diagrams.md`
-> constituyen un paquete técnico complementario: contexto, componentes, tres DER, cuatro
-> secuencias/flujo y cuatro vistas de realtime/despliegue/operación. No sustituyen uno a
-> uno las diez figuras enumeradas arriba. Para el cuerpo del Word se utiliza la lista
-> `01` a `10` de esta guía; las vistas técnicas adicionales pueden incorporarse en anexos
-> solo si conservan legibilidad y son citadas desde el texto.
-
-El asset `docs/entrega_final/assets/oneitb-infografia.png` es una **pieza promocional
-complementaria** ya preparada para la presentación o un anexo visual. No reemplaza la
-Figura 1 técnica `01-infografia-interaccion-alumno.png`, no altera la numeración `01` a
-`13` y debe insertarse solo si mantiene legibilidad y no duplica contenido. Se conserva
-fuera de `src/assets` para evitar incorporarlo innecesariamente al bundle de la SPA.
+> **No mezclar inventarios.** Los diagramas técnicos de `docs/academic/04-design-diagrams.md` constituyen la referencia arquitectónica del repositorio y se mantienen sincronizados con las 39 entidades / 67 FKs, mientras el orden oficial de inserción en la Memoria Técnica es estrictamente `Figura 1` a `Figura 29` según `scripts/docs-build/figures.manifest.json`. Los binarios heredados previos (`02`, `03`, `04`, `07`, `07a/b/c` antiguos y `oneitb-infografia.png` v1) se retiran tras el cierre definitivo una vez verificadas cero referencias activas.
 
 ### 1.3 Actualizaciones técnicas incorporadas
 
-La versión actual del documento ya incluye las siguientes decisiones. No deben revertirse durante la maquetación:
+La versión v3.0 del documento ya incluye las siguientes decisiones. No deben revertirse durante la maquetación:
 
 | Actualización | Criterio de cierre |
 |---|---|
-| Líneas UML normalizadas | Los seis `flowchart` utilizan `curve: step`; no deben reaparecer curvas Bézier |
-| Casos de uso modularizados | Se presentan tres vistas independientes: Social y Académica, Bolsa de Trabajo y Administración |
-| Interacciones autenticadas | Se incorporaron secuencias separadas para registro e inicio de sesión |
-| DER normalizado | Debe recrearse con notación Crow's Foot, relaciones ortogonales y nota XOR para `SOCIAL_ATTACHMENT` |
-| Calendarización legible | El Gantt utiliza tema claro y documenta la ejecución abril-julio de 2026 |
-| Metodología híbrida | Se justificó el ciclo Water-Scrum-Fall: diseño predictivo en 2023, pausa y construcción ágil en 2026 |
-| Gestión para anexos | Se definieron Cronograma Macro, Calendario Scrum y Red PERT con ruta crítica |
-| Rigor académico | Se agregaron citas y referencias APA para Cascada, Scrum y Water-Scrum-Fall |
-| Cierre de autorización Spec 201 | Registro Student-only con dominio backend, Profesor acotado por carrera y perfil privado sin excepción Follow |
-| Infraestructura verificable | Cadena SQL productiva externa sin trust bypass predeterminado y probes separados live/ready |
+| Líneas UML normalizadas | Los diagramas Mermaid utilizan conectores ortogonales y tema base de alto contraste exportado a `3x` (≥300 DPI) |
+| Casos de uso modularizados por actor | 5 vistas independientes por rol institucional (`Figuras 3–7`), sin sobrecarga visual |
+| Interacciones autenticadas | Secuencias separadas para registro (`Figura 8`) e inicio de sesión (`Figura 9`: BCrypt, Magic Link `loginWithMagicLink` y Microsoft Entra ID PKCE) |
+| DER normalizado (39 entidades / 67 FKs) | 3 vistas de 13 entidades (`Figuras 10–12`) con conectores visuales ortogonales Crow's Foot y `.drawio` equivalentes generados por `scripts/docs-build/generate-df04-diagrams.mjs` + Diagrama de Clases (`Figura 13`) |
+| Capturas HD intercaladas (`MOD-04`) | 10 capturas reales `2880×1800 px` en Clean Tech Light (`Figuras 14–23`) integradas en §3.5 |
+| Calendarización y gestión honestas | Gantt con contraste WCAG AA (`Figura 26`) + Cronograma Macro, Calendario Scrum y Red PERT en §7.10 (`Figuras 27–29`), sin inventar fecha de defensa |
+| Rigor académico APA 7 | 11 tablas numeradas APA 7 y 40 referencias exactas 1:1 (incluyendo `Seth, G., 2023` para .NET 8 y citas de Cascada, Scrum y Water-Scrum-Fall) |
+| Cierre de autorización Spec 201 y brechas `GAP-*` | Registro Student-only, Profesor acotado por carrera, privacidad Follow y 6 brechas `GAP-*` explícitas |
+| Infraestructura verificable | Cadena SQL productiva externa sin trust bypass predeterminado, probes separados live/ready y corrida `GOB12SqlConcurrency` separada |
 
-### 1.4 Plan de trabajo y tiempos realistas
+### 1.4 Plan de trabajo y compuertas modulares (`PLAN_MODULAR_DOCUMENTACION_FINAL.md`)
 
-Las estimaciones presuponen que el contenido técnico no sufrirá cambios funcionales y
-que se dispone de una jornada sin interrupciones. Los identificadores corresponden al
-plan de cierre de `docs/project_docs/ROADMAP.md`.
+Las estimaciones presuponen congelamiento funcional (`Code Freeze`). Los identificadores vinculan los módulos `MOD-00` a `MOD-08` con las compuertas `DF-01` a `DF-08` de `docs/project_docs/ROADMAP.md`:
 
 | Orden | ID | Trabajo | Estimación | Salida verificable |
 |---:|---|---|---:|---|
-| 1 | `DF-01` | Confirmar portada y datos institucionales precargados | 20-30 min | Nombre, mesa, fecha y versión revisados por el alumno |
-| 2 | `DF-03` | Exportar los 10 diagramas Mermaid recomendados | 2-3 h | SVG y PNG numerados, legibles y sin errores |
-| 3 | `DF-04` | Recrear DER, Cronograma Macro, Calendario Scrum y PERT | 4-6 h | 4 archivos editables y 4 exportaciones |
-| 4 | `DF-05` | Crear documento de maquetación, DOCX e índice | 3-4 h | DOCX APA editable y completo |
-| 5 | `DF-06` | Auditar, corregir y exportar PDF | 2-3 h | PDF revisado página por página |
-| 6 | `DF-07` | Diseñar presentación PPTX/PDF | 2 h 30 min-4 h | Narrativa visual, demo guiada, evidencia y límites técnicos |
-| 7 | `DF-08` | Preparar guion, contingencia y ensayos | 3-4 h | Dos ensayos; exposición base de 22-25 min dentro del rango oficial de 20-30 min |
+| 1 | `DF-01` | Confirmar portada y datos institucionales precargados | 20-30 min | Portada centrada APA 7 con `logo-beltran-oficial.jpg` y `logo-ba-educacion.jpg` |
+| 2 | `DF-03` | Exportar los 12 diagramas Mermaid a `3x` + infografía HTML/CSS 300 DPI | 2-3 h | 12 SVG/PNG `3x` + infografía `2480×3508 px` verificados visualmente |
+| 3 | `DF-04` | Generar 6 `.drawio` editables y PNGs ≥300 DPI (3 vistas DER + 3 gráficos de gestión) | 4-6 h | `scripts/docs-build/generate-df04-diagrams.mjs` + 6 `.drawio` + 6 PNGs |
+| 4 | `MOD-04` | Capturar 10 pantallas reales HD en Clean Tech Light | 2-3 h | 10 PNGs `2880×1800 px` con preflight no destructivo y QA visual 10/10 |
+| 5 | `DF-05` | Compilar Memoria v3.0 DOCX + plantilla APA 7 vía `build-all.ps1` | 1-2 h | `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx` + `.provenance.json` |
+| 6 | `DF-06` | Auditar 100 % de páginas del PDF en 4 pasadas por rango | 2-3 h | `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf` + actas vinculadas a SHA-256 |
+| 7 | `DF-07` | Sincronizar presentación PPTX/PDF y regenerar Paquete Maestro | 2-3 h | `OneITB23-Defensa.pptx`, `OneITB23-Diapositivas.pdf` (14/14) y `OneITB23-Paquete-maestro.pdf` |
+| 8 | `DF-08` | Preparar guion, contingencia y 2 ensayos cronometrados | 3-4 h | Dos ensayos reales (22-25 min) registrados por el expositor |
 
-El tiempo académico pendiente es de **16 h 50 min a 24 h 30 min**. Debe reservarse
-además el bloque técnico `CF-01` a `CF-06`; el cierre completo requiere aproximadamente
-**23 h 35 min a 34 h efectivas**, distribuidas en cuatro jornadas concentradas.
-
-**Ruta crítica documental:** `DF-01 -> DF-03/DF-04 -> DF-05 -> DF-06 -> DF-07 -> DF-08`.
-Los diagramas Mermaid y los cuatro gráficos manuales pueden producirse en paralelo.
+**Ruta crítica documental:** `MOD-00 (SHA limpio) -> MOD-04 -> MOD-05 -> MOD-06 -> MOD-07 -> MOD-08`.
+Los 12 diagramas Mermaid y los 6 gráficos `DF-04` (`MOD-02`/`MOD-03`) se producen en paralelo y se reconcilian en la compuerta previa a `MOD-06`.
 
 ### 1.5 Orden de congelamiento y aprobación
 
-No avanzar por fecha solamente. Cada gate debe estar aprobado antes de producir el
-siguiente artefacto:
+No avanzar por fecha solamente. Cada gate debe estar aprobado antes de producir el siguiente artefacto:
 
 | Gate | Condición de entrada | Evidencia de salida |
 |---|---|---|
-| A. Contenido | Memoria Markdown normalizada | Portada confirmada, cifras contrastadas y `git diff` documental revisado |
-| B. Figuras | Gate A aprobado | 13 figuras numeradas, legibles a tamaño A4, con fuentes editables y control en escala de grises |
-| C. DOCX | Gates A y B aprobados | Índice actualizado, estilos APA, tablas/figuras estables y ausencia de instrucciones editoriales |
-| D. PDF e imprenta | Gate C aprobado | PDF auditado en cuatro pasadas, hash SHA-256, copia abierta en otro equipo y orden de impresión autorizado |
+| A. Contenido | Memoria Markdown v3.0 normalizada y SHA limpio post-`MOD-00` | Portada confirmada, cifras contrastadas (`WorkingTreeClean: true`) y `git diff --check` limpio |
+| B. Figuras | Gate A aprobado | **29 figuras** APA 7 numeradas (`Figura 1`–`29`), ≥300 DPI efectivos, legibles en A4, con fuentes editables `.mmd`/`.drawio`/`.html` |
+| C. DOCX | Gates A y B aprobados | Índice actualizado, estilos APA 7 (`configure-reference.ps1`), 11 tablas `tblHeader`/`cantSplit`, 0 slots residuales y 0 fugas editoriales |
+| D. PDF e imprenta | Gate C aprobado | PDF auditado en cuatro pasadas por rangos (100 % páginas), `.provenance.json` con SHA-256, copia abierta en otro visor y orden de impresión (`LG-01`) |
 
-La fecha objetivo original para enviar el material a imprenta era el **4 de agosto de
-2026** y quedó vencida. La mesa del 7 de agosto tampoco se realizó. Hasta que exista una
-nueva convocatoria, el trabajo debe avanzar por gates y calidad, sin inventar urgencia o
-fecha: nunca se omiten la revisión de contenido, el DER, la arquitectura ni el PDF final.
+La fecha objetivo original para enviar el material a imprenta era el **4 de agosto de 2026** y quedó vencida. La mesa del 7 de agosto tampoco se realizó. Hasta que exista una nueva convocatoria, el trabajo avanza por gates y calidad, sin inventar fecha.
 
 ---
 
-## 2. GESTIÓN DE DIAGRAMAS MERMAID
+## 2. GESTIÓN DE DIAGRAMAS (`DF-03` y `DF-04`)
 
-Antes de convertir el documento, cada uno de los diez bloques comprendidos entre ` ```mermaid ` y ` ``` ` debe transformarse en una imagen. La descripción exhaustiva ubicada debajo de cada familia de diagramas debe conservarse: forma parte de la memoria técnica, aporta accesibilidad y permite reconstruir el gráfico sin depender del renderizador.
+El cuerpo canónico `DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md` ya no contiene bloques ` ```mermaid ` incrustados: cada gráfico se administra como fuente editable bajo `docs/entrega_final/diagramas_fuente/` y se inyecta mediante su marcador `<!-- FIGURE_SLOT:<slot> -->`. La descripción exhaustiva debajo de cada familia de diagramas se conserva íntegra para accesibilidad y trazabilidad académica.
 
-### Alternativa A: Renderizado y exportación rápida
+### 2.1 Pipeline Reproducible de Diagramas (Método Canónico)
 
-**Recomendada cuando:** el diagrama Mermaid ya se ve correctamente y no requiere una identidad visual personalizada.
+1. **Diagramas Mermaid (12 fuentes `.mmd` en `diagramas_fuente/memoria/`):**
+   - Compilar siempre a escala `3x` con fondo blanco (`-s 3 -b white`) en SVG + PNG hacia `docs/entrega_final/diagramas/`.
+   - Aplicar `fix_mermaid_zorder` en `08-arquitectura-componentes.svg` antes de rasterizar para garantizar etiquetas opacas por encima de las flechas.
+2. **Diagramas `DF-04` editables en Draw.io (6 fuentes `.drawio` + PNG ≥300 DPI):**
+   - Ejecutar `node scripts/docs-build/generate-df04-diagrams.mjs` (acepta `--dry-run`).
+   - Genera de forma equivalente tanto los 6 archivos `.drawio` (`diagramas_fuente/drawio/`) como los 6 PNGs de alta resolución (`07a`–`07c` a `2720×3440 px` con conectores ortogonales Crow's Foot y `11`–`13` a `2400×1500 px`).
+3. **Infografía institucional A4 (Figura 1):**
+   - Fuente editable `docs/entrega_final/assets/fuentes/oneitb-infografia-v3.html` rasterizada vía Chrome Headless a `2480×3508 px` (`assets/oneitb-infografia-v3.png`).
+4. **10 capturas HD reales (Figuras 14–23):**
+   - Ejecutadas siguiendo `docs/entrega_final/modulos/MOD-04_GUION_CAPTURAS_HD.md` a `2880×1800 px` en Clean Tech Light.
 
-#### Opción A1: Mermaid Live Editor
+### 2.2 Controles UML y visuales obligatorios
 
-1. Abrir [Mermaid Live Editor](https://mermaid.live/).
-2. Copiar únicamente el contenido interno del primer bloque `mermaid`; no copiar las tres comillas invertidas. Incluir siempre la directiva `%%{init...}%%` cuando exista.
-3. Pegar el contenido en el panel **Code**.
-4. Verificar que el panel de vista previa no muestre errores de sintaxis, textos cortados, conectores superpuestos ni curvas en los `flowchart`.
-5. Elegir un tema claro y de alto contraste. El Gantt debe conservar `theme: default`; las secuencias deben mantener legibles las activaciones, notas y ramas `alt`.
-6. Exportar primero como **SVG** y luego como **PNG**.
-7. Guardar ambos archivos en `docs/entrega_final/diagramas/` con la nomenclatura de la sección 1.2.
-8. Repetir el proceso para los diez bloques Mermaid.
-9. No corregir el DER dentro de Mermaid: utilizarlo como inventario lógico y recrearlo en Draw.io conforme a Crow's Foot.
-
-#### Opción A2: Vista previa local en VS Code
-
-1. Abrir `DOCUMENTO_MAQUETACION.md` y presionar `Ctrl+Shift+V` para probar la vista previa Markdown integrada.
-2. Comprobar primero si la instalación actual renderiza Mermaid sin extensiones.
-3. Solo si la vista previa no lo soporta, instalar **Markdown Preview Mermaid Support**.
-4. Confirmar que los diez diagramas se rendericen sin errores ni textos truncados.
-5. Para una exportación limpia, copiar cada bloque a Mermaid Live Editor y descargarlo. Usar una captura solamente como último recurso.
-6. Si se realiza una captura, configurar el zoom del sistema al 100 %, ampliar el diagrama y evitar que aparezcan menús, cursores o fondos del editor.
-
-**Ventajas:**
-
-- Es el procedimiento más rápido.
-- Mantiene correspondencia directa entre el código Mermaid y el gráfico.
-- El SVG conserva nitidez independientemente del tamaño.
-
-**Desventajas:**
-
-- Ofrece menos control sobre colores, iconos y alineaciones finas.
-- Los diagramas muy anchos pueden requerir orientación horizontal o una exportación a mayor resolución.
-
-### Alternativa B: Recreación manual para máximo control
-
-**Recomendada cuando:** la institución exige colores específicos, iconos institucionales o un acabado visual uniforme entre todos los gráficos.
-
-1. Abrir [Draw.io / diagrams.net](https://app.diagrams.net/).
-2. Elegir almacenamiento local mediante **Device** para no depender de una cuenta externa.
-3. Crear un archivo por diagrama con página A4:
-   - orientación vertical para las secuencias cuando conserven una anchura legible;
-   - orientación horizontal para infografía, casos de uso, DER, componentes, despliegue, Gantt, Cronograma Macro y Red PERT;
-   - orientación según prueba de impresión para el Calendario Scrum.
-4. Leer la **Descripción descriptiva exhaustiva** correspondiente en el documento base.
-5. Crear todos los nodos, grupos y conexiones indicados en esa descripción.
-6. Mantener una paleta institucional consistente, por ejemplo:
-   - azul principal: `#1D4ED8`;
-   - azul oscuro: `#0F172A`;
-   - celeste de apoyo: `#DBEAFE`;
-   - gris de fondo: `#F8FAFC`;
-   - texto: `#1E293B`.
-7. Utilizar una única familia tipográfica y un tamaño mínimo equivalente a 10 puntos en la impresión final.
-8. Agregar una leyenda cuando los colores expresen roles, capas o estados diferentes.
-9. Exportar el archivo editable `.drawio`, un maestro `.svg` y un `.png` con escala de 2x o ancho aproximado de 2000 a 2400 píxeles.
-10. Guardar las exportaciones en `docs/entrega_final/diagramas/`.
-
-**Ventajas:**
-
-- Permite controlar colores, alineación, iconografía y jerarquía visual.
-- Produce gráficos coherentes con una identidad institucional.
-- El archivo `.drawio` continúa siendo editable.
-
-**Desventajas:**
-
-- Requiere más tiempo y revisión manual.
-- Existe riesgo de introducir diferencias respecto del modelo técnico original.
-
-### Criterio recomendado para OneITB23
-
-Usar Mermaid Live Editor y SVG/PNG para la infografía, los tres casos de uso, las dos secuencias, componentes, despliegue y Gantt. Recrear el DER en Draw.io para aplicar Crow's Foot y relaciones ortogonales con control preciso. Utilizar también Draw.io para los tres gráficos de gestión de anexos. La exactitud técnica, la legibilidad impresa y la trazabilidad deben prevalecer sobre la decoración.
-
-### 2.1 Controles UML y visuales obligatorios
-
-| Familia | Control requerido antes de exportar |
+| Familia | Control requerido antes de compilar el DOCX |
 |---|---|
-| Infografía y arquitectura | Conservar `curve: step`; las conexiones deben ser rectas u ortogonales y no deben cruzar títulos ni nodos |
-| Casos de uso | Mantener tres vistas; actores fuera del límite del sistema, casos de uso ovalados y asociaciones sin punta en la versión UML manual |
-| Secuencias | Respetar el orden vertical, activaciones, llamadas continuas, respuestas discontinuas y fragmento `alt` del login |
-| DER | Aplicar Crow's Foot, distinguir PK/FK, agrupar por dominios y representar el propietario XOR de `SOCIAL_ATTACHMENT` |
-| Componentes | Separar cliente, entrada, API y persistencia; las flechas indican dependencias, no secuencia temporal |
-| Despliegue | Diferenciar host, contenedores, volúmenes, servicios externos y flujo HTTPS; no representar secretos |
-| Gantt | Mantener tema claro `default`, fechas visibles y página horizontal |
+| Infografía y arquitectura (`Fig. 1–2, 24–25`) | Conectores limpios, 6 roles en español, versiones exactas del stack y `z-order` sin solapamientos |
+| Casos de uso (`Fig. 3–7`) | 5 vistas desacopladas por actor, límites de sistema claros y sin cruces innecesarios |
+| Secuencias (`Fig. 8–9`) | Orden vertical, activaciones, respuestas discontinuas y ramas separadas en login (BCrypt, Magic Link `loginWithMagicLink` y Microsoft Entra ID PKCE) |
+| DER y Clases (`Fig. 10–13`) | 39 entidades / 67 FKs exactas contra `OneItbContextModelSnapshot.cs`, Crow's Foot visual ortogonal, cero recortes de texto, restricción XOR de `SocialAttachments` y `Subject.Id : int` |
+| Capturas HD (`Fig. 14–23`) | Correspondencia 1:1 ruta ↔ archivo, 0 errores consola, 0 secretos/JWTs, Clean Tech Light |
+| Gantt y Gestión (`Fig. 26–29`) | Contraste WCAG AA, reconstrucción histórica 2023–2026, Scrum de referencia y PERT de cierre sin fecha de defensa inventada |
 
-Controles comunes:
+### 2.3 Reglas de inyección APA 7 (`<!-- FIGURE_SLOT:<slot> -->`)
 
-1. Evitar curvas, sombras intensas, fondos oscuros y degradados que pierdan contraste al imprimir.
-2. Utilizar una sola tipografía sans serif dentro de los gráficos.
-3. Mantener un tamaño mínimo equivalente a 10 puntos en el PDF final.
-4. Evitar cruces de líneas; cuando sean inevitables, reorganizar nodos antes de agregar conectores decorativos.
-5. Conservar la dirección lógica de cada flecha y no invertir relaciones para mejorar únicamente la estética.
-6. Probar cada figura a color y en escala de grises.
-7. Verificar que siglas, tildes, nombres de roles y tecnologías coincidan con el documento.
+`scripts/docs-build/build-docx.mjs` reemplaza automáticamente los 29 marcadores `<!-- FIGURE_SLOT:<slot> -->` siguiendo `scripts/docs-build/figures.manifest.json`:
 
-### 2.2 Gráficos de gestión para anexos
-
-Los gráficos 11 a 13 no tienen un bloque Mermaid embebido. Deben construirse a partir de las descripciones hiperdetalladas de la sección 5:
-
-1. **Cronograma Macro:** cuatro fases entre `Q1 2023` y `Q3 2026`, con el standby claramente diferenciado y un hito final de defensa.
-2. **Calendario Scrum:** grilla de dos semanas por cinco días, ceremonias con duración, actividades técnicas y marcador de incremento.
-3. **Red PERT:** nodos con Inicio Temprano, Fin Temprano y duración. La ruta crítica `A -> B -> C -> D -> E -> G -> H` debe destacarse en rojo; la rama `D -> F -> G` debe mostrar dos semanas de holgura.
-
-En `DOCUMENTO_MAQUETACION.md`, insertar estas tres figuras bajo un nuevo apartado
-`7.10 Gráficos de gestión del proyecto`. La numeración 7.9 ya pertenece a las condiciones
-oficiales de presentación y no debe reutilizarse. La descripción técnica permanece en
-la sección 5 y las láminas de mayor tamaño se concentran en Anexos para no interrumpir
-la lectura principal.
-
-### 2.3 Reemplazar los bloques Mermaid
-
-En `DOCUMENTO_MAQUETACION.md`, reemplazar cada bloque de código Mermaid por una figura Markdown. Ejemplo:
-
-```markdown
-**Figura 1**
-
-*Interacción del alumno con la comunidad OneITB*
-
-![Flujo de interacción entre alumno, docentes, comunidad y empresas](diagramas/01-infografia-interaccion-alumno.png)
-
-*Nota.* Elaboración propia a partir de la arquitectura de OneITB23.
-```
-
-Reglas para todas las figuras:
-
-1. Numerarlas según su orden de aparición.
-2. Escribir **Figura N** en negrita.
-3. Colocar el título en cursiva sobre la imagen.
-4. Agregar texto alternativo descriptivo.
-5. Añadir debajo una nota de elaboración propia cuando corresponda.
-6. Conservar la descripción exhaustiva que sigue a la figura.
-7. Mencionar cada figura en el texto antes de su aparición.
-8. Mantener numeración continua del 1 al 13, incluida la serie ubicada en Anexos.
-9. No incluir el código Mermaid visible en la versión Word/PDF destinada a evaluación.
+1. Numeración continua e ininterrumpida de **Figura 1** a **Figura 29** (incluyendo §7.10).
+2. **Figura N** en negrita y título en cursiva sobre la imagen; `*Nota.*` inmediatamente debajo.
+3. Compilación con `--from=markdown-implicit_figures` para impedir subtítulos duplicados debajo de imágenes o logos.
+4. Ningún bloque `mermaid` ni marcador `FIGURE_SLOT` residual puede sobrevivir en el DOCX/PDF final (control *fail-fast* en `build-docx.mjs`).
 
 ---
 
 ## 3. CONVERSIÓN DE MARKDOWN A WORD (.docx)
 
-La conversión debe ejecutarse sobre `DOCUMENTO_MAQUETACION.md`, después de reemplazar
-los diez bloques Mermaid e insertar los tres gráficos de gestión en el apartado 7.10 de
-Anexos. Pandoc no convierte automáticamente los bloques Mermaid en imágenes dentro de
-Word.
+La conversión se ejecuta de forma automatizada mediante `scripts/docs-build/build-all.ps1`, que genera `DOCUMENTO_MAQUETACION.md`, resuelve las **29 figuras**, invoca Pandoc con la plantilla APA 7 y ejecuta el posprocesamiento Word COM + exportación PDF + `.provenance.json`.
 
-### Alternativa A: Método automatizado con Pandoc
+### Alternativa A: Pipeline Automatizado Versionado (`scripts/docs-build/` — Método Canónico)
 
-**Recomendada cuando:** se desea conservar automáticamente títulos, listas, tablas, enlaces y jerarquía del documento.
-
-#### Conversión básica
-
-Desde la raíz del repositorio, ejecutar:
+**Recomendada siempre** para reproducibilidad criptográfica y cumplimiento APA 7 determinista (`MOD-05A` / `MOD-06`). Reemplaza las corridas manuales y scripts efímeros previos:
 
 ```powershell
-pandoc `
-  ".\docs\entrega_final\DOCUMENTO_MAQUETACION.md" `
-  --from=gfm `
-  --to=docx `
-  --standalone `
-  --toc `
-  --toc-depth=3 `
-  --resource-path=".\docs\entrega_final" `
-  --output=".\docs\entrega_final\salida\OneITB23_Memoria_Tecnica_PP3_2026_v2.1.docx"
+# 1. Validación en seco (verifica 29/29 activos, 0 Mermaid, 0 fugas meta-editoriales)
+& "scripts/docs-build/build-all.ps1" `
+  -Version "3.0" `
+  -CutoffDate "Diciembre de 2026" `
+  -OutName "OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL" `
+  -DryRun
+
+# 2. Compilación oficial completa (reconstruye plantilla APA 7 + DOCX + Word COM + PDF + provenance.json)
+& "scripts/docs-build/build-all.ps1" `
+  -Version "3.0" `
+  -CutoffDate "Diciembre de 2026" `
+  -OutName "OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL" `
+  -RebuildReference
+
+# 3. Sincronización de defensa y Paquete Maestro (MOD-07)
+& "scripts/docs-build/sync-defense-deck.ps1"
+node scripts/docs-build/build-master-packet.mjs --version "3.0" --cutoff-date "Diciembre de 2026" --sha "<SHA_LIMPIO>"
 ```
 
-El equivalente mínimo es:
-
-```powershell
-pandoc ".\docs\entrega_final\DOCUMENTO_MAQUETACION.md" -o ".\docs\entrega_final\salida\OneITB23_Memoria_Tecnica_PP3_2026_v2.1.docx"
-```
-
-#### Conversión profesional con documento de referencia
-
-Pandoc puede reutilizar estilos, márgenes, encabezados y pies de página de un `.docx` de referencia.
-
-1. Generar una plantilla base:
-
-```powershell
-pandoc `
-  -o ".\docs\entrega_final\salida\REFERENCIA_APA.docx" `
-  --print-default-data-file reference.docx
-```
-
-2. Abrir `REFERENCIA_APA.docx` en LibreOffice Writer o Word para la Web.
-3. Configurar los estilos `Normal`, `Body Text`, `Title`, `Heading 1`, `Heading 2`, `Heading 3` y `Bibliography` según la sección 4.
-4. Guardar el archivo sin agregar contenido.
-5. Ejecutar la conversión definitiva:
-
-```powershell
-pandoc `
-  ".\docs\entrega_final\DOCUMENTO_MAQUETACION.md" `
-  --from=gfm `
-  --to=docx `
-  --standalone `
-  --toc `
-  --toc-depth=3 `
-  --resource-path=".\docs\entrega_final" `
-  --reference-doc=".\docs\entrega_final\salida\REFERENCIA_APA.docx" `
-  --output=".\docs\entrega_final\salida\OneITB23_Memoria_Tecnica_PP3_2026_v2.1.docx"
-```
-
-6. Abrir el resultado y actualizar la tabla de contenido completa para recalcular títulos y páginas.
+Para pruebas de maquetación en staging sin sobrescribir `docs/entrega_final/salida/`, suministrar `-OutDir`, `-MaquetacionPath` y `-ReferencePath` apuntando a `scratch/preview_v3/`. Pandoc se invoca siempre con `--from=markdown-implicit_figures` para impedir subtítulos duplicados debajo de imágenes y logos.
 
 **Ventajas:**
 
-- Automatiza la estructura principal.
-- Mantiene tablas, enlaces y niveles de títulos con mayor consistencia.
-- Permite repetir la exportación si cambia el documento fuente.
+- Automatiza el 100 % de las 29 figuras APA 7, márgenes `25,4 mm`, tablas `tblHeader`/`cantSplit`, sangría francesa `1,27 cm` en §8 y TOC nativo.
+- Emite hashes SHA-256 reproducibles en `<OutName>.provenance.json`.
+- Permite pre-auditar las páginas renderizadas vía `pdftoppm` antes de tocar binarios oficiales.
 
 **Desventajas:**
 
-- Requiere instalar Pandoc.
-- La portada, los saltos de página y algunas tablas deben revisarse manualmente.
+- Requiere Node.js, Pandoc y Microsoft Office (Word/PowerPoint COM) en Windows.
 - Los diagramas deben haberse convertido previamente en imágenes.
 
 ### Alternativa B: Método de copiado estructurado
@@ -400,7 +234,7 @@ pandoc `
    - subsecciones: `Título 2`;
    - apartados menores: `Título 3`;
    - desarrollo: `Texto del cuerpo` o `Normal`.
-7. Insertar manualmente las diez imágenes correspondientes a Mermaid y las tres láminas de gestión mediante **Insertar > Imagen**.
+7. Insertar manualmente las **29 figuras** (`Figura 1`–`29`) siguiendo `FIGURE_MANIFEST.md` mediante **Insertar > Imagen**.
 8. Volver a aplicar las leyendas y notas de cada figura.
 9. Insertar una tabla de contenido automática basada en los estilos de título.
 
@@ -525,11 +359,11 @@ Antes de entregar, comprobar:
 - [ ] Los párrafos tienen interlineado doble y sangría de primera línea de 1,27 cm.
 - [ ] Las referencias tienen sangría francesa de 1,27 cm.
 - [ ] No quedan bloques `mermaid`, rutas locales ni instrucciones editoriales visibles.
-- [ ] Las trece figuras están numeradas, tituladas, citadas en el texto y son legibles.
-- [ ] Los seis `flowchart` usan conexiones ortogonales sin curvas Bézier.
-- [ ] Los casos de uso permanecen divididos en tres módulos y sin cruces innecesarios.
-- [ ] Las secuencias conservan activaciones, respuestas discontinuas y la alternativa del login.
-- [ ] El DER utiliza Crow's Foot, PK/FK visibles y la restricción XOR de adjuntos.
+- [ ] Las **29 figuras** (`Figura 1`–`29`) están numeradas, tituladas, citadas en el texto y son legibles en A4.
+- [ ] Los diagramas Mermaid y `DF-04` usan conectores limpios y exportación ≥300 DPI.
+- [ ] Los casos de uso permanecen divididos en **5 vistas por actor** (`Figuras 3–7`) y sin cruces innecesarios.
+- [ ] Las secuencias conservan activaciones, respuestas discontinuas y ramas separadas en login (BCrypt, Magic Link `loginWithMagicLink` y Microsoft Entra ID PKCE).
+- [ ] El DER (3 vistas de 13 entidades = 39 entidades / 67 FKs) utiliza Crow's Foot visual ortogonal, PK/FK exactas contra EF Core y restricción XOR de `SocialAttachments`.
 - [ ] El Gantt conserva contraste claro y la Red PERT destaca correctamente la ruta crítica.
 - [ ] Water-Scrum-Fall, Cascada y Scrum tienen su cita y referencia bibliográfica correspondiente.
 - [ ] Las tablas no se cortan y repiten su encabezado cuando ocupan más de una página.
@@ -554,19 +388,12 @@ No intentar revisar todo simultáneamente. Ejecutar cuatro recorridos independie
 Usar nombres de entrega estables conforme a [EXPORT_CHECKLIST.md](EXPORT_CHECKLIST.md):
 
 ```text
-OneITB23_Memoria_Tecnica_PP3_2026_v2_OFICIAL_IMPRENTA.docx
-OneITB23_Memoria_Tecnica_PP3_2026_v2_OFICIAL_IMPRENTA.pdf
+OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx
+OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf
+OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.provenance.json
 ```
 
-Evitar nombres como `final_final`, `nuevo`, `corregido2` o equivalentes. Después de aprobar el PDF, generar una huella de integridad:
-
-```powershell
-Get-FileHash `
-  ".\docs\entrega_final\salida\OneITB23_Memoria_Tecnica_PP3_2026_v2.1.pdf" `
-  -Algorithm SHA256 |
-  Format-List |
-  Out-File ".\docs\entrega_final\salida\OneITB23_Memoria_Tecnica_PP3_2026_v2.1.sha256.txt"
-```
+Evitar nombres como `final_final`, `nuevo`, `corregido2` o equivalentes. La huella criptográfica SHA-256 de entradas, plantilla, DOCX y PDF junto con `WorkingTreeClean`, versión de Office y estado de limpieza COM se genera automáticamente en `<OutName>.provenance.json` mediante `scripts/docs-build/build-all.ps1` (verificable independientemente con `Get-FileHash -Algorithm SHA256`).
 
 La huella no necesita adjuntarse salvo solicitud institucional; se conserva como evidencia de que el archivo revisado coincide con el archivo entregado.
 
@@ -597,32 +424,25 @@ legibilidad, espesor y recomendación de la imprenta, sin alterar márgenes ni n
 ```text
 docs/entrega_final/
 |-- DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md
-|-- DOCUMENTO_MAQUETACION.md
 |-- GUIA_MAQUETACION_FINAL.md
-|-- diagramas/
-|   |-- 01-infografia-interaccion-alumno.svg
-|   |-- 01-infografia-interaccion-alumno.png
-|   |-- 02-casos-uso-social-academico.png
-|   |-- 03-casos-uso-bolsa-trabajo.png
-|   |-- 04-casos-uso-administracion.png
-|   |-- 05-secuencia-registro.png
-|   |-- 06-secuencia-inicio-sesion.png
-|   |-- 07-modelo-dominio-der.drawio
-|   |-- 07-modelo-dominio-der.png
-|   |-- 08-arquitectura-componentes.png
-|   |-- 09-arquitectura-despliegue.png
-|   |-- 10-calendarizacion-gantt.png
-|   |-- 11-cronograma-macro-2023-2026.drawio
-|   |-- 11-cronograma-macro-2023-2026.png
-|   |-- 12-calendario-scrum-dos-semanas.drawio
-|   |-- 12-calendario-scrum-dos-semanas.png
-|   |-- 13-red-pert-ruta-critica.drawio
-|   `-- 13-red-pert-ruta-critica.png
+|-- EXPORT_CHECKLIST.md
+|-- plantillas_y_memoria/
+|   `-- OneITB23_Pandoc_Reference.docx
+|-- assets/
+|   |-- logo-beltran-oficial.jpg
+|   |-- logo-ba-educacion.jpg
+|   |-- oneitb-infografia-v3.png
+|   |-- fuentes/oneitb-infografia-v3.html
+|   `-- mockups/mockup-01-landing.png .. mockup-10-admin.png (2880x1800 px)
+|-- diagramas_fuente/
+|   |-- FIGURE_MANIFEST.md
+|   |-- memoria/ (12 fuentes .mmd)
+|   `-- drawio/  (6 fuentes .drawio: 07a..07c, 11..13)
+|-- diagramas/   (renders SVG + PNG >=300 DPI de las 18 vistas técnicas)
 `-- salida/
-    |-- REFERENCIA_APA.docx
-    |-- OneITB23_Memoria_Tecnica_PP3_2026_v2.1.docx
-    |-- OneITB23_Memoria_Tecnica_PP3_2026_v2.1.pdf
-    `-- OneITB23_Memoria_Tecnica_PP3_2026_v2.1.sha256.txt
+    |-- OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx
+    |-- OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf
+    `-- OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.provenance.json
 ```
 
 El `.docx` debe considerarse el archivo de edición final; el PDF es la versión de entrega. El Markdown permanece como respaldo técnico reproducible.
@@ -662,38 +482,30 @@ cuando la institución comunique una nueva convocatoria.
 
 El paquete académico se considera completo cuando contiene:
 
-1. una copia impresa, preferentemente a color, anillada o encuadernada, de la memoria aprobada;
-2. `OneITB23_Memoria_Tecnica_PP3_2026_v2.3.docx`, editable, sin comentarios y solo
-   después de aprobar figuras, campos y revisión visual; el archivo
-   `v2.3_CODEX_BORRADOR_TEXTO` no cumple todavía este punto;
-3. `OneITB23_Memoria_Tecnica_PP3_2026_v2.3.pdf`, idéntico al DOCX aprobado y auditado
-   página por página;
-4. presentación `OneITB23_Defensa_2026.pptx` y su exportación PDF;
-5. las 13 figuras en formato de entrega y sus fuentes editables;
-6. el Markdown canónico utilizado para producir el documento;
-7. el archivo SHA-256 del PDF revisado;
-8. un archivo o lámina breve con el SHA del futuro corte de demostración, versión del
-   sistema y fecha del último gate; no denominarlo "presentado" antes de una defensa real.
+1. una copia impresa, preferentemente a color, anillada o encuadernada, de la memoria aprobada (`LG-01`);
+2. `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx`, editable, sin comentarios y tras aprobar figuras, campos y revisión visual;
+3. `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf`, idéntico al DOCX aprobado y auditado al **100 % de sus páginas en 4 pasadas** (`MOD-06`);
+4. presentación `docs/academic/defense/OneITB23-Defensa.pptx`, su exportación `OneITB23-Diapositivas.pdf` (14 láminas verificadas) y `OneITB23-Paquete-maestro.pdf` regenerado desde `defense-content.json`;
+5. las **29 figuras APA 7** (`Figura 1`–`Figura 29`, incluyendo las 10 capturas HD `2880×1800 px` de `MOD-04` y las 6 fuentes editables `.drawio` de `DF-04`) y sus fuentes editables;
+6. el Markdown canónico (`DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md`) y el archivo de procedencia `<OutName>.provenance.json` con hashes SHA-256;
+7. registro en `docs/entrega_final/EXPORT_CHECKLIST.md` con el SHA limpio final del candidato integrado (`WorkingTreeClean: true`), sin denominarlo "presentado" antes de una defensa real.
 
-No incluir en el paquete contraseñas demo, secretos, cadenas de conexión, archivos
-`.env`, buzones SMTP capturados ni datos personales que no sean necesarios.
+No incluir en el paquete contraseñas demo, secretos, cadenas de conexión, archivos `.env`, buzones SMTP capturados ni datos personales que no sean necesarios.
 
 ### 5.3 Control de coherencia con el software
 
-Antes de congelar el DOCX, contrastar como mínimo estas afirmaciones:
+Antes de congelar el DOCX definitivo, contrastar como mínimo estas afirmaciones:
 
 | Afirmación documental | Fuente de comprobación |
 |---|---|
 | 100 % global y 117/117 ítems | `docs/project_docs/ROADMAP.md` |
-| 803 pruebas automáticas core (396 backend xUnit + 407 frontend Vitest en 71 suites) certificadas en preflight oficial sobre `6cd5295` y distinguidas del tag histórico de 785 pruebas; 11 pruebas de concurrencia SQL opt-in en `Services.Tests` (`GOB12SqlConcurrency`, evidencia en `a62c4e3` / `SQL_CONCURRENCY_RESULTS.md`) | Constitución v1.8.0, `PREFLIGHT_CERTIFIED_6cd5295.json` y `ROADMAP.md` |
-| 38 migraciones fuente disponibles; modelo EF sin drift respecto al snapshot | salida del comando `dotnet ef migrations has-pending-model-changes` |
-| Backup, 34 migraciones al corte de Spec 196, seed doble y seis roles | evidencia de Spec 196, Runbook y auditoría final |
-| 47 mutaciones GraphQL en el schema vigente | arquitectura, auditoría final y schema generado |
-| Redis local y SMTP Mailpit verificados | evidencia de Spec 195 |
-| Microsoft Entra aceptado hasta onboarding/muro; cierre integral pendiente | Roadmap y auditoría final |
-| Carrera estudiantil única y alcance coherente | Spec 214, arquitectura y memoria; explicar `SelfDeclared` y separar el mock SIU de calificaciones |
-| Feature Complete core | Roadmap, sin reinterpretar P5/P6 como deuda académica |
-| Release Candidate académico | sección 7.8 de la memoria |
+| Separación exacta de cortes por SHA y estado del árbol (`37ed360` `785`, `6cd5295` `803`, worktree `a80581c` `816` y corte final limpio post-`MOD-00` con `WorkingTreeClean: true`) + corrida independiente `GOB12SqlConcurrency` en mismo SHA | Constitución `v2.0.0` §IX, `CANDIDATE_MANIFEST_RC.md`, `ROADMAP.md` y preflight certificado |
+| 39 entidades (`DbSet`) / 39 tablas / 67 FKs / 38 migraciones fuente sin drift | `OneItbContext.cs`, `OneItbContextModelSnapshot.cs` y `dotnet ef migrations has-pending-model-changes` |
+| Backup, migraciones canónicas, seed doble idempotente y seis roles | evidencia de Spec 196, Runbook y auditoría final |
+| Redis local y SMTP Mailpit verificados (`CF-03`), 6 roles (`CF-04`) y realtime multi-sesión (`CF-05`) | evidencias `CF-03`–`CF-06` y regresión post-`MOD-00` |
+| Microsoft Entra aceptado hasta onboarding/muro; cierre integral y `PR-*` externos pendientes | Roadmap y `FINAL_AUDIT_REPORT.md` |
+| 6 brechas `GAP-*` explícitas (`GAP-AUTH-01/02`, `GAP-PRIV-01`, `GAP-FILE-01`, `GAP-INFRA-01`, `GAP-OPS-01`) | `AGENTS.md §3` y §5.3 de la memoria |
+| Release Candidate académico y `core-web/` regenerado tras cierre | §7.8 de la memoria y `AGENTS.md §8` |
 
 Si una nueva ejecución cambia una cifra, actualizar primero el Roadmap y la evidencia,
 después la memoria y por último el DOCX/PDF. Nunca corregir solo el archivo Word.
@@ -741,13 +553,15 @@ Estructura recomendada:
 ```text
 OneITB23_Defensa/
 |-- Presentacion/
-|   |-- OneITB23_Defensa_2026.pptx
-|   `-- OneITB23_Defensa_2026.pdf
+|   |-- OneITB23-Defensa.pptx
+|   |-- OneITB23-Diapositivas.pdf
+|   `-- OneITB23-Paquete-maestro.pdf
 |-- Documentacion/
-|   |-- OneITB23_Memoria_Tecnica_PP3_2026.pdf
-|   `-- OneITB23_Memoria_Tecnica_PP3_2026.docx
+|   |-- OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf
+|   |-- OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx
+|   `-- OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.provenance.json
 |-- Evidencia/
-|   |-- resumen-validaciones.pdf
+|   |-- EXPORT_CHECKLIST.md
 |   `-- capturas-demo/
 |-- Repositorio/
 |   `-- OneITB23-source.zip
@@ -768,7 +582,7 @@ las migraciones y capturas de la demostración, no en distribuir la base.
 ### 5.6 Definition of Done documental
 
 - [ ] Portada e información institucional completadas.
-- [ ] Trece figuras exportadas, numeradas y revisadas.
+- [ ] **29 figuras** APA 7 (`Figura 1`–`29`) exportadas, numeradas y revisadas visualmente.
 - [ ] DER y gráficos de gestión conservan fuentes editables.
 - [ ] Documento de maquetación generado desde el Markdown canónico.
 - [ ] DOCX validado con estilos APA 7 e índice actualizado.

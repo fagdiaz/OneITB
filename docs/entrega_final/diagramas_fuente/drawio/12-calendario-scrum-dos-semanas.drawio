@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="OneITB23-Generator" modified="2026-12-01T20:35:00.000Z" agent="scripts/docs-build/generate-df04-diagrams.mjs" version="24.0.0">
+  <diagram id="12-calendario-scrum-dos-semanas" name="12-calendario-scrum-dos-semanas">
+    <mxGraphModel dx="1200" dy="760" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="750" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="2" value="Calendario de Sprint Scrum de Dos Semanas — Cadencia Metodológica de Referencia" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=18;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="30" y="16" width="1140" height="30" as="geometry"/></mxCell>
+        <mxCell id="3" value="Modelo operativo iterativo adoptado con SpecKit y gobernanza multi-agente (reconstrucción metodológica de referencia)" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=11;fontColor=#475569;" vertex="1" parent="1"><mxGeometry x="30" y="46" width="1140" height="22" as="geometry"/></mxCell>
+        <mxCell id="4" value="Día 1 (Lun S1)
+Sprint Planning
+• Selección 1 Spec activa
+• Lectura Constitución + Plan" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#1d4ed8;strokeWidth=2;fontColor=#0f172a;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="40" y="110" width="210" height="130" as="geometry"/></mxCell>
+        <mxCell id="5" value="Días 2–5 (Mar–Vie S1)
+Diseño, Contratos y Core
+• Daily Sync (15 min)
+• Análisis EF / GraphQL / Apollo
+• Implementación acotada" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#475569;strokeWidth=2;fontColor=#0f172a;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="280" y="110" width="280" height="130" as="geometry"/></mxCell>
+        <mxCell id="6" value="Días 6–8 (Lun–Mié S2)
+Hardening y Pruebas
+• Suites xUnit + Vitest
+• Revisión Canal 1 (Astra 6.2)
+• Correcciones falsables" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f0fdfa;strokeColor=#0f766e;strokeWidth=2;fontColor=#0f172a;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="590" y="110" width="280" height="130" as="geometry"/></mxCell>
+        <mxCell id="7" value="Día 9 (Jue S2)
+Estabilización Preflight
+• speckit-stabilize (9 gates)
+• oxlint 0/0 + EF sin drift" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fffbeb;strokeColor=#b45309;strokeWidth=2;fontColor=#0f172a;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="900" y="110" width="260" height="130" as="geometry"/></mxCell>
+        <mxCell id="8" value="Día 10 (Vie S2) — Sprint Review, Retrospectiva y Cierre
+• Demo en vivo por roles institucionales
+• Actualización de ROADMAP.md, DEVELOPMENT_LOG.md y Manifiesto
+• Commit/Push explícito autorizado por el titular · Relevo limpio prompt.txt" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0f172a;strokeColor=#2563eb;strokeWidth=2;fontColor=#ffffff;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="350" y="320" width="500" height="140" as="geometry"/></mxCell>
+        <mxCell id="9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=2;endArrow=classic;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="4" target="5"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=2;endArrow=classic;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="5" target="6"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=2;endArrow=classic;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="6" target="7"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=2;endArrow=classic;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="7" target="8"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

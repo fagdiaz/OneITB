@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Infografía Institucional — OneITB23</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 1240px;
+      height: 1754px;
+      overflow: hidden;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .page {
+      width: 1240px;
+      height: 1754px;
+      padding: 46px 52px 40px 52px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background:
+        radial-gradient(circle at 92% 4%, rgba(37, 99, 235, 0.08) 0%, rgba(37, 99, 235, 0) 34%),
+        radial-gradient(circle at 6% 96%, rgba(15, 118, 110, 0.07) 0%, rgba(15, 118, 110, 0) 32%),
+        #ffffff;
+    }
+    /* Top Institutional Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 18px;
+      border-bottom: 2.5px solid #e2e8f0;
+    }
+    .top-logos {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    .logo-itb {
+      height: 62px;
+      width: auto;
+      object-fit: contain;
+    }
+    .logo-ba {
+      height: 46px;
+      width: auto;
+      object-fit: contain;
+    }
+    .top-badge {
+      text-align: right;
+    }
+    .top-badge .tag {
+      display: inline-block;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .top-badge .meta {
+      font-size: 14px;
+      color: #475569;
+      font-weight: 600;
+    }
+
+    /* Hero Banner */
+    .hero {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #1d4ed8 100%);
+      color: #ffffff;
+      border-radius: 20px;
+      padding: 28px 34px;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+    }
+    .hero-logo-box {
+      width: 118px;
+      height: 118px;
+      background: #ffffff;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    }
+    .hero-logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .hero-copy h1 {
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+    .hero-copy h1 span {
+      color: #93c5fd;
+    }
+    .hero-copy .subtitle {
+      font-size: 19px;
+      font-weight: 600;
+      color: #e0f2fe;
+      margin-bottom: 10px;
+    }
+    .hero-copy p {
+      font-size: 15px;
+      line-height: 1.48;
+      color: #cbd5e1;
+      max-width: 900px;
+    }
+
+    /* Section Headers */
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .section-title .bar {
+      width: 6px;
+      height: 26px;
+      border-radius: 4px;
+      background: #2563eb;
+    }
+    .section-title .bar.teal {
+      background: #0f766e;
+    }
+    .section-title h2 {
+      font-size: 21px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.01em;
+    }
+    .section-title .hint {
+      margin-left: auto;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    /* 6 Functional Pillars Grid */
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .pillar-card {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-top: 4px solid #2563eb;
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .pillar-card.accent-sky { border-top-color: #0284c7; }
+    .pillar-card.accent-teal { border-top-color: #0f766e; }
+    .pillar-card.accent-indigo { border-top-color: #4338ca; }
+    .pillar-card.accent-amber { border-top-color: #b45309; }
+    .pillar-card.accent-slate { border-top-color: #334155; }
+
+    .pillar-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .icon-circle {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: #dbeafe;
+      color: #1d4ed8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .accent-sky .icon-circle { background: #e0f2fe; color: #0369a1; }
+    .accent-teal .icon-circle { background: #ccfbf1; color: #0f766e; }
+    .accent-indigo .icon-circle { background: #e0e7ff; color: #3730a3; }
+    .accent-amber .icon-circle { background: #fef3c7; color: #b45309; }
+    .accent-slate .icon-circle { background: #e2e8f0; color: #1e293b; }
+
+    .pillar-head h3 {
+      font-size: 16.5px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.2;
+    }
+    .pillar-card p {
+      font-size: 13.8px;
+      line-height: 1.45;
+      color: #334155;
+    }
+    .pillar-tags {
+      margin-top: auto;
+      padding-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pillar-tags span {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #334155;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 3px 8px;
+    }
+
+    /* 6 Institutional Roles Grid */
+    .roles-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .role-card {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 15px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .role-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .role-pill {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+    .role-estudiante { background: #dbeafe; color: #1e40af; }
+    .role-profesor { background: #dcfce7; color: #166534; }
+    .role-egresado { background: #e0e7ff; color: #3730a3; }
+    .role-empleador { background: #fef3c7; color: #92400e; }
+    .role-moderador { background: #ffedd5; color: #9a3412; }
+    .role-admin { background: #f1f5f9; color: #0f172a; border: 1px solid #94a3b8; }
+
+    .role-scope {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #64748b;
+    }
+    .role-card p {
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: #334155;
+    }
+
+    /* Flow Strip (Lifecycle) */
+    .flow-box {
+      background: #f1f5f9;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 18px 22px;
+    }
+    .flow-steps {
+      display: grid;
+      grid-template-columns: 1fr 24px 1fr 24px 1fr 24px 1fr;
+      align-items: center;
+      gap: 8px;
+    }
+    .flow-step {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px 14px;
+      text-align: left;
+    }
+    .flow-step .step-num {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #2563eb;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 3px;
+    }
+    .flow-step h4 {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+    .flow-step p {
+      font-size: 12.5px;
+      line-height: 1.38;
+      color: #475569;
+    }
+    .flow-arrow {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 900;
+      color: #2563eb;
+    }
+
+    /* Stack & Security Footer */
+    .tech-strip {
+      display: grid;
+      grid-template-columns: 1.2fr 1.2fr 1fr;
+      gap: 14px;
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 14px;
+      padding: 16px 22px;
+    }
+    .tech-col h4 {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #93c5fd;
+      margin-bottom: 5px;
+    }
+    .tech-col p {
+      font-size: 13px;
+      line-height: 1.4;
+      color: #e2e8f0;
+      font-weight: 500;
+    }
+    .footer-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 10px;
+      border-top: 1.5px solid #e2e8f0;
+      font-size: 12.5px;
+      color: #64748b;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <!-- Institutional Header -->
+    <header class="top-bar">
+      <div class="top-logos">
+        <img class="logo-itb" src="../logo-beltran-oficial.jpg" alt="Instituto Tecnológico Beltrán" />
+        <img class="logo-ba" src="../logo-ba-educacion.jpg" alt="Dirección General de Cultura y Educación - Buenos Aires" />
+      </div>
+      <div class="top-badge">
+        <div class="tag">Ecosistema Académico Digital</div>
+        <div class="meta">Práctica Profesionalizante III · Tecnicatura Superior en Análisis de Sistemas</div>
+      </div>
+    </header>
+
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-logo-box">
+        <img src="../../../../FrontEnd/OneItb-FE/src/assets/logo-oneitb.png" alt="Logo oficial OneITB" />
+      </div>
+      <div class="hero-copy">
+        <h1>OneITB<span>23</span></h1>
+        <div class="subtitle">Plataforma Web Integrada de Comunidad Académica, Seguimiento y Empleabilidad</div>
+        <p>
+          Centraliza la vida académica, la comunicación en tiempo real, el acceso a recursos de cátedra y la vinculación
+          laboral del Instituto Tecnológico Beltrán en un entorno seguro, auditable y segmentado por carreras y roles.
+        </p>
+      </div>
+    </section>
+
+    <!-- 6 Functional Pillars -->
+    <section>
+      <div class="section-title">
+        <div class="bar"></div>
+        <h2>Seis Pilares Funcionales de la Plataforma</h2>
+        <span class="hint">Arquitectura desacoplada orientada a contratos GraphQL</span>
+      </div>
+      <div class="pillars-grid">
+        <article class="pillar-card">
+          <div class="pillar-head">
+            <div class="icon-circle">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="12" cy="8" r="4"/><path d="M4 20c1.8-4 5-6 8-6s6.2 2 8 6"/>
+              </svg>
+            </div>
+            <h3>Perfil Académico y CV ATS</h3>
+          </div>
+          <p>
+            Perfil institucional con control de privacidad, editor de avatar con filtros y generador de currículum
+            optimizado para lectura ATS e impresión en hoja A4.
+          </p>
+          <div class="pillar-tags"><span>Privacidad</span><span>CV A4</span><span>Carreras</span></div>
+        </article>
+
+        <article class="pillar-card accent-sky">
+          <div class="pillar-head">
+            <div class="icon-circle">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+            </div>
+            <h3>Muro Académico por Materias</h3>
+          </div>
+          <p>
+            Publicaciones filtradas por carrera y materia, adjuntos multimedia validados, enlaces de YouTube con
+            título resuelto, comentarios anidados, menciones y reacciones.
+          </p>
+          <div class="pillar-tags"><span>Paginación</span><span>Adjuntos</span><span>Menciones</span></div>
+        </article>
+
+        <article class="pillar-card accent-teal">
+          <div class="pillar-head">
+            <div class="icon-circle">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+              </svg>
+            </div>
+            <h3>Hub de Recursos y Progreso</h3>
+          </div>
+          <p>
+            Repositorio versionado de bibliografía y guías prácticas, seguimiento de materias, comisiones, carga
+            docente de calificaciones y emisión de constancias.
+          </p>
+          <div class="pillar-tags"><span>Recursos</span><span>Notas</span><span>Constancias</span></div>
+        </article>
+
+        <article class="pillar-card accent-indigo">
+          <div class="pillar-head">
+            <div class="icon-circle">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+            </div>
+            <h3>Chat y Notificaciones en Tiempo Real</h3>
+          </div>
+          <p>
+            Mensajería privada 1 a 1 mediante suscripciones GraphQL sobre WebSocket, adjuntos seguros,
+            notificaciones agrupadas y purga de sesión multi-pestaña.
+          </p>
+          <div class="pillar-tags"><span>WebSocket</span><span>Chat 1:1</span><span>Tiempo real</span></div>
+        </article>
+
+        <article class="pillar-card accent-amber">
+          <div class="pillar-head">
+            <div class="icon-circle">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
+              </svg>
+            </div>
+            <h3>Bolsa de Empleo B2B</h3>
+          </div>
+          <p>
+            Alta institucional validada para empresas, publicación de ofertas laborales, postulaciones con estados
+            trazables y búsqueda controlada de perfiles públicos.
+          </p>
+          <div class="pillar-tags"><span>Ofertas</span><span>Postulaciones</span><span>B2B</span></div>
+        </article>
+
+        <article class="pillar-card accent-slate">
+          <div class="pillar-head">
+            <div class="icon-circle">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+            </div>
+            <h3>Seguridad, Moderación y Auditoría</h3>
+          </div>
+          <p>
+            Acceso institucional con JWT, BCrypt, Microsoft Entra ID (PKCE) y Magic Link empresarial; autorización por
+            rol y carrera, reportes comunitarios y bitácora de auditoría.
+          </p>
+          <div class="pillar-tags"><span>Entra ID</span><span>RBAC</span><span>Auditoría</span></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 6 Institutional Roles -->
+    <section>
+      <div class="section-title">
+        <div class="bar teal"></div>
+        <h2>Seis Roles Institucionales con Autorización Contextual</h2>
+        <span class="hint">Permisos verificados en servidor (backend GraphQL y capa de servicios)</span>
+      </div>
+      <div class="roles-grid">
+        <div class="role-card">
+          <div class="role-header">
+            <span class="role-pill role-estudiante">Estudiante</span>
+            <span class="role-scope">Acceso por carrera</span>
+          </div>
+          <p>Consulta en el muro por materia, descarga recursos, monitorea su progreso, arma su CV ATS y se postula a empleos.</p>
+        </div>
+
+        <div class="role-card">
+          <div class="role-header">
+            <span class="role-pill role-profesor">Profesor</span>
+            <span class="role-scope">Alcance docente</span>
+          </div>
+          <p>Acompaña consultas en su carrera, publica material académico versionado y gestiona calificaciones y regularidad.</p>
+        </div>
+
+        <div class="role-card">
+          <div class="role-header">
+            <span class="role-pill role-egresado">Egresado</span>
+            <span class="role-scope">Red profesional</span>
+          </div>
+          <p>Mantiene vínculo con la comunidad académica, aporta experiencia en el muro, actualiza su CV y accede a la bolsa laboral.</p>
+        </div>
+
+        <div class="role-card">
+          <div class="role-header">
+            <span class="role-pill role-empleador">Empleador</span>
+            <span class="role-scope">Alta aprobada B2B</span>
+          </div>
+          <p>Ingresa tras aprobación administrativa (Magic Link o credenciales), publica búsquedas y gestiona candidatos postulados.</p>
+        </div>
+
+        <div class="role-card">
+          <div class="role-header">
+            <span class="role-pill role-moderador">Moderador</span>
+            <span class="role-scope">Convivencia</span>
+          </div>
+          <p>Atiende reportes de la comunidad, oculta contenido con motivo registrado y aplica silenciamientos temporales.</p>
+        </div>
+
+        <div class="role-card">
+          <div class="role-header">
+            <span class="role-pill role-admin">Administrador</span>
+            <span class="role-scope">Gobierno integral</span>
+          </div>
+          <p>Gestiona carreras, materias, usuarios y roles, aprueba solicitudes de empleadores y supervisa registros de auditoría.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- User Journey / Lifecycle -->
+    <section class="flow-box">
+      <div class="section-title" style="margin-bottom: 12px;">
+        <div class="bar"></div>
+        <h2>Recorrido Integral de Valor dentro del Instituto</h2>
+      </div>
+      <div class="flow-steps">
+        <div class="flow-step">
+          <div class="step-num">Paso 01</div>
+          <h4>Ingreso Seguro</h4>
+          <p>Autenticación institucional (correo ITB / Microsoft Entra ID) o alta B2B aprobada.</p>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="step-num">Paso 02</div>
+          <h4>Onboarding Académico</h4>
+          <p>Vinculación de carrera, configuración de privacidad, avatar y perfil académico.</p>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="step-num">Paso 03</div>
+          <h4>Colaboración Diaria</h4>
+          <p>Muro por materias, recursos docentes, notas, constancias y chat en tiempo real.</p>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="step-num">Paso 04</div>
+          <h4>Proyección Laboral</h4>
+          <p>Exportación de CV ATS y postulación directa a ofertas verificadas por el instituto.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture & Footer -->
+    <div>
+      <section class="tech-strip">
+        <div class="tech-col">
+          <h4>Frontend Web</h4>
+          <p>React 18 · Apollo Client 3.7 · Vite 8 · Tailwind CSS 4 · Temas Claro/Oscuro (WCAG AA)</p>
+        </div>
+        <div class="tech-col">
+          <h4>Backend y Datos</h4>
+          <p>.NET 8 · HotChocolate 14.2 (GraphQL HTTP/WS) · EF Core 8.0.6 · SQL Server 2022 · Redis</p>
+        </div>
+        <div class="tech-col">
+          <h4>Contratos y Calidad</h4>
+          <p>API /graphql + /api/upload · Soft Delete · Integridad referencial Restrict · Auditoría</p>
+        </div>
+      </section>
+      <footer class="footer-line">
+        <span>Instituto Tecnológico Beltrán (ISFT N.º 197) — Avellaneda, Buenos Aires</span>
+        <span>OneITB23 · Infografía Institucional Oficial</span>
+      </footer>
+    </div>
+  </div>
+</body>
+</html>

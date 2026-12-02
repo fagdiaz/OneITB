@@ -1,40 +1,47 @@
+%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'Segoe UI, Arial, sans-serif', 'fontSize': '14px', 'actorBkg': '#dbeafe', 'actorBorder': '#1d4ed8', 'actorTextColor': '#0f172a', 'signalColor': '#0f172a', 'signalTextColor': '#0f172a', 'labelBoxBkgColor': '#f1f5f9', 'labelBoxBorderColor': '#64748b', 'noteBkgColor': '#eff6ff', 'noteBorderColor': '#1d4ed8', 'noteTextColor': '#0f172a'}}}%%
 sequenceDiagram
     autonumber
     actor U as Usuario
     participant F as Frontend (React)
     participant E as Microsoft Entra ID
-    participant C as API (Controlador Auth)
+    participant C as API Auth (.NET 8)
     participant DB as SQL Server
 
-    rect rgb(15, 23, 42)
-    note right of U: Flujo de Inicio de Sesión (Login)
-    end
+    Note over U,DB: Inicio de Sesión: Credenciales Locales (BCrypt), Magic Link (Empleador) y Microsoft Entra ID (PKCE)
 
     U->>F: seleccionar método de acceso
     activate F
-    alt Password local
-        F->>C: login(email, password)
+    alt Credenciales locales (BCrypt)
+        F->>C: login(input: { email, password })
         activate C
-        C->>DB: buscar cuenta y estado de lockout
+        C->>DB: buscar cuenta activa y estado de lockout
         DB-->>C: cuenta y hash BCrypt
-        C->>C: verificar password y emitir JWT local
-        C-->>F: AuthPayload o error genérico
+        C->>C: verificar hash (WF 12) y emitir JWT HS256
+        C-->>F: AuthPayload o AUTH_INVALID_CREDENTIALS
         deactivate C
-    else Microsoft 365 institucional
-        F->>E: loginRedirect con Authorization Code + PKCE
+    else Magic Link de Empleador (/employer-login#token=...)
+        F->>C: loginWithMagicLink(token)
+        activate C
+        C->>DB: validar digest SHA-256 vigente y consumir (IsUsed=true)
+        DB-->>C: cuenta Empleador autorizada
+        C->>C: emitir JWT HS256 local
+        C-->>F: JWT local o AUTH_MAGIC_LINK_INVALID
+        deactivate C
+    else Microsoft 365 institucional (OAuth 2.0 + PKCE)
+        F->>E: loginRedirect (Auth Code + PKCE)
         E-->>F: retorno a /auth/microsoft/callback
-        F->>F: bloquear interacción y deduplicar flow ID
-        F->>E: acquireTokenSilent(scope API OneITB)
+        F->>F: bloquear UI y deduplicar flow ID
+        F->>E: acquireTokenSilent (scope API OneITB)
         E-->>F: access token delegado
         F->>C: microsoftLogin(accessToken)
         activate C
-        C->>E: obtener metadata/keys OpenID cacheadas
-        E-->>C: issuer y claves RS256
-        C->>C: validar firma, audience, lifetime, tid, oid y scp
-        C->>DB: vincular/aprovisionar identidad y auditar
+        C->>E: metadata/claves OIDC cacheadas (RS256)
+        E-->>C: issuer y JWKS vigentes
+        C->>C: validar firma, aud, tid, oid, scp y dominio
+        C->>DB: vincular/aprovisionar y registrar AuditLog
         DB-->>C: usuario local autorizado
         C-->>F: AuthPayload con JWT local
         deactivate C
     end
-    F->>U: redirigir a /feed o mostrar error controlado
+    F->>U: hidratar sesión limpia y navegar a /feed
     deactivate F

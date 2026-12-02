@@ -2,7 +2,7 @@
 
 | Dato de control | Valor |
 |---|---|
-| **Última contrastación con código** | 4 de agosto de 2026 |
+| **Última contrastación con código** | 1 de diciembre de 2026 (inventario de 39 DbSets / 39 tablas contrastado contra `OneItbContext.cs` y snapshot EF Core) |
 | **Estado documental** | Normalizado; arquitectura implementada con gates y brechas explícitas |
 | **Baseline técnico** | .NET 8, EF Core 8.0.6, HotChocolate 14.2.0, React 18, Apollo Client 3.7, Vite 8 y Tailwind CSS 4 |
 | **Ámbito** | Aplicación web, API, persistencia, tiempo real, archivos, correo, identidad e infraestructura |
@@ -361,7 +361,7 @@ erDiagram
     ACCOUNT ||--|| USER : authenticates
     ACCOUNT ||--o{ MAGIC_LINK : owns
     USER o|--o{ EMPLOYER_REQUEST : processes
-    USER o|--o| EMPLOYER_REQUEST : provisioned_as
+    USER o|--o{ EMPLOYER_REQUEST : provisioned_as
     EMPLOYER_REQUEST ||--o| EMPLOYER_ONBOARDING_OUTBOX : enqueues
     USER ||--o{ USER_CAREER : enrolls
     CAREER ||--o{ USER_CAREER : includes
@@ -380,19 +380,30 @@ erDiagram
     INQUIRY ||--o{ SOCIAL_ATTACHMENT : attaches
     COMMENT ||--o{ SOCIAL_ATTACHMENT : attaches
     INQUIRY ||--o{ COMMUNITY_REPORT : reported
+    COMMENT o|--o{ COMMUNITY_REPORT : reported_comment
     USER ||--o{ COMMUNITY_REPORT : reports
     USER ||--o{ USER_INTERACTION : observes
     USER ||--o{ USER_INTERACTION : targeted
     USER ||--o{ MESSAGE : sends
     USER ||--o{ MESSAGE : receives
+    USER ||--o{ PRIVATE_UPLOAD : uploads
+    MESSAGE ||--o{ MESSAGE_ATTACHMENT : attaches
+    PRIVATE_UPLOAD ||--o| MESSAGE_ATTACHMENT : consumed_by
     SUBJECT ||--o{ ACADEMIC_RESOURCE : provides
     USER ||--o{ ACADEMIC_RESOURCE : uploads
     SUBJECT ||--o{ ACADEMIC_PROGRESS : tracks
     USER ||--o{ ACADEMIC_PROGRESS : owns
     USER ||--o{ ACADEMIC_PROGRESS : assigns
+    SUBJECT ||--o{ COURSE_SECTION : opens
+    COURSE_SECTION ||--o{ SECTION_INSTRUCTOR : assigns
+    COURSE_SECTION ||--o{ SECTION_ENROLLMENT : enrolls
+    SECTION_ENROLLMENT ||--o| SECTION_GRADE : graded
+    CAREER ||--o{ ENROLLMENT_STANDING : governs
+    ENROLLMENT_STANDING ||--o{ REGULAR_STUDENT_CERTIFICATE : issues
     USER ||--o{ JOB_OFFER : publishes
     JOB_OFFER ||--o{ JOB_APPLICATION : receives
     USER ||--o{ JOB_APPLICATION : applies
+    JOB_APPLICATION ||--o| JOB_APPLICATION_CV : captures_cv
     USER ||--o{ NOTIFICATION : receives
     INQUIRY ||--o{ NOTIFICATION : groups
     USER ||--o{ NOTIFICATION_PREFERENCE : configures
@@ -400,14 +411,19 @@ erDiagram
     USER ||--o{ AUDIT_LOG : performs
 ```
 
+*(El detalle exhaustivo de los 39 `DbSet`s, las 5 tablas `UserCv*` y las 67 claves foráneas reside en `docs/entrega_final/modulos/MOD-03_MATRIZ_39_ENTIDADES.md` y en las vistas `07a`–`07c` de `docs/entrega_final/diagramas_fuente/drawio/`).*
+
 ### 7.1 Inventario persistido
 
+`OneItbContext` expone **39 `DbSet`s (39 tablas `dbo` y 67 claves foráneas)**:
 `Account`, `User`, `Career`, `UserCareer`, `Subject`, `SubjectPrerequisite`, `Inquiry`,
 `Comment`, `Reaction`, `CommentReaction`, `SocialAttachment`, `CommunityReport`,
-`UserInteraction`, `Message`, `AcademicResource`, `AcademicProgress`, `Notification`,
+`UserInteraction`, `Message`, `PrivateUpload`, `MessageAttachment`, `AcademicResource`,
+`AcademicProgress`, `CourseSection`, `SectionInstructor`, `SectionEnrollment`,
+`SectionGrade`, `EnrollmentStanding`, `RegularStudentCertificate`, `Notification`,
 `NotificationPreference`, `ModerationAudit`, `AuditLog`, `MagicLink`, `EmployerRequest`,
-`EmployerOnboardingOutboxMessage`, `JobOffer`, `JobApplication`, `UserCvExperience`,
-`UserCvEducation`, `UserCvProject`, `UserCvSkill` y `UserCvLanguage`.
+`EmployerOnboardingOutboxMessage`, `JobOffer`, `JobApplication`, `JobApplicationCv`,
+`UserCvExperience`, `UserCvEducation`, `UserCvProject`, `UserCvSkill` y `UserCvLanguage`.
 
 ### 7.2 Reglas relacionales
 
@@ -415,11 +431,15 @@ erDiagram
 - `Account`-`User` conserva cascade como excepción de agregado.
 - `Inquiry`/`Comment` filtran `IsActive` e `IsHiddenByModerator`.
 - `SocialAttachment` impone XOR entre Inquiry y Comment.
+- `PrivateUpload`–`MessageAttachment` impone consumo único (`UX(UploadId)`).
+- `CommunityReport` enlaza reportes sobre comentarios mediante FK compuesta `(CommentId, InquiryId)` hacia `AK(Id, InquiryId)` en `Comments`.
+- `SectionEnrollment`–`SectionGrade` impone FK compuesta `(SectionId, StudentId)` y unicidad por comisión/alumno.
+- `JobApplicationCv` conserva snapshot inmutable 1:0..1 por `ApplicationId` con check `ISJSON(PayloadJson)=1`.
 - Reacciones son únicas por contenido/usuario.
 - `SubjectPrerequisite` prohíbe autorreferencia.
 - `JobApplication` es única por oferta/postulante.
 - Identidad Entra es única por proveedor/tenant/subject.
-- `RowVersion` protege notificaciones y solicitudes empresariales.
+- `RowVersion` protege `Notification`, `EmployerRequest`, `EmployerOnboardingOutboxMessage` y `SectionGrade`.
 - No se admiten shadow properties.
 
 ### 7.3 Trazabilidad

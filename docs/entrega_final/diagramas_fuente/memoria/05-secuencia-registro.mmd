@@ -1,24 +1,23 @@
+%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'Segoe UI, Arial, sans-serif', 'fontSize': '15px', 'actorBkg': '#dbeafe', 'actorBorder': '#1d4ed8', 'actorTextColor': '#0f172a', 'signalColor': '#0f172a', 'signalTextColor': '#0f172a', 'noteBkgColor': '#eff6ff', 'noteBorderColor': '#1d4ed8', 'noteTextColor': '#0f172a'}}}%%
 sequenceDiagram
     autonumber
-    actor U as Usuario
-    participant F as Frontend (React)
-    participant C as API GraphQL OneITB
-    participant DB as SQL Server
+    actor U as Estudiante
+    participant F as Frontend (React 18)
+    participant C as API GraphQL (.NET 8)
+    participant DB as SQL Server 2022
 
-    rect rgb(15, 23, 42)
-    note right of U: Flujo de Registro de Usuario
-    end
+    Note over U,DB: Flujo de Registro Institucional (Política Student-only · @itbeltran.com.ar · BCrypt)
 
-    U->>F: registrarUsuario(datos)
+    U->>F: registrarUsuario(datos, 1 carrera)
     activate F
     F->>C: POST /graphql (register mutation)
     activate C
-    C->>C: hashear password (BCrypt)
-    C->>DB: guardarUsuario(datos, hash)
+    C->>C: validar dominio, carrera, rate limit y hash BCrypt
+    C->>DB: guardar Cuenta + Usuario (rol Estudiante)
     activate DB
-    DB-->>C: confirmación de creación
+    DB-->>C: confirmación de persistencia
     deactivate DB
-    C-->>F: retorna usuario creado (sin JWT)
+    C-->>F: respuesta neutra anti-enumeración (sin JWT)
     deactivate C
-    F->>U: redirigir a /login con mensaje de éxito
+    F->>U: redirigir a /login con confirmación
     deactivate F

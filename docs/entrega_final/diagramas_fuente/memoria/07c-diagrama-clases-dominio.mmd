@@ -1,6 +1,9 @@
+%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'Segoe UI, Arial, sans-serif', 'fontSize': '16px', 'primaryColor': '#eff6ff', 'primaryBorderColor': '#1d4ed8', 'primaryTextColor': '#0f172a', 'lineColor': '#334155'}}}%%
 classDiagram
-    class UserRole {
-        <<enumeration>>
+    direction TB
+
+    class UserRoles {
+        <<domain values>>
         Administrador
         Moderador
         Profesor
@@ -13,122 +16,108 @@ classDiagram
         +Guid Id
         +string FirstName
         +string LastName
-        +UserRole Role
-        +string Biography
-        +string Phone
-        +string AvatarUrl
+        +string Role
         +bool IsActive
         +bool IsPublicProfile
         +DateTime? MutedUntil
-        +GetFullName() string
-        +UpdateProfile(string bio, string phone) void
-        +SetRole(UserRole newRole) void
     }
 
     class Account {
         +Guid Id
         +string Email
-        +string PasswordHash
-        +string ExternalProvider
-        +string ExternalSubjectId
+        +string? PasswordHash
+        +string? ExternalProvider
+        +bool MagicLinkEnabled
         +int FailedLoginAttempts
         +DateTime? LockoutEnd
-        +VerifyPassword(string password) bool
-        +RecordLoginAttempt(bool success) void
     }
 
     class Subject {
-        +Guid Id
-        +string Name
+        +int Id
+        +int CareerId
         +string Code
-        +int Year
-        +int Semester
+        +string Name
+        +int? Year
         +bool IsActive
-        +GetPrerequisites() List~Subject~
+    }
+
+    class CourseSection {
+        +Guid Id
+        +int SubjectId
+        +string Term
+        +string Code
+        +DateTime CreatedAtUtc
     }
 
     class Inquiry {
         +Guid Id
+        +Guid UserId
+        +int SubjectId
         +string Title
-        +string Content
-        +Guid AuthorId
-        +Guid SubjectId
-        +int ViewCount
-        +int UpvotesCount
-        +bool IsPinned
-        +bool IsClosed
-        +bool IsResolved
-        +AddComment(Comment comment) void
-        +AddAttachment(SocialAttachment attachment) void
-        +Pin() void
-        +Close() void
+        +bool IsActive
+        +bool IsHiddenByModerator
     }
 
     class Comment {
         +Guid Id
         +Guid InquiryId
-        +Guid AuthorId
         +Guid? ParentCommentId
-        +string Content
-        +int UpvotesCount
-        +bool IsSolution
-        +MarkAsSolution() void
-        +AddReply(Comment reply) void
+        +Guid UserId
+        +bool IsActive
+        +bool IsHiddenByModerator
     }
 
     class SocialAttachment {
         +Guid Id
+        +Guid? InquiryId
+        +Guid? CommentId
         +string FileUrl
-        +string FileType
-        +string OriginalFileName
-        +long FileSizeBytes
-        +GetExtension() string
+        +long Size
     }
 
     class AcademicResource {
         +Guid Id
-        +Guid SubjectId
+        +int SubjectId
         +Guid UploaderId
         +string Title
-        +string Description
-        +string FileUrl
-        +string Category
-        +int DownloadCount
-        +IncrementDownload() void
+        +AcademicResourceCategory Category
+        +int Version
     }
 
     class JobOffer {
         +Guid Id
         +Guid EmployerId
         +string Title
-        +string Description
-        +string Location
-        +string JobType
-        +string Status
-        +DateTime ExpiresAt
-        +AddApplication(JobApplication app) void
-        +Close() void
+        +string Company
+        +bool IsActive
     }
 
     class JobApplication {
         +Guid Id
         +Guid JobOfferId
         +Guid ApplicantId
-        +string CoverLetter
-        +string Status
-        +SetStatus(string newStatus) void
+        +JobApplicationStatus Status
+        +DateTime AppliedAt
     }
 
-    User ..> UserRole : uses
-    User "1" -- "1" Account : has
-    User "1" -- "*" Inquiry : publishes
-    User "1" -- "*" Comment : writes
-    Subject "1" -- "*" Inquiry : categorizes
-    Inquiry "1" *-- "*" Comment : composition
-    Inquiry "1" *-- "*" SocialAttachment : composition
-    Comment "1" *-- "*" Comment : replies
-    Subject "1" -- "*" AcademicResource : offers
-    User "1" -- "*" AcademicResource : uploads
-    User "1" -- "*" JobOffer : posts
-    JobOffer "1" *-- "*" JobApplication : receives
-    User "1" -- "*" JobApplication : applies
+    class JobApplicationCv {
+        +Guid ApplicationId
+        +string PayloadJson
+        +int SchemaVersion
+        +DateTime CapturedAtUtc
+    }
+
+    User ..> UserRoles : valores de Role
+    User "1" -- "1" Account : identidad (PK/FK)
+    User "1" -- "*" Inquiry : publica
+    User "1" -- "*" Comment : comenta
+    Subject "1" -- "*" CourseSection : comisiones
+    Subject "1" -- "*" Inquiry : agrupa
+    Subject "1" -- "*" AcademicResource : recursos
+    Inquiry "1" *-- "*" Comment : respuestas
+    Inquiry "1" *-- "*" SocialAttachment : adjuntos XOR
+    Comment "1" *-- "*" Comment : nivel 2
+    User "1" -- "*" JobOffer : ofrece
+    JobOffer "1" *-- "*" JobApplication : recibe
+    User "1" -- "*" JobApplication : postula
+    JobApplication "1" -- "0..1" JobApplicationCv : snapshot ATS

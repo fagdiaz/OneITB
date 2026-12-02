@@ -1,27 +1,38 @@
-%%{init: {"flowchart": {"curve": "step"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"edgeLabelBackground": "#ffffff", "lineColor": "#334155"}, "flowchart": {"curve": "step", "nodeSpacing": 36, "rankSpacing": 58, "padding": 18}}}%%
 flowchart TB
-    subgraph CLIENT["Cliente web"]
-        UI["React 18 + Tailwind CSS v4"]
-        AP["Apollo Client"]
-        AUTH["AuthContext + ThemeContext"]
+    subgraph CLIENT["Cliente Web (SPA)"]
+        direction LR
+        UI["React 18 + Tailwind CSS 4<br/>Vite 8"]:::client
+        AUTH["AuthContext + ThemeContext<br/>MSAL PKCE"]:::client
+        AP["Apollo Client 3.7<br/>Caché Normalizada"]:::client
         UI --> AP
         AUTH --> AP
     end
 
-    subgraph EDGE["Capa de entrada"]
-        NG["Nginx / Vite Dev Server"]
-        HTTP["HTTP Link"]
-        WS["GraphQLWsLink"]
+    subgraph EDGE["Capa de Entrada y Transporte"]
+        direction LR
+        HTTP["HTTP Link<br/>(/graphql)"]:::edge
+        WS["GraphQLWsLink<br/>(/graphql WS)"]:::edge
+        NG["Nginx / Proxy Vite<br/>Same-Origin"]:::edge
+        HTTP --> NG
+        WS --> NG
     end
 
-    subgraph API["API .NET 8"]
-        GQL["HotChocolate GraphQL"]
-        REST["UploadController REST"]
-        SVC["Servicios de dominio"]
-        DL["DataLoaders / Proyecciones"]
-        BG["Background Services"]
-        EF["Entity Framework Core 8"]
-        AUD["Audit Interceptor"]
+    subgraph API["Backend ASP.NET Core (.NET 8)"]
+        direction TB
+        subgraph API_IN["Adaptadores de Transporte"]
+            direction LR
+            GQL["HotChocolate 14.2<br/>GraphQL (HTTP + WS)"]:::api
+            REST["UploadController REST<br/>(POST /api/upload)"]:::api
+        end
+        subgraph API_CORE["Capa de Dominio y Datos"]
+            direction LR
+            SVC["Servicios de Dominio<br/>(Autorización + Reglas)"]:::api
+            DL["DataLoaders y<br/>Proyecciones"]:::api
+            BG["Background Services<br/>(Outbox / Limpieza)"]:::api
+            AUD["Audit Interceptor"]:::api
+        end
+        EF["Entity Framework Core 8.0.6<br/>(39 DbSets · 38 Migraciones)"]:::api
         GQL --> SVC
         GQL --> DL
         REST --> SVC
@@ -31,30 +42,36 @@ flowchart TB
         AUD --> EF
     end
 
-    subgraph DATA["Persistencia e integración"]
-        SQL[("SQL Server 2022")]
-        REDIS[("Redis Pub/Sub opcional")]
-        FILES["Local Development / Cloudinary Production"]
-        SMTP["SMTP / Pickup local"]
-        SIU["Adaptador SIU mock"]
+    subgraph DATA["Persistencia e Integraciones Externas"]
+        direction LR
+        SQL[("SQL Server 2022<br/>(39 Tablas dbo)")]:::data
+        REDIS[("Redis 7<br/>Pub/Sub Opcional")]:::data
+        ENTRA["Microsoft Entra ID<br/>(OIDC / PKCE)"]:::ext
+        FILES["Storage Explícito<br/>Local / Cloudinary"]:::ext
+        SMTP["SMTP / Pickup .eml"]:::ext
+        SIU["Adaptador SIU<br/>(Fail-Closed Mock)"]:::ext
     end
 
     AP --> HTTP
     AP --> WS
-    HTTP --> NG
-    WS --> NG
-    NG -->|"/graphql HTTP"| GQL
-    NG -->|"/graphql WebSocket"| GQL
+    NG -->|"/graphql HTTP y WS"| GQL
     NG -->|"/api/upload"| REST
+
     EF --> SQL
     GQL <--> REDIS
+    SVC --> ENTRA
     SVC --> FILES
     SVC --> SMTP
     SVC --> SIU
 
-    classDef client fill:#dbeafe,stroke:#2563eb,color:#0f172a;
-    classDef api fill:#e0f2fe,stroke:#0369a1,color:#0f172a;
-    classDef data fill:#dcfce7,stroke:#15803d,color:#0f172a;
-    class UI,AP,AUTH,NG,HTTP,WS client;
-    class GQL,REST,SVC,DL,BG,EF,AUD api;
-    class SQL,REDIS,FILES,SMTP,SIU data;
+    classDef client fill:#dbeafe,stroke:#1d4ed8,color:#0f172a,stroke-width:1.8px;
+    classDef edge fill:#f1f5f9,stroke:#475569,color:#0f172a,stroke-width:1.8px;
+    classDef api fill:#e0f2fe,stroke:#0369a1,color:#0f172a,stroke-width:1.8px;
+    classDef data fill:#dcfce7,stroke:#15803d,color:#0f172a,stroke-width:1.8px;
+    classDef ext fill:#fef3c7,stroke:#b45309,color:#0f172a,stroke-width:1.8px;
+    style CLIENT fill:#f8fafc,stroke:#93c5fd,stroke-width:1.5px,color:#1e3a8a
+    style EDGE fill:#f8fafc,stroke:#94a3b8,stroke-width:1.5px,color:#334155
+    style API fill:#f8fafc,stroke:#38bdf8,stroke-width:1.5px,color:#0c4a6e
+    style API_IN fill:#ffffff,stroke:#bae6fd,stroke-width:1px
+    style API_CORE fill:#ffffff,stroke:#bae6fd,stroke-width:1px
+    style DATA fill:#f8fafc,stroke:#86efac,stroke-width:1.5px,color:#14532d

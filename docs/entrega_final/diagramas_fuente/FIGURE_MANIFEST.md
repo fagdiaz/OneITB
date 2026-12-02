@@ -1,44 +1,58 @@
-# Manifiesto Editorial de Figuras y Diagramas - OneITB23
+# Manifiesto de Figuras y Trazabilidad Editorial — OneITB23
 
-Este manifiesto documenta el inventario oficial de fuentes Mermaid (`.mmd`) extraídas para la memoria técnica y el paquete técnico complementario de OneITB23.
-
----
-
-## Tabla A — Figuras principales de la memoria
-
-Fuentes extraídas de `docs/entrega_final/DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md`. Destinadas al cuerpo principal del documento.
-
-| Número | Título | Archivo `.mmd` | Tipo de diagrama | Orientación A4 | Herramienta recomendada | Salida esperada | Destino | Pie de figura sugerido | Estado |
-|---:|---|---|---|---|---|---|---|---|---|
-| 1 | Infografía: interacción del alumno con la comunidad OneITB | `memoria/01-infografia-interaccion-alumno.mmd` | Flowchart (LR) | Horizontal (Landscape) | Mermaid Live Editor / SVG direct | SVG / PNG | Cuerpo principal (Sección 1.3) | *Figura 1.* Interacción del alumno con la comunidad OneITB. *Nota.* Elaboración propia a partir de la arquitectura de OneITB23. | `Fuente extraída` |
-| 2 | Casos de uso - Módulo Social y Académico | `memoria/02-casos-uso-social-academico.mmd` | Flowchart / Casos de uso (LR) | Horizontal (Landscape) | Mermaid Live Editor / Draw.io | SVG / PNG | Cuerpo principal (Sección 3.1) | *Figura 2.* Casos de uso del Módulo Social y Académico. *Nota.* Elaboración propia. | `Fuente extraída` |
-| 3 | Casos de uso - Módulo de Bolsa de Trabajo | `memoria/03-casos-uso-bolsa-trabajo.mmd` | Flowchart / Casos de uso (LR) | Horizontal (Landscape) | Mermaid Live Editor / Draw.io | SVG / PNG | Cuerpo principal (Sección 3.1) | *Figura 3.* Casos de uso del Módulo de Bolsa de Trabajo. *Nota.* Elaboración propia. | `Fuente extraída` |
-| 4 | Casos de uso - Módulo de Administración | `memoria/04-casos-uso-administracion.mmd` | Flowchart / Casos de uso (LR) | Horizontal (Landscape) | Mermaid Live Editor / Draw.io | SVG / PNG | Cuerpo principal (Sección 3.1) | *Figura 4.* Casos de uso del Módulo de Administración. *Nota.* Elaboración propia. | `Fuente extraída` |
-| 5 | Secuencia - Flujo de Registro de Usuario | `memoria/05-secuencia-registro.mmd` | SequenceDiagram | Vertical (Portrait) | Mermaid Live Editor | SVG / PNG | Cuerpo principal (Sección 3.2) | *Figura 5.* Flujo de secuencia del registro de usuario estudiantil. *Nota.* Elaboración propia. | `Fuente extraída` |
-| 6 | Secuencia - Flujo de Inicio de Sesión (Login) | `memoria/06-secuencia-inicio-sesion.mmd` | SequenceDiagram | Vertical (Portrait) | Mermaid Live Editor | SVG / PNG | Cuerpo principal (Sección 3.2) | *Figura 6.* Flujo de secuencia de inicio de sesión local y Microsoft 365. *Nota.* Elaboración propia. | `Fuente extraída` |
-| 7 | Modelo de Dominio (DER) | `memoria/07-modelo-dominio-der.mmd` | ERDiagram | Horizontal (Landscape) | Draw.io / diagrams.net | `.drawio` + SVG / PNG | Cuerpo principal (Sección 3.3) | *Figura 7.* Modelo de dominio entidad-relación de OneITB23. *Nota.* Elaboración propia. | `Fuente extraída` |
-| 8 | Arquitectura de Componentes | `memoria/08-arquitectura-componentes.mmd` | Flowchart (TB) | Vertical / Horizontal | Mermaid Live Editor | SVG / PNG | Cuerpo principal (Sección 4.1) | *Figura 8.* Diagrama de componentes lógicos de la solución. *Nota.* Elaboración propia. | `Fuente extraída` |
-| 9 | Arquitectura de Despliegue | `memoria/09-arquitectura-despliegue.mmd` | Flowchart (LR) | Horizontal (Landscape) | Mermaid Live Editor | SVG / PNG | Cuerpo principal (Sección 4.2) | *Figura 9.* Diagrama de despliegue en contenedores Docker. *Nota.* Elaboración propia. | `Fuente extraída` |
-| 10 | Calendarización del proyecto (Gantt) | `memoria/10-calendarizacion-gantt.mmd` | Gantt | Horizontal (Landscape) | Mermaid Live Editor | SVG / PNG | Cuerpo principal (Sección 5.1) | *Figura 10.* Calendarización del proyecto OneITB23 (Abril a Cierre de Julio de 2026). *Nota.* Elaboración propia. | `Fuente extraída` |
+**Versión del manifiesto:** 2.0 (Normalización APA 7 y cobertura de 39 entidades EF Core)
+**Fecha de actualización:** 2026-12-01
+**Estado:** PREPARACIÓN PROVISIONAL `MOD-01` (sujeto a reconciliación final tras `MOD-00` y ratificación de Canal 1 `6.2 Astra`)
+**Norma aplicable:** APA 7.ª edición (numeración arábiga correlativa `Figura 1`..`Figura 29`, **Figura X** en negrita + título en *cursiva* arriba + *Nota.* en cursiva debajo) y hoja A4 con márgenes `25,4 mm` (caja útil: `159,2 × 246,2 mm`; resolución efectiva exigida ≥300 DPI al tamaño físico colocado).
 
 ---
 
-## Tabla B — Paquete técnico complementario
+## Tabla A — Catálogo Maestro de Figuras Incrustadas en la Memoria (`Figura 1` a `Figura 29`)
 
-Vistas técnicas extraídas de `docs/academic/04-design-diagrams.md`. Se incorporan al Word únicamente como anexos citados tras verificar su legibilidad.
+| APA 7 | ID legado | Sección en Memoria | Fuente editable | Archivo renderizado destino | Colocación A4 (mm) | Píxeles mínimos (≥300 DPI) | Estado actual |
+|---:|---|---|---|---|---|---|---|
+| **Figura 1** | Fig 1 | §1.3 Infografía Institucional | `assets/fuentes/oneitb-infografia-v3.html` | `assets/oneitb-infografia-v3.png` | 159,2 × 225,2 (Vertical) | 2480 × 3508 (300 DPI A4) | Generado y QA visual PASS (`MOD-02`) |
+| **Figura 2** | Fig 1b | §1.3 Interacción de Roles | `diagramas_fuente/memoria/01-infografia-interaccion-alumno.mmd` | `diagramas/01-infografia-interaccion-alumno.png` | 159,2 × 100 (Vertical) | ≥ 1880 × 1181 (~1.6:1) | Generado y QA visual PASS (`MOD-02`) |
+| **Figura 3** | Fig 2 | §3.1 Casos de Uso — Estudiante | `diagramas_fuente/memoria/02a-casos-uso-estudiante.mmd` | `diagramas/02a-casos-uso-estudiante.png` | 140 × 195 (Vertical) | ≥ 1654 × 2303 | Generado y QA visual PASS (`MOD-03`) |
+| **Figura 4** | Fig 3 | §3.1 Casos de Uso — Profesor | `diagramas_fuente/memoria/02b-casos-uso-profesor.mmd` | `diagramas/02b-casos-uso-profesor.png` | 140 × 195 (Vertical) | ≥ 1654 × 2303 | Generado y QA visual PASS (`MOD-03`) |
+| **Figura 5** | Fig 4 | §3.1 Casos de Uso — Egresado | `diagramas_fuente/memoria/02c-casos-uso-egresado.mmd` | `diagramas/02c-casos-uso-egresado.png` | 140 × 185 (Vertical) | ≥ 1654 × 2185 | Generado y QA visual PASS (`MOD-03`) |
+| **Figura 6** | Fig 5 | §3.1 Casos de Uso — Administración y Moderación | `diagramas_fuente/memoria/02d-casos-uso-administracion.mmd` | `diagramas/02d-casos-uso-administracion.png` | 145 × 195 (Vertical) | ≥ 1713 × 2303 | Generado y QA visual PASS (`MOD-03`) |
+| **Figura 7** | Fig 6 | §3.1 Casos de Uso — Empleador | `diagramas_fuente/memoria/02e-casos-uso-empleador.mmd` | `diagramas/02e-casos-uso-empleador.png` | 140 × 195 (Vertical) | ≥ 1654 × 2303 | Generado y QA visual PASS (`MOD-03`) |
+| **Figura 8** | Fig 7 | §3.2 Secuencia — Registro Institucional | `diagramas_fuente/memoria/05-secuencia-registro.mmd` | `diagramas/05-secuencia-registro.png` | 155 × 95 (Vertical) | ≥ 1831 × 1122 | Generado y QA visual PASS (`MOD-03`) |
+| **Figura 9** | Fig 8 | §3.2 Secuencia — Inicio de Sesión y Entra ID | `diagramas_fuente/memoria/06-secuencia-inicio-sesion.mmd` | `diagramas/06-secuencia-inicio-sesion.png` | 155 × 130 (Vertical) | ≥ 1831 × 1535 | Generado y QA visual PASS (`MOD-03`) |
+| **Figura 10** | Fig 9 | §3.3 DER (1/3) — Identidad, Seguridad, CV y Bolsa B2B (13 ent.) | `diagramas_fuente/drawio/07a-der-identidad-cv-empleabilidad.drawio` | `diagramas/07a-der-identidad-cv-empleabilidad.png` | 159,2 × 210 (Vertical) | ≥ 1880 × 2480 | Generado `DF-04` y QA visual PASS (`MOD-03`) |
+| **Figura 11** | Fig 10 | §3.3 DER (2/3) — Social, Mensajería, Moderación y Notif. (13 ent.) | `diagramas_fuente/drawio/07b-der-social-mensajeria-moderacion.drawio` | `diagramas/07b-der-social-mensajeria-moderacion.png` | 159,2 × 210 (Vertical) | ≥ 1880 × 2480 | Generado `DF-04` y QA visual PASS (`MOD-03`) |
+| **Figura 12** | *(nuevo)* | §3.3 DER (3/3) — Académico, Comisiones, Regularidad y Auditoría (13 ent.) | `diagramas_fuente/drawio/07c-der-academico-comisiones-auditoria.drawio` | `diagramas/07c-der-academico-comisiones-auditoria.png` | 159,2 × 210 (Vertical) | ≥ 1880 × 2480 | Generado `DF-04` y QA visual PASS (`MOD-03`) |
+| **Figura 13** | Fig 11 | §3.4 Diagrama de Clases del Dominio | `diagramas_fuente/memoria/07c-diagrama-clases-dominio.mmd` | `diagramas/07d-diagrama-clases-dominio.png` | 159,2 × 120 (Vertical) | ≥ 1880 × 1417 | Generado y QA visual PASS (`MOD-03`) |
+| **Figura 14** | Fig M1 | §3.5 Interfaces — Landing Institucional | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-01-landing.png` | 152,4 × 95,3 (16:10) | 1024 × 640 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` y QA visual PASS |
+| **Figura 15** | Fig M2 | §3.5 Interfaces — Login / Registro / Entra ID | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-02-registro.png` | 152,4 × 95,3 (16:10) | 1024 × 640 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` y QA visual PASS |
+| **Figura 16** | Fig M3 | §3.5 Interfaces — Muro Académico Real | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-03-feed.png` | 152,4 × 95,3 (16:10) | 1024 × 640 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` y QA visual PASS |
+| **Figura 17** | Fig M4 | §3.5 Interfaces — Compositor con Adjuntos | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-04-compositor.png` | 152,4 × 95,3 (16:10) | 1024 × 640 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` y QA visual PASS |
+| **Figura 18** | Fig M5 | §3.5 Interfaces — Perfil, Avatar y CV ATS | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-05-perfil.png` | 152,4 × 95,3 (16:10) | 1024 × 640 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` y QA visual PASS |
+| **Figura 19** | Fig M6 | §3.5 Interfaces — Hub Académico y Notas | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-06-academico.png` | 152,4 × 95,3 (16:10) | 1024 × 640 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` y QA visual PASS/WARN menor |
+| **Figura 20** | Fig M7 | §3.5 Interfaces — Mensajería Privada RT | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-07-chat.png` | 152,4 × 127,3 | 958 × 800 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` (retoma limpia) |
+| **Figura 21** | Fig M8 | §3.5 Interfaces — Bolsa de Empleo B2B | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-08-empleos.png` | 152,4 × 95,3 (16:10) | 1024 × 640 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` y QA visual PASS |
+| **Figura 22** | Fig M9 | §3.5 Interfaces — Gestor de Postulaciones | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-09-postulaciones.png` | 152,4 × 95,3 (16:10) | 1024 × 640 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` (retoma `y=0`) |
+| **Figura 23** | Fig M10 | §3.5 Interfaces — Panel Admin y Moderación | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-10-admin.png` | 152,4 × 95,3 (16:10) | 1024 × 640 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` y QA visual PASS/WARN menor |
+| **Figura 24** | Fig 12 | §4.1 Arquitectura de Componentes | `diagramas_fuente/memoria/08-arquitectura-componentes.mmd` | `diagramas/08-arquitectura-componentes.png` | 150 × 205 (Vertical) | ≥ 1772 × 2421 | Generado y QA visual PASS (`MOD-03`) |
+| **Figura 25** | Fig 13 | §4.2 Arquitectura de Despliegue | `diagramas_fuente/memoria/09-arquitectura-despliegue.mmd` | `diagramas/09-arquitectura-despliegue.png` | 159,2 × 105 (~1.5:1) | ≥ 1880 × 1240 | Generado y QA visual PASS (`MOD-03`) |
+| **Figura 26** | Fig 14 | §5.1 Calendarización Gantt | `diagramas_fuente/memoria/10-calendarizacion-gantt.mmd` | `diagramas/10-calendarizacion-gantt.png` | 159,2 × 105 (Horizontal) | ≥ 1880 × 1240 | Generado y QA visual PASS (`MOD-03`) |
+| **Figura 27** | *(nuevo)* | §7.10 Anexo — Cronograma Macro 2023–2026 | `diagramas_fuente/drawio/11-cronograma-macro-2023-2026.drawio` | `diagramas/11-cronograma-macro-2023-2026.png` | 159,2 × 100 | ≥ 1880 × 1181 | Generado `DF-04` y QA visual PASS (`MOD-03`) |
+| **Figura 28** | *(nuevo)* | §7.10 Anexo — Calendario Scrum (2 Semanas) | `diagramas_fuente/drawio/12-calendario-scrum-dos-semanas.drawio` | `diagramas/12-calendario-scrum-dos-semanas.png` | 159,2 × 100 | ≥ 1880 × 1181 | Generado `DF-04` y QA visual PASS (`MOD-03`) |
+| **Figura 29** | *(nuevo)* | §7.10 Anexo — Red PERT y Ruta Crítica | `diagramas_fuente/drawio/13-red-pert-ruta-critica.drawio` | `diagramas/13-red-pert-ruta-critica.png` | 159,2 × 100 | ≥ 1880 × 1181 | Generado `DF-04` y QA visual PASS (`MOD-03`) |
 
-| Número | Título | Archivo `.mmd` | Tipo de diagrama | Orientación A4 | Herramienta recomendada | Salida esperada | Destino | Pie de figura sugerido | Estado | Cuerpo o anexo | Nivel de saturación | Recreación manual requerida |
-|---:|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Contexto del sistema | `tecnicos/01-contexto-sistema.mmd` | Flowchart (LR) | Horizontal (Landscape) | Mermaid Live Editor / Draw.io | SVG / PNG | Anexo / Presentación | *Figura T1.* Contexto general del sistema OneITB. *Nota.* Elaboración propia. | `Fuente extraída` | Anexo | Muy bajo | No (candidata SVG directo) |
-| 2 | Componentes lógicos | `tecnicos/02-componentes-logicos.mmd` | Flowchart (TB) | Vertical (Portrait) | Mermaid Live Editor | SVG / PNG | Anexo / Memoria técnica | *Figura T2.* Componentes lógicos y capas de API ASP.NET Core. *Nota.* Elaboración propia. | `Fuente extraída` | Anexo | Bajo | No (candidata SVG directo) |
-| 3 | DER de identidad, perfil y catálogo académico | `tecnicos/03-der-identidad-perfil-catalogo.mmd` | ERDiagram | Horizontal (Landscape) | Draw.io / diagrams.net | `.drawio` + SVG / PNG | Anexo de datos | *Figura T3.* DER de identidad, perfil y catálogo. *Nota.* Elaboración propia. | `Fuente extraída` | Anexo | Medio (12 entidades) | Sí (Crow's Foot en Draw.io) |
-| 4 | DER social, mensajería y moderación | `tecnicos/04-der-social-mensajeria-moderacion.mmd` | ERDiagram | Horizontal (Landscape) | Draw.io / diagrams.net | `.drawio` + SVG / PNG | Anexo de datos | *Figura T4.* DER social, mensajería y moderación. *Nota.* Elaboración propia. | `Fuente extraída` | Anexo | Alto (13 entidades) | Sí (Crow's Foot en Draw.io) |
-| 5 | DER académico, empleabilidad, onboarding y auditoría | `tecnicos/05-der-academico-empleabilidad-auditoria.mmd` | ERDiagram | Horizontal (Landscape) | Draw.io / diagrams.net | `.drawio` + SVG / PNG | Anexo de datos | *Figura T5.* DER académico, empleabilidad y auditoría. *Nota.* Elaboración propia. | `Fuente extraída` | Anexo | Medio (9 entidades) | Sí (Crow's Foot en Draw.io) |
-| 6 | Autenticación Microsoft Entra por redirect | `tecnicos/06-autenticacion-microsoft-entra.mmd` | SequenceDiagram | Vertical (Portrait) | Mermaid Live Editor | SVG / PNG | Anexo de seguridad | *Figura T6.* Secuencia de autenticación Microsoft Entra por redirect. *Nota.* Elaboración propia. | `Fuente extraída` | Anexo | Bajo | No (candidata SVG directo) |
-| 7 | Publicación multimedia con carga desacoplada | `tecnicos/07-publicacion-multimedia.mmd` | SequenceDiagram | Vertical (Portrait) | Mermaid Live Editor | SVG / PNG | Anexo técnico | *Figura T7.* Secuencia de carga multimedia desacoplada REST + GraphQL. *Nota.* Elaboración propia. | `Fuente extraída` | Anexo | Bajo | No (candidata SVG directo) |
-| 8 | Sincronización académica mediante SIU mock | `tecnicos/08-sincronizacion-siu-mock.mmd` | SequenceDiagram | Vertical (Portrait) | Mermaid Live Editor | SVG / PNG | Anexo técnico | *Figura T8.* Secuencia de sincronización mediante adaptador SIU mock. *Nota.* Elaboración propia. | `Fuente extraída` | Anexo | Bajo | No (candidata SVG directo) |
-| 9 | Solicitud, aprobación y bienvenida de empleador | `tecnicos/09-onboarding-empresarial.mmd` | SequenceDiagram | Vertical (Portrait) | Mermaid Live Editor | SVG / PNG | Anexo B2B | *Figura T9.* Secuencia de onboarding empresarial con patrón Outbox. *Nota.* Elaboración propia. | `Fuente extraída` | Anexo | Medio | No (candidata SVG directo) |
-| 10 | Notificaciones y mensajes en tiempo real | `tecnicos/10-notificaciones-pubsub.mmd` | Flowchart (LR) | Horizontal (Landscape) | Mermaid Live Editor | SVG / PNG | Anexo / Cuerpo | *Figura T10.* Arquitectura de notificaciones y mensajes Pub/Sub. *Nota.* Elaboración propia. | `Fuente extraída` | Anexo | Bajo | No (candidata SVG directo) |
-| 11 | Entorno local y de aceptación | `tecnicos/11-despliegue-local-aceptacion.mmd` | Flowchart (LR) | Horizontal (Landscape) | Mermaid Live Editor | SVG / PNG | Anexo / Cuerpo | *Figura T11.* Entorno de despliegue local y aceptación con Docker. *Nota.* Elaboración propia. | `Fuente extraída` | Anexo | Bajo | No (candidata SVG directo) |
-| 12 | Plantilla de despliegue productivo | `tecnicos/12-plantilla-productiva.mmd` | Flowchart (LR) | Horizontal (Landscape) | Mermaid Live Editor / Draw.io | SVG / PNG | Anexo Cloud | *Figura T12.* Plantilla de arquitectura de despliegue productivo objetivo. *Nota.* Elaboración propia. | `Fuente extraída` | Anexo | Medio | No (candidata SVG directo) |
-| 13 | Rebaseline y aceptación de la base demo | `tecnicos/13-rebaseline-base-demo.mmd` | Flowchart (LR) | Horizontal (Landscape) | Mermaid Live Editor | SVG / PNG | Anexo operativo | *Figura T13.* Flujo de rebaseline y verificación idempotente de la base demo. *Nota.* Elaboración propia. | `Fuente extraída` | Anexo | Medio (14 pasos) | No (candidata SVG directo) |
+> **Nota sobre logos de portada (no numerados como figuras APA 7):**
+> - `assets/logo-beltran-oficial.jpg` (`772×331 px`): colocar a ancho máximo **`2.55 in` (`64.8 mm`)** para mantener ≥300 DPI efectivos (antes se escalaba a `4.5 in` -> 172 DPI).
+> - `assets/logo-ba-educacion.jpg` (`1626×381 px`): colocado a `2.2 in` (`55.9 mm`) conserva `739 DPI` efectivos.
+
+---
+
+## Tabla B — Paquete Técnico Complementario (`diagramas_fuente/tecnicos/`, No Incrustado en Memoria Impresa)
+
+Fuentes Mermaid técnicas `01` a `13` provenientes de `docs/academic/04-design-diagrams.md` conservadas como respaldo técnico del repositorio; requieren sincronización con el inventario real de **39 entidades EF Core** en `MOD-03` y no reemplazan a las figuras numeradas de la Tabla A.
+
+---
+
+## Política de Retiro Seguro de Activos Heredados
+
+- `assets/infografia-oneitb-oficial.png`, los 4 renders monolíticos no referenciados (`02`, `03`, `04`, `07`) y el duplicado heredado `diagramas_fuente/EXPORT_CHECKLIST.md` **NO se eliminan** en `MOD-01`/`MOD-02`: se retiran exclusivamente en **`MOD-05A`** una vez que toda la toolchain versionada y los Markdown apunten a los activos nuevos.
