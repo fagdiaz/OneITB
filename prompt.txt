@@ -1,32 +1,18 @@
-# Handoff Acotado de Ratificación Cross-Family Final (`GOB-20261201-02-R2` + `GOB-20261201-03` + Cierre `MOD-08`)
+# Re-Verificación Acotada `R2` (Solo Diff `6037b80..HEAD`) — Cierre `GOB-20261201-02-R2` + `v2.1.0` + `MOD-08`
 
-- **Pool / Canal destino recomendado:**
-  - **Opción 1 (Preferida si Codex sigue sin cuota — Pool C · Anthropic cuota independiente):** `Claude Opus` (`Alto`) o `Claude Sonnet` (`Alto`) en sesión `read-only` limpia.
-  - **Opción 2 (Si Pool A Codex renovó cuota):** Canal 1 `[OneITB] Auditoría & Arquitectura` (`6.2 Astra` · `Alto`) o Canal 2 (`6.2 Sol` · `Alto`).
-- **Nivel de razonamiento:** **`Alto`** (NO usar `Muy Alto` / `xHigh` / `Max-Extended` ni `Bajo`).
-- **Modo estricto:** **`READ-ONLY`** — NO modificar archivos del repositorio, NO sobrescribir `prompt.txt`, NO ejecutar commits ni reinicios destructivos.
-- **Rama publicada en `origin`:** `release/2026-11-19-etapa-final-code-freeze` (código backend `API Graphql/` 100 % inmutable vs `37ed360`; commits limpios `23165e1` → `6b63e96` → `7500145` → `5ea6b18` → `5b09284` → HEAD).
+- **Pool / Canal:** `Pool A` (`6.2 Astra` o `6.2 Sol` · **`Alto`**) · **Modo estricto `READ-ONLY`** (NO modificar archivos ni `prompt.txt`).
+- **Alcance estricto (NO rehacer auditoría general ni re-ejecutar suites):** contrastar **únicamente** los 6 hallazgos del dictamen `R1` (`docs/audit/ratificaciones/RATIFICACION_FINAL_MOD08_2026-12-02_R1.md`) sobre el diff `6037b80..HEAD` y la coincidencia de huellas SHA-256 actualizadas:
 
----
+1. **R1-01 (Alta — `MOD-04` preflight):** Verificar `docs/entrega_final/modulos/MOD-04_GUION_CAPTURAS_HD.md:43,53-54` (`§2.2` marcado `[x]`, `§2.1` adjunto privado en `/chat` marcado honestamente `[ ] [PARCIAL / NO CAPTURADO EN FIGURA 20]`).
+2. **R1-02 (Alta — `P20` defensa y Paquete Maestro):** Verificar `docs/academic/defense/defense-content.json:239,368` (`Constitución v2.1.0`, `P20` redactado como plan previsto/pendiente en `DF-08` y `LG-01..03` sin sobreafirmar contingencias probadas ni copia impresa ya disponible) y confirmar que `OneITB23-Paquete-maestro.pdf` fue regenerado y coincide con su SHA-256 en `EXPORT_CHECKLIST.md`.
+3. **R1-03 (Media — Diagramas `06` y `07d`):** Verificar `docs/entrega_final/diagramas_fuente/memoria/07c-diagrama-clases-dominio.mmd:117-120` (`Comment 0..1` padre opcional + `Inquiry/Comment 0..1 o-- 0..* SocialAttachment : adjuntos (XOR)`) y `docs/entrega_final/diagramas_fuente/memoria/06-secuencia-inicio-sesion.mmd:22-48` (`Magic Link` navega a `/empleos/mis-ofertas`, `login` a `/feed`, `microsoftLogin` a `/feed o /onboarding/academic`), más regeneración `06`/`07d` y `v3_OFICIAL` (`72` págs.) sobre SHA limpio `53f2dda`.
+4. **R1-04 (Media — Legibilidad física DER):** Verificar reconciliación explícita (`8,14 pt` cabeceras / `6,85 pt` atributos a `446 DPI`, sujeto a muestra física `LG-01`) en `docs/entrega_final/modulos/MOD-03_MATRIZ_39_ENTIDADES.md:17`.
+5. **R1-05 (Media — Fallback skill hardening):** Verificar alineación exacta con `constitution.md` §X en `.agents/skills/agent-hardening-tester/SKILL.md:12`.
+6. **R1-06 (Media — Sincronización `PR-*` y manifiesto):** Verificar `docs/entrega_final/EXPORT_CHECKLIST.md:67-70` (`PR-01..04, PR-06, PR-07` pendientes preservando `PR-05` verificado) y `docs/audit/CANDIDATE_MANIFEST_RC.md:83-99` (`PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json` + Gate 6 `420/420 Vitest en 72 suites`), más coincidencia de huellas SHA-256 de los artefactos `R2` en disco (`v3_OFICIAL.docx/.pdf/.provenance.json`, `OneITB23-Paquete-maestro.pdf`, `defense-content.json`).
 
-## Alcance Exacto a Ratificar (Checklist Acotado, Sin Barridos Masivos)
+## Formato de Respuesta (Conciso, <=35 líneas)
 
-1. **Cierre 10/10 de `GOB-20261201-02-R2` + remediación de pre-auditoría Pool B:**
-   - Leer `docs/audit/ratificaciones/PRE_AUDITORIA_POOLB_GOB_20261201_02_R2.md` y contrastar puntualmente contra los diffs de `7500145` y `5ea6b18`:
-     * `G02-01`/`G02-02`: `07c-diagrama-clases-dominio.mmd` y `scripts/docs-build/generate-df04-diagrams.mjs` (39 entidades verbatim EF Core, conectores Crow's Foot reales, pill `v2.1.0`).
-     * `G02-03`: `06-secuencia-inicio-sesion.mmd` (3 ramas `alt`, corregido truncamiento `#token`).
-     * `G02-04`/`G02-05`/`G02-09`: `sync-defense-deck.ps1`, `build-all.ps1` (`-DryRun` limpio, `CommandInvoked` en línea única, `Resolve-Path` resguardado), y `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.provenance.json` (`WorkingTreeClean: true` sobre `5ea6b18`).
-     * `G02-06`/`G02-07`/`G02-08`/`APA-01`: `GUIA_MAQUETACION_FINAL.md` v4.1, `DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md` v3.0 (`Seth, G., 2023`, migraciones #35–#38, `JobApplicationCv`, `816/816` + `11/11`), `MOD-04_GUION_CAPTURAS_HD.md` (10/10 capturas reales + retoma limpia `mockup-07-chat.png`) y retiro de 16 binarios legacy huérfanos.
-2. **Ratificación de Enmienda Constitucional `v2.1.0` (`GOB-20261201-03`):**
-   - Revisar `.specify/memory/constitution.md` (§X), `AGENTS.md`, `docs/project_docs/MULTI_AGENT_FRAMEWORK.md`, `.agents/skills/agent-{orchestrator,ui-ux,auditor-architect,hardening-tester,debugger}/SKILL.md` y `docs/audit/DOCUMENTATION_STATUS.md:175`: coherencia de 3 Pools (`A` Codex / `B` Gemini 4 / `C` Anthropic), disciplina de esfuerzo, fallback `read-only` sin autorratificación y bloque de consola.
-3. **Ratificación de Cierre Técnico-Editorial `MOD-08`:**
-   - Verificar `docs/audit/evidencias/PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json` (`Certified: true`, `WorkingTreeClean: true`, `9/9` PASS, `396/396` xUnit + `420/420` Vitest = `816/816` core sobre SHA limpio `5b09284`) y `docs/audit/evidencias/SQL_CONCURRENCY_MOD08_2026-12-02.md` (`11/11` PASS sobre SQL Server 2022 en el mismo SHA `5b09284`).
-   - Verificar `docs/entrega_final/modulos/MOD-06_ACTA_VISUAL_V3_OFICIAL.md` (`101/101` páginas auditadas: `71/71` Memoria + `14/14` Diapositivas + `16/16` Paquete Maestro) y `docs/entrega_final/EXPORT_CHECKLIST.md` (huellas SHA-256 exactas, preservación explícita de `DF-08`, `LG-01..05` y `PR-*` como pendientes).
-   - Confirmar ausencia de secretos/credenciales y de sobreafirmaciones de producción o defensa realizada.
-
-## Formato de Respuesta Esperado
-
-1. Veredicto formal único: **`APROBADO`** / **`APROBADO CON OBSERVACIONES`** / **`BLOQUEADO`** (indicando explícitamente Pool, Modelo y Nivel de Razonamiento para registro en `docs/audit/ratificaciones/RATIFICACION_FINAL_MOD08_2026-12-02.md`).
-2. Matriz breve de los 3 bloques (1: `R2` 10/10, 2: `v2.1.0`, 3: `MOD-08`) con evidencia exacta `archivo:línea`.
-3. Observaciones remanentes (si existieran) clasificadas por severidad (`Crítica` / `Alta` / `Media` / `Baja`).
+1. Veredicto formal único: **`APROBADO`** / **`APROBADO CON OBSERVACIONES`** / **`BLOQUEADO`** (indicando Pool, Modelo y Razonamiento).
+2. Tabla breve `R1-01`..`R1-06` (`CERRADO` / `ABIERTO` + `archivo:línea`).
+3. Confirmación de coincidencia SHA-256 `R2` (`0` cambios en `API Graphql/`, `git diff --check` PASS, árbol limpio).
 4. Bloque obligatorio de continuidad de consola (Constitución `v2.1.0` §X).

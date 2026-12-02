@@ -1,14 +1,14 @@
 ﻿{
-    "Timestamp":  "2026-12-02T00:17:27-03:00",
+    "Timestamp":  "2026-12-02T09:16:35-03:00",
     "Version":  "3.0",
     "CutoffDate":  "Diciembre de 2026",
     "Mode":  "OFFICIAL",
-    "EditorialAuditStatus":  "AUDITADO_VISUALMENTE_100PCT_PASS_CON_OBS_MENORES",
+    "EditorialAuditStatus":  "AUDITADO_VISUALMENTE_100PCT_Y_DELTA_R2_PASS",
     "VisualAuditActa":  "docs/entrega_final/modulos/MOD-06_ACTA_VISUAL_V3_OFICIAL.md",
     "GitBranch":  "release/2026-11-19-etapa-final-code-freeze",
-    "GitHeadSha":  "5ea6b18a8354e9082930c90311378fbe745a669d",
+    "GitHeadSha":  "53f2ddacf301a01bc28a1237e18527cbc474a804",
     "WorkingTreeClean":  true,
-    "CommandInvoked":  "scripts/docs-build/build-all.ps1 -Version \"3.0\" -CutoffDate \"Diciembre de 2026\" -OutName \"OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL\" -RebuildReference",
+    "CommandInvoked":  "scripts/docs-build/build-all.ps1 -Version \"3.0\" -CutoffDate \"Diciembre de 2026\" -OutName \"OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL\"",
     "NodeVersion":  "v22.13.0",
     "PandocVersion":  "3.10",
     "OfficeVersion":  "16.0 (build 16.0.20625)",
@@ -22,9 +22,9 @@
                    "ReferenceSha256":  "FC2C09463DA7D508B99A6C15E4934EDBACF31CA95CA5A49169DE9D47C0093DD2"
                },
     "ReferenceSha256":  "FC2C09463DA7D508B99A6C15E4934EDBACF31CA95CA5A49169DE9D47C0093DD2",
-    "Pages":  71,
+    "Pages":  72,
     "DocxPath":  "F:\\React\\OneITB23\\docs\\entrega_final\\salida\\OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx",
-    "DocxSha256":  "B0EE534AECAACBE174EED6B64ABBA9C971F9040EB86D154CBFCCE8E8E8FE1CEB",
+    "DocxSha256":  "0218E6E77B98F6688FE04C85889136D02C52093AA275204D6F4F1C6C507BB4BC",
     "PdfPath":  "F:\\React\\OneITB23\\docs\\entrega_final\\salida\\OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf",
-    "PdfSha256":  "B23D4D8913E03254934D1CDB6F3B37DF188695D944BFE1B5D54CD9AB15E8BEEF"
+    "PdfSha256":  "7E894802ACF640EA662AE6529888B0AF91F560DA3E43B29CC253E4AA35CFB9B8"
 }

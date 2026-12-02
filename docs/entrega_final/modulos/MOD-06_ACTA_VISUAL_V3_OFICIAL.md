@@ -1,21 +1,28 @@
 # Acta Formal de Auditoría Visual 100 % — `MOD-06` y `MOD-07` (`v3_OFICIAL`)
 
-- **Fecha de emisión:** 2026-12-02
-- **Rama y SHA limpio de compilación:** `release/2026-11-19-etapa-final-code-freeze` · `5ea6b18a8354e9082930c90311378fbe745a669d` (`WorkingTreeClean: true`)
-- **Cobertura visual inspeccionada:** **101 / 101 páginas (100 %)** mediante **6 subagentes `research` aislados independientes** (`Pool B · Model: "flash"`, contexto limpio sin carga de binarios en el Orquestador)
-- **Veredicto consolidado:** **PASS CON OBSERVACIONES MENORES** (`0` defectos bloqueantes en 101/101 páginas)
+- **Fecha de emisión:** 2026-12-02 *(actualización delta `R2` tras remediación de `RATIFICACION_FINAL_MOD08_2026-12-02_R1.md`)*
+- **Rama y SHA limpio de compilación vigente (`R2`):** `release/2026-11-19-etapa-final-code-freeze` · `53f2ddacf301a01bc28a1237e18527cbc474a804` (`WorkingTreeClean: true`; corte inicial 101/101 auditado sobre `5ea6b18a8354e9082930c90311378fbe745a669d`)
+- **Cobertura visual inspeccionada:** **101 / 101 páginas base + 16 / 16 imágenes delta `R2`** (`72` págs. Memoria + `14` Diapositivas + `16` Paquete Maestro = **102 páginas vigentes**) mediante subagentes `research` aislados independientes (`Pool B · Model: "flash"`)
+- **Veredicto consolidado:** **PASS CON OBSERVACIONES MENORES** (`0` defectos bloqueantes; delta `R2` **PASS** absoluto)
 
 ---
 
-## 1. Artefactos Oficiales Auditados y Huellas SHA-256
+## 1. Artefactos Oficiales Vigentes y Huellas SHA-256 (`R2` — `53f2dda`)
 
 | Artefacto | Páginas | Hash SHA-256 verificado | Cobertura visual | Veredicto |
 |---|---:|---|---:|---|
-| `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf` | `71` | `B23D4D8913E03254934D1CDB6F3B37DF188695D944BFE1B5D54CD9AB15E8BEEF` | `71/71` (4 lotes) | **PASS CON OBS. MENORES** (`0` bloq.) |
-| `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx` | `71` | `B0EE534AECAACBE174EED6B64ABBA9C971F9040EB86D154CBFCCE8E8E8FE1CEB` | Fuente Word COM del PDF | **CONFORME** (`ComCleanupStatus: RELEASED_AND_GC_COLLECTED`) |
-| `docs/academic/defense/OneITB23-Diapositivas.pdf` | `14` | `4357C375E88ACD417490AF718019358CA315BE4D3D1B15CF09662CAC465AFF3F` | `14/14` (1 lote) | **PASS** (`0` observaciones) |
+| `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf` | `72` | `7E894802ACF640EA662AE6529888B0AF91F560DA3E43B29CC253E4AA35CFB9B8` | `71/71` base + `14/14` delta `R2` (`p. 24–34`, `70–72`) | **PASS CON OBS. MENORES** (`0` bloq.) |
+| `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx` | `72` | `0218E6E77B98F6688FE04C85889136D02C52093AA275204D6F4F1C6C507BB4BC` | Fuente Word COM del PDF | **CONFORME** (`ComCleanupStatus: RELEASED_AND_GC_COLLECTED`) |
+| `docs/academic/defense/OneITB23-Diapositivas.pdf` | `14` | `4357C375E88ACD417490AF718019358CA315BE4D3D1B15CF09662CAC465AFF3F` | `14/14` (sin cambios en R2) | **PASS** (`0` observaciones) |
 | `docs/academic/defense/OneITB23-Defensa.pptx` | `14` | `D6832103FE41B6B2BD35FE3D2C5D076CE0760A3031CF86299E7954826223D5DF` | Fuente PowerPoint COM | **CONFORME** (14 notas + 5 formas KPI S11/S14 sincronizadas) |
-| `docs/academic/defense/OneITB23-Paquete-maestro.pdf` | `16` | `546163E96FF9F05D7492F7280BCACA0107C9C940D560A77953C2F432E91B307A` | `16/16` (1 lote) | **PASS CON OBS. MENORES** (`0` bloq.) |
+| `docs/academic/defense/OneITB23-Paquete-maestro.pdf` | `16` | `6C22B1EA9E578979F9C5BEBC440F87EA902A7A1051B970FB091A1450475D1975` | `16/16` base + `2/2` delta `R2` (`p. 04`, `p. 16`) | **PASS** (`R2` delta sin observaciones) |
+
+### Anexo de Verificación Delta `R2` (`53f2dda`, subagente `393636aa-019f-480d-ade8-5e95f7475939`)
+
+- **Motivo del paso `71 → 72` páginas:** `07d-diagrama-clases-dominio.png` (`Figura 13`) sumó `+96 px` de altura al incorporar las relaciones `0..1` opcionales y dobles enlaces `adjuntos (XOR)`, desplazando las últimas 8 referencias a la mitad superior de `p. 72`. Confirmadas **0 páginas en blanco** en `p. 24–34` y `p. 70–72`.
+- **`Figura 9` (`p. 25`):** Verificadas las 3 rutas exactas (`/feed`, `/empleos/mis-ofertas`, `/feed o /onboarding/academic`) y `/employer-login con token en fragmento` sin recortes (**PASS**).
+- **`Figura 13` (`p. 33`):** Verificadas `Comment` `0..1` (`padre opcional nivel 2`) y ambas relaciones `Inquiry`/`Comment` `0..1 o-- 0..* SocialAttachment : adjuntos (XOR)` sin recortes (**PASS**).
+- **`OneITB23-Paquete-maestro.pdf` (`p. 04` y `p. 16`):** Verificados `Constitución v2.1.0` en `Lámina 11` y `P20` redactado como plan previsto/pendiente en `DF-08` y `LG-01..03` (**PASS**).
 
 ---
 

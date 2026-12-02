@@ -35,6 +35,8 @@ antigua; cada nuevo cierre debe incorporarse inmediatamente debajo de este bloqu
      - Actas consolidadas en `docs/entrega_final/modulos/MOD-06_ACTA_VISUAL_V3_OFICIAL.md` y huellas en `docs/entrega_final/EXPORT_CHECKLIST.md`.
   5. **Cierre Técnico `MOD-08` y `core-web/`:** Corregida guarda null-safe de `$porcelain` en `.agents/skills/speckit-stabilize/scripts/preflight_stabilize.ps1:356` para árboles 100 % limpios; preflight oficial certificado `9/9` PASS (`WorkingTreeClean: true`, `Certified: true`, `396/396` xUnit + `420/420` Vitest en `72` suites = `816/816` core) + corrida separada `GOB12SqlConcurrency` (`11/11` PASS sobre `oneitb23-sql`) + regeneración completa de `core-web/` al `2026-12-02`.
 
+  6. **Remediación `R2` post-dictamen `6.2 Astra` (`RATIFICACION_FINAL_MOD08_2026-12-02_R1.md`):** Resueltas las 6 observaciones R1 en commit `53f2dda` (preflight §2.1 `MOD-04` marcado honestamente parcial; `P20` de `defense-content.json` redactado como plan previsto/pendiente en `DF-08`/`LG-01..03`; diagramas `06` con ruta `/empleos/mis-ofertas` en Magic Link y `07d` con `Comment 0..1` + `SocialAttachment` XOR; criterio físico `8,14/6,85 pt` explicitado en `MOD-03_MATRIZ_39_ENTIDADES.md`; fallback exacto de `agent-hardening-tester/SKILL.md` alineado a §X; `PR-*` pendientes en `EXPORT_CHECKLIST.md` y `420/420` en `CANDIDATE_MANIFEST_RC.md`), con recompilación sobre `53f2dda` (`v3_OFICIAL.pdf` 72 págs. `SHA-256: 7E894802...35CFB9B8` y `OneITB23-Paquete-maestro.pdf` `SHA-256: 6C22B1EA...475D1975`) y auditoría visual delta `16/16` **PASS**.
+
 ---
 ## [2026-11-19] - Auditoría Manual Rol Estudiante y Estabilización Arquitectónica (EST-01 a EST-03) - branch: release/2026-11-19-etapa-final-code-freeze
 

@@ -2,8 +2,8 @@
 
 - **Documento de Control:** Cierre Editorial `MOD-06` / `MOD-07` / `MOD-08` (evolución de Spec 227)
 - **Fecha de Emisión:** 2 de diciembre de 2026
-- **SHA Limpio de Compilación:** `5ea6b18a8354e9082930c90311378fbe745a669d` (`release/2026-11-19-etapa-final-code-freeze`, `WorkingTreeClean: true`)
-- **Estado de Entrega:** Release Candidate Académico — Paquete Editorial `v3.0` Compilado y Auditado Visualmente al 100 % (`101/101` páginas; ratificación *cross-family* final y logística física `LG-01..05` / `DF-08` registradas explícitamente)
+- **SHA Limpio de Compilación (`R2`):** `53f2ddacf301a01bc28a1237e18527cbc474a804` (`release/2026-11-19-etapa-final-code-freeze`, `WorkingTreeClean: true`)
+- **Estado de Entrega:** Release Candidate Académico — Paquete Editorial `v3.0` Compilado y Auditado Visualmente (`101/101` base + `16/16` delta `R2` sobre `102` págs. vigentes; re-verificación *cross-family* `R2`, logística física `LG-01..05`/`DF-08` y gates externos `PR-*` registrados explícitamente)
 
 ---
 
@@ -25,13 +25,13 @@ Conforme a la regla de procedencia de Spec 227 y Constitución `v2.1.0` §IX, ni
 
 | Entregable Oficial | Ubicación Canónica | Formato / Páginas | Hash SHA-256 de Integridad | Estado de Aceptación |
 |---|---|:---:|---|:---:|
-| **Memoria Técnica Editable (`v3_OFICIAL`)** | `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx` | DOCX / 71 págs. | `B0EE534AECAACBE174EED6B64ABBA9C971F9040EB86D154CBFCCE8E8E8FE1CEB` | **Editable Oficial `v3.0`** (`816` core + `11/11` SQL, `39` entidades, `29` figs.) |
-| **Memoria Técnica Digital e Impresión (`v3_OFICIAL`)** | `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf` | PDF / 71 págs. | `B23D4D8913E03254934D1CDB6F3B37DF188695D944BFE1B5D54CD9AB15E8BEEF` | **Auditado Visualmente `71/71` PASS** (`0` bloq.; `MOD-06_ACTA_VISUAL_V3_OFICIAL.md`) |
-| **Recibo de Procedencia (`v3_OFICIAL`)** | `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.provenance.json` | JSON versionado | Tracked en Git (`WorkingTreeClean: true`, SHA `5ea6b18a...`) | **Verificado** (`Mode: OFFICIAL`, `ComCleanupStatus: RELEASED_AND_GC_COLLECTED`) |
+| **Memoria Técnica Editable (`v3_OFICIAL`)** | `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx` | DOCX / 72 págs. | `0218E6E77B98F6688FE04C85889136D02C52093AA275204D6F4F1C6C507BB4BC` | **Editable Oficial `v3.0` (`R2`)** (`816` core + `11/11` SQL, `39` entidades, `29` figs.) |
+| **Memoria Técnica Digital e Impresión (`v3_OFICIAL`)** | `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf` | PDF / 72 págs. | `7E894802ACF640EA662AE6529888B0AF91F560DA3E43B29CC253E4AA35CFB9B8` | **Auditado Visualmente (`71/71` + `14/14` delta `R2`) PASS** (`0` bloq.; `MOD-06_ACTA_VISUAL_V3_OFICIAL.md`) |
+| **Recibo de Procedencia (`v3_OFICIAL`)** | `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.provenance.json` | JSON versionado | Tracked en Git (`WorkingTreeClean: true`, SHA `53f2dda...`) | **Verificado** (`Mode: OFFICIAL`, `ComCleanupStatus: RELEASED_AND_GC_COLLECTED`) |
 | **Presentación Editable (`MOD-07`)** | `docs/academic/defense/OneITB23-Defensa.pptx` | PPTX / 14 slides | `D6832103FE41B6B2BD35FE3D2C5D076CE0760A3031CF86299E7954826223D5DF` | **Sincronizado `v3.0`** (14 notas + 5 formas KPI S11/S14) |
 | **Presentación Proyección (`MOD-07`)** | `docs/academic/defense/OneITB23-Diapositivas.pdf` | PDF / 14 slides | `4357C375E88ACD417490AF718019358CA315BE4D3D1B15CF09662CAC465AFF3F` | **Auditado Visualmente `14/14` PASS** (`0` observaciones) |
-| **Paquete Maestro de Mesa (`MOD-07`)** | `docs/academic/defense/OneITB23-Paquete-maestro.pdf` | PDF / 16 págs. | `546163E96FF9F05D7492F7280BCACA0107C9C940D560A77953C2F432E91B307A` | **Auditado Visualmente `16/16` PASS** (`0` bloq., SHA `5ea6b18a...`) |
-| **Fuente de Defensa JSON (`MOD-07`)** | `docs/academic/defense/defense-content.json` | JSON versionado | `CF7F7C316ABCE94787A2EDFE28DC64689F39483718AD862F6B5ABEF49F59FFD7` | **Fuente Estructurada Tracked (`v3.0`, `816` core, `Constitución v2.1.0`)** |
+| **Paquete Maestro de Mesa (`MOD-07`)** | `docs/academic/defense/OneITB23-Paquete-maestro.pdf` | PDF / 16 págs. | `6C22B1EA9E578979F9C5BEBC440F87EA902A7A1051B970FB091A1450475D1975` | **Auditado Visualmente (`16/16` + delta `R2`) PASS** (`0` bloq., SHA `53f2dda...`) |
+| **Fuente de Defensa JSON (`MOD-07`)** | `docs/academic/defense/defense-content.json` | JSON versionado | `592797C656339C88F929F2837029F07AA6274835F08349BD8C4354DA3379F3BC` | **Fuente Estructurada Tracked (`v3.0 R2`, `816` core, `Constitución v2.1.0`)** |
 
 > **Clasificación de Antecedentes Históricos:** Los binarios previos `OneITB23_Memoria_Tecnica_PP3_2026_v2_OFICIAL_IMPRENTA.{docx,pdf}` (63 págs., corte `6cd5295` / 803 core) quedan archivados formalmente como *antecedentes históricos* y son reemplazados por el paquete `v3_OFICIAL` (71 págs., 29 figuras, 39 entidades, 816 core + 11/11 SQL). Los archivos de bloqueo temporal de Word (`~$*.docx`) y carpetas `scratch/` quedan excluidos del paquete distribuible.
 

@@ -72,7 +72,7 @@ Conforme a la Constitución §IX y a la reconciliación oficial de [ROADMAP.md](
 | **Subtotal Línea Base Core Certificada** | **816** | **816** | **0** | **0** | **Preflight oficial sobre árbol limpio (`WorkingTreeClean: true`) en `evidencias/PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json` (`9/9` PASS, `Certified: true`).** |
 | **Opt-in: Concurrencia SQL (`GOB12SqlConcurrency`)** | **11** | **11** | 0 | 0 | Ejecutada y reportada por separado sobre el mismo SHA limpio contra SQL Server 2022 real (`oneitb23-sql`; `evidencias/SQL_CONCURRENCY_MOD08_2026-12-02.md`). |
 | **QA Manual en Vivo (6/6 Roles Institucionales)** | **6 roles** | **6 roles** | 0 | 0 | Estudiante (`2026-11-19`) + Profesor, Moderador, Administrador, Egresado y Empleador (`2026-12-01`, `MOD-00_CHECKLIST_QA_5_ROLES.md`); `0` errores consola/GraphQL y `0` defectos funcionales/seguridad. |
-| **Auditoría Visual Paquete Oficial `v3.0`** | **101 págs.** | **101 págs.** | 0 bloq. | 0 | `v3_OFICIAL.pdf` (`71/71`) + `OneITB23-Diapositivas.pdf` (`14/14`) + `OneITB23-Paquete-maestro.pdf` (`16/16`) auditados en `MOD-06_ACTA_VISUAL_V3_OFICIAL.md` (SHA `5ea6b18`, `WorkingTreeClean: true`). |
+| **Auditoría Visual Paquete Oficial `v3.0` (`R2`)** | **102 págs.** | **102 págs.** | 0 bloq. | 0 | `v3_OFICIAL.pdf` (`72` págs.: `71/71` + `14/14` delta `R2`) + `OneITB23-Diapositivas.pdf` (`14/14`) + `OneITB23-Paquete-maestro.pdf` (`16/16` + delta `R2`) auditados en `MOD-06_ACTA_VISUAL_V3_OFICIAL.md` (SHA `53f2dda`, `WorkingTreeClean: true`). |
 
 ---
 
