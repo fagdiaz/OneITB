@@ -2,6 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getYouTubeId } from '../../utils/mediaParser';
 
+export const MAX_CACHE_ENTRIES = 100;
+export const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hora
+export const REQUEST_TIMEOUT_MS = 5000; // 5 segundos
+
 const youtubeTitleCache = new Map();
 const inFlightRequests = new Map();
 
@@ -10,26 +14,64 @@ export const clearYouTubeTitleCache = () => {
   inFlightRequests.clear();
 };
 
-export const fetchYouTubeTitle = async (videoId) => {
+export const getCachedYouTubeTitle = (videoId, now = Date.now()) => {
   if (!videoId) return null;
-  if (youtubeTitleCache.has(videoId)) return youtubeTitleCache.get(videoId);
+  const entry = youtubeTitleCache.get(videoId);
+  if (!entry) return null;
+  if (entry.expiresAt && now > entry.expiresAt) {
+    youtubeTitleCache.delete(videoId);
+    return null;
+  }
+  return entry.title;
+};
+
+export const setCachedYouTubeTitle = (videoId, title, now = Date.now(), ttl = CACHE_TTL_MS) => {
+  if (!videoId || !title) return;
+  if (youtubeTitleCache.size >= MAX_CACHE_ENTRIES && !youtubeTitleCache.has(videoId)) {
+    const oldestKey = youtubeTitleCache.keys().next().value;
+    if (oldestKey) youtubeTitleCache.delete(oldestKey);
+  }
+  youtubeTitleCache.set(videoId, {
+    title,
+    expiresAt: now + ttl,
+  });
+};
+
+export const fetchYouTubeTitle = async (videoId, options = {}) => {
+  if (!videoId) return null;
+  const cached = getCachedYouTubeTitle(videoId);
+  if (cached) return cached;
   if (inFlightRequests.has(videoId)) return inFlightRequests.get(videoId);
 
+  const timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS;
   const request = (async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      try {
+        controller.abort();
+      } catch {
+        // Ignorar error al abortar
+      }
+    }, timeoutMs);
+
     try {
       const url = `https://www.youtube.com/watch?v=${videoId}`;
       const response = await fetch(
         `https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`,
-        { headers: { Accept: 'application/json' } }
+        {
+          headers: { Accept: 'application/json' },
+          signal: controller.signal,
+        }
       );
       if (!response.ok) throw new Error('oEmbed request failed');
       const data = await response.json();
       const title = data?.title ? String(data.title).trim() : null;
-      if (title) youtubeTitleCache.set(videoId, title);
+      if (title) setCachedYouTubeTitle(videoId, title);
       return title;
     } catch {
       return null;
     } finally {
+      clearTimeout(timer);
       inFlightRequests.delete(videoId);
     }
   })();
@@ -39,7 +81,7 @@ export const fetchYouTubeTitle = async (videoId) => {
 };
 
 export const YouTubeInlineLink = ({ videoId, rawUrl }) => {
-  const [title, setTitle] = useState(() => youtubeTitleCache.get(videoId) || null);
+  const [title, setTitle] = useState(() => getCachedYouTubeTitle(videoId));
 
   useEffect(() => {
     if (!title && videoId) {

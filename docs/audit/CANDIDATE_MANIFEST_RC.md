@@ -52,14 +52,26 @@ Conforme a la Constitución §IX y a la reconciliación oficial de [ROADMAP.md](
 
 > **Declaración de Procedencia de Métricas y Preflight:** Conforme a la corrida oficial de certificación ejecutada el 18/11/2026 (`evidencias/PREFLIGHT_CERTIFIED_6cd5295.json`), la línea base de **803 pruebas** (396 backend xUnit + 407 frontend Vitest) ha quedado formalmente **CERTIFICADA** al 100% PASS sobre el corte `6cd5295d7768c34c32d37d54e0aad3d01f4749f6`, con 9/9 compuertas aprobadas, 0 pruebas fallidas y 0 omitidas (`-ExpectedBackendBaseline 396 -ExpectedFrontendBaseline 407`).
 
+### C. Revisión de Auditoría Manual Rol Estudiante y Estabilización (Rama `release/2026-11-19-etapa-final-code-freeze`)
+
+| Categoría | Total | Pasadas | Falladas | Omitidas | Duración | Notas de Ejecución |
+|---|:---:|:---:|:---:|:---:|:---:|---|
+| **Backend Ordinario (xUnit Release)** | **396** | **396** | 0 | 0 | 41 s | Código `API Graphql` 100% inmutable respecto a `37ed360` (informada por AGY). |
+| **Frontend Ordinario (Vitest)** | **420** | **420** | 0 | 0 | 33 s | 72 suites en verde (+1 suite `RichPublicationText.test.jsx`, +13 tests totales). Suite completa en PASS; ratificada por Canal 1 (`6.2 Astra`). |
+| **Subtotal Línea Base Core Certificada** | **816** | **816** | **0** | **0** | **1m 14s** | **Línea base certificada mediante preflight oficial (`evidencias/PREFLIGHT_CERTIFIED_AUDITORIA_ESTUDIANTE_2026-11-19.json`)** |
+| **Opt-in: Concurrencia SQL (GOB12)** | **11** | **11** | 0 | 0 | 14 s | Evidencia conservada de su ejecución original sobre `a62c4e3`. |
+
+> **Declaración de Procedencia de Métricas y Preflight R5:** Conforme a la corrida oficial de certificación ejecutada el 19/11/2026 (`evidencias/PREFLIGHT_CERTIFIED_AUDITORIA_ESTUDIANTE_2026-11-19.json`), la línea base de **816 pruebas** (396 backend xUnit + 420 frontend Vitest) ha quedado formalmente **CERTIFICADA** al 100% PASS sobre la rama `release/2026-11-19-etapa-final-code-freeze`, con 9/9 compuertas aprobadas, 0 pruebas fallidas y 0 omitidas (`-ExpectedBackendBaseline 396 -ExpectedFrontendBaseline 420`).
+
 ---
 
 ## 3. Compuertas de Preflight y Certificación Oficial (speckit-stabilize)
 
-Ejecución oficial mediante `.agents/skills/speckit-stabilize/scripts/preflight_stabilize.ps1 -RunTests $true -Certify -ExpectedBackendBaseline 396 -ExpectedFrontendBaseline 407`:
+Ejecución oficial mediante `.agents/skills/speckit-stabilize/scripts/preflight_stabilize.ps1 -RunTests $true -Certify -ExpectedBackendBaseline 396 -ExpectedFrontendBaseline 420 -AuthorizedBranch "release/2026-11-19-etapa-final-code-freeze"`:
 
 * **Veredicto Oficial:** **PASS (CERTIFICADO)**
-* **Salida Certificada Oficial (Corte 6cd5295):** [`./evidencias/PREFLIGHT_CERTIFIED_6cd5295.json`](./evidencias/PREFLIGHT_CERTIFIED_6cd5295.json) (`Certified: true`, 803 pruebas PASS, 9/9 compuertas).
+* **Salida Certificada Oficial (Lote Estudiante 19/11/2026):** [`./evidencias/PREFLIGHT_CERTIFIED_AUDITORIA_ESTUDIANTE_2026-11-19.json`](./evidencias/PREFLIGHT_CERTIFIED_AUDITORIA_ESTUDIANTE_2026-11-19.json) (`Certified: true`, 816 pruebas PASS, 9/9 compuertas).
+* **Salida Certificada Previa (Corte 6cd5295):** [`./evidencias/PREFLIGHT_CERTIFIED_6cd5295.json`](./evidencias/PREFLIGHT_CERTIFIED_6cd5295.json) (`Certified: true`, 803 pruebas PASS, 9/9 compuertas).
 * **Salida Histórica de Referencia (Corte 37ed360):** [`./evidencias/PREFLIGHT_CERTIFIED_91d57f9.json`](./evidencias/PREFLIGHT_CERTIFIED_91d57f9.json) (785 pruebas core).
 
 | N.º | Compuerta | Severidad | Estado | Respaldo / Detalle |

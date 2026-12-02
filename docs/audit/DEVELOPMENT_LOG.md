@@ -19,7 +19,37 @@ antigua; cada nuevo cierre debe incorporarse inmediatamente debajo de este bloqu
   como registro histórico de ramas y pueden mencionar nombres o rutas ya reemplazados.
 
 ---
-## [2026-11-19] - Reorganización Estructural y Depuración de docs/audit (Lote DOC-09) - branch: feature/2026-11-01-debugger-cv-builder
+## [2026-11-19] - Auditoría Manual Rol Estudiante y Estabilización Arquitectónica (EST-01 a EST-03) - branch: release/2026-11-19-etapa-final-code-freeze
+
+### Auditoría Manual Rol Estudiante y Estabilización Arquitectónica (EST-01 a EST-03)
+
+**Estado:** RATIFICADO Y CERTIFICADO (Dictamen de ratificación final: `ratificaciones/RATIFICACION_AUDITORIA_ESTUDIANTE_2026-11-19.md`; preflight oficial: `evidencias/PREFLIGHT_CERTIFIED_AUDITORIA_ESTUDIANTE_2026-11-19.json`)
+**Base HEAD:** `a80581ccc4e9ebcc3e76edec6ad11a522a3681d3`
+**Canal Auditor:** Canal 1 `[OneITB] Auditoría & Arquitectura` (`6.2 Astra` · Alto)
+
+Se completó el ciclo integral de auditoría, remediación quirúrgica y certificación preflight sobre las 8 observaciones reportadas durante la auditoría manual del rol `Estudiante`:
+
+1. **Resolución de Observaciones de UI/UX y Funcionales:**
+   - **Cursor y Hover:** Configuración de `cursor: pointer` en estilos base y clases `cursor-pointer` en cabecera, navegación, campana y autor de publicaciones. Nombre y avatar ahora son enlaces funcionales a `/profile/:id`.
+   - **Erradicación de 404 en Assets:** Aprovisionamiento del recurso local `47aab6d84a40482aa75c1081cce21da7.jpg` en wwwroot.
+   - **Muro y Paginación Limpia:** Eliminación del subtítulo de conteo engañoso ("X de Y publicaciones") y transición limpia en `FeedPaginationControls.jsx` a «No hay más publicaciones para mostrar.» al alcanzar el fin de resultados.
+   - **Prioridad Reactiva de Publicaciones:** Soporte reactivo inmediato (`promotedPostIds`) para ubicar la publicación recién creada en el tope local del muro para su autor en la sesión activa sin alterar el orden persistido del servidor en recargas.
+   - **Enlaces de YouTube:** Creación de `RichPublicationText.jsx` con detección y resolución asíncrona de títulos de videos mediante endpoint público de oEmbed, pastillas interactivas y enlaces seguros (`target="_blank" rel="noopener noreferrer"`).
+   - **Cabecera Fija:** Header permanentemente sticky (`sticky top-0`) con blur dinámico y sombra sutil en scroll down.
+   - **Miniatura de Filtros de Avatar:** Previsualización dinámica con la imagen real del usuario en `AvatarEditorModal.jsx`.
+
+2. **Remediaciones Arquitectónicas Ratificadas por Canal 1 (Astra 6.2):**
+   - **EST-01:** Desacople de datos en `Feed.jsx`: reemplazo de `createdPosts` por `promotedPostIds`, consultando siempre el estado normalizado de Apollo y purgando el ID de inmediato ante eliminación o cambio de sesión/filtros. Aserción falsable demostrada en `Feed.interactions.test.jsx`.
+   - **EST-02:** Corrección de firma en `updateQuery` de `useInquiryPage.js`, guarda de vigencia por generación (`generationRef`), token de cerrojo exclusivo (`requestToken = Symbol('loadMoreToken')`) y desactivación quirúrgica de `queryDeduplication: false` en `fetchMore`. Aserción falsable demostrada en `useInquiryPage.test.js`.
+   - **EST-03:** Cota máxima FIFO (100 entradas), caducidad TTL (1 hora) y cancelación de red por timeout con `AbortController` (5s) en `RichPublicationText.jsx`.
+   - **Higiene de Linter:** `oxlint 1.94.0` en 0 advertencias y 0 errores tras limpieza de variables en `Header.jsx`.
+
+3. **Certificación Dual-Stack (Constitution §IX):**
+   - **Backend Release .NET 8:** 0 errores, 0 advertencias. 396/396 tests xUnit en PASS.
+   - **Frontend Vitest React 18:** 72 suites pasadas, 420/420 tests en PASS (+13 tests, +1 suite respecto a la línea base previa de 407).
+   - **EF Core Model Drift:** Verificado sin cambios de modelo pendientes.
+   - **Preflight Oficial:** `preflight_stabilize.ps1` ejecutado con 9/9 compuertas aprobadas (`Certified: true`).
+
 
 ### Reorganización Estructural y Depuración de docs/audit (DOC-09)
 

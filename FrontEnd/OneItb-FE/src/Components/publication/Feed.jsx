@@ -205,18 +205,30 @@ export const Feed = () => {
   const [silenceModalTarget, setSilenceModalTarget] = useState(null);
   const silenceTriggerRef = useRef(null);
   const [followOverrides, setFollowOverrides] = useState({});
-  const [createdPosts, setCreatedPosts] = useState([]);
+  const [promotedPostIds, setPromotedPostIds] = useState([]);
+
+  useEffect(() => {
+    setPromotedPostIds([]);
+  }, [
+    auth?.id,
+    effectiveCareerIds.join(','),
+    effectiveSubjectIds.join(','),
+    normalizedSearchTerm,
+  ]);
 
   const displayedPosts = useMemo(() => {
-    if (createdPosts.length === 0) return posts;
-    const enrichedCreated = createdPosts.map((cp) => {
-      const serverVersion = posts.find((p) => p.id === cp.id);
-      return serverVersion ? { ...cp, ...serverVersion } : cp;
+    if (promotedPostIds.length === 0) return posts;
+    const promotedSet = new Set(promotedPostIds);
+    const promoted = [];
+    promotedPostIds.forEach((id) => {
+      const found = posts.find((p) => p.id === id);
+      if (found && found.isActive !== false) {
+        promoted.push(found);
+      }
     });
-    const createdIds = new Set(createdPosts.map((p) => p.id));
-    const remainingPosts = posts.filter((p) => !createdIds.has(p.id));
-    return [...enrichedCreated, ...remainingPosts];
-  }, [createdPosts, posts]);
+    const remaining = posts.filter((p) => !promotedSet.has(p.id));
+    return [...promoted, ...remaining];
+  }, [promotedPostIds, posts]);
 
   const careers = careersData?.careers ?? [];
   const myCareers = myCareersData?.myCareers ?? [];
@@ -341,22 +353,10 @@ export const Feed = () => {
       });
       const createdInquiry = result?.data?.addInquiry;
       if (createdInquiry?.id) {
-        const fullCreatedPost = {
-          ...createdInquiry,
-          user: {
-            id: auth.id,
-            firstName: auth.firstName || 'Usuario',
-            lastName: auth.lastName || '',
-            avatarUrl: auth.avatarUrl || null,
-            role: auth.role,
-          },
-          subject: publicationSubjects.find((s) => s.id === Number(selectedSubject)) || { id: Number(selectedSubject), name: '' },
-          reactions: [],
-          comments: [],
-          isActive: true,
-          isHidden: false,
-        };
-        setCreatedPosts((current) => [fullCreatedPost, ...current.filter((p) => p.id !== createdInquiry.id)]);
+        setPromotedPostIds((current) => [
+          createdInquiry.id,
+          ...current.filter((id) => id !== createdInquiry.id),
+        ]);
       }
       await refetch();
       setTitle('');
@@ -529,6 +529,7 @@ export const Feed = () => {
 
   const handleTogglePost = async (inquiryId) => {
     setOpenMenuId(null);
+    setPromotedPostIds((current) => current.filter((id) => id !== inquiryId));
     try {
       await toggleInquiryStatus({ variables: { inquiryId } });
       await refetch();

@@ -10,8 +10,8 @@
 | Verificación runtime `[V]` | **46 ítems** | Flujos ejecutados contra runtime, base o infraestructura local según su alcance |
 | Implementación comprobada `[I]` | **71 ítems** | Código, tests, builds, migraciones o pruebas aisladas; pueden conservar aceptación manual/externa |
 | Backend automatizado | **396/396** | xUnit Release aprobadas en PASS (0 omitidas; código backend 100% inmutable respecto a `37ed360`). Las categorías opt-in GOB12SqlConcurrency (11 casos), GOB15BcryptBenchmark (1 caso) y VendorAdvisoryGHSA (1 caso canario) se informan por separado |
-| Frontend automatizado | **407/407** | Vitest aprobadas en PASS sobre 71 suites en verde (revisión `6cd5295` con Spec 228 `UserAvatar`; 389 pruebas en 70 suites en corte histórico `v1.0.0-rc`) |
-| Línea base core certificada | **803/803 (certificada)** | Sobre corte `6cd5295` (396 backend + 407 frontend) certificada formalmente mediante preflight oficial (`PREFLIGHT_CERTIFIED_6cd5295.json`); 785 pruebas core certificadas en corte histórico `v1.0.0-rc`; +11 SQL concurrencia original |
+| Frontend automatizado | **420/420** | Vitest aprobadas en PASS sobre 72 suites en verde (lote de auditoría manual de Estudiante del 19/11/2026; 407 en revisión `6cd5295` con Spec 228 `UserAvatar`; 389 pruebas en 70 suites en corte histórico `v1.0.0-rc`) |
+| Línea base core certificada | **816/816 (certificada)** | Sobre rama `release/2026-11-19-etapa-final-code-freeze` (396 backend + 420 frontend) certificada formalmente mediante preflight oficial (`PREFLIGHT_CERTIFIED_AUDITORIA_ESTUDIANTE_2026-11-19.json`); 803 pruebas en corte `6cd5295`; 785 pruebas core en corte histórico `v1.0.0-rc`; +11 SQL concurrencia original |
 | Estado de entrega | **Release Candidate académico** | Core Feature Complete y Code Freeze operativo local; tag `v1.0.0-rc` registrado en `d806822` (objeto `9faddd9` en `origin` acreditado por evidencia remota de AGY y ratificado en `RATIFICACION_TAG_ORIGIN_RC_2026-11-18.md`); la mesa del 07/08 no se realizó |
 
 El **100%** expresa que el alcance funcional comprometido y las ocho remediaciones de

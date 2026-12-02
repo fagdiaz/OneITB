@@ -6,7 +6,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET_CAREERS, GET_MY_CAREERS } from '../../data/graphql/queries/careers';
 import { GET_SUBJECTS } from '../../data/graphql/queries/subjects';
 import { GET_MY_FOLLOWED_USER_IDS } from '../../data/graphql/social';
-import { ADD_COMMENT, CREATE_INQUIRY } from '../../data/graphql/mutations/inquiries';
+import { ADD_COMMENT, CREATE_INQUIRY, TOGGLE_INQUIRY_STATUS } from '../../data/graphql/mutations/inquiries';
 import { SILENCE_USER } from '../../data/graphql/mutations/admin';
 
 const {
@@ -15,6 +15,7 @@ const {
   createInquiryMock,
   addCommentMock,
   silenceUserMock,
+  toggleInquiryStatusMock,
   authConfig,
 } = vi.hoisted(() => ({
   useInquiryPageMock: vi.fn(),
@@ -22,6 +23,7 @@ const {
   createInquiryMock: vi.fn(),
   addCommentMock: vi.fn(),
   silenceUserMock: vi.fn(),
+  toggleInquiryStatusMock: vi.fn(),
   authConfig: { role: 'Estudiante' },
 }));
 
@@ -82,6 +84,7 @@ vi.mock('@apollo/client', async (importOriginal) => {
       if (doc === CREATE_INQUIRY) return [createInquiryMock, { loading: false }];
       if (doc === ADD_COMMENT) return [addCommentMock, { loading: false }];
       if (doc === SILENCE_USER) return [silenceUserMock, { loading: false }];
+      if (doc === TOGGLE_INQUIRY_STATUS) return [toggleInquiryStatusMock, { loading: false }];
       return [vi.fn().mockResolvedValue({ data: {} }), { loading: false }];
     },
   };
@@ -147,6 +150,7 @@ describe('Feed attachment & comment interaction regressions', () => {
     createInquiryMock.mockReset();
     addCommentMock.mockReset();
     silenceUserMock.mockReset();
+    toggleInquiryStatusMock.mockReset();
 
     uploadAttachmentsMock.mockResolvedValue([{
       fileUrl: '/uploads/evidencia.png',
@@ -157,6 +161,7 @@ describe('Feed attachment & comment interaction regressions', () => {
     }]);
     createInquiryMock.mockResolvedValue({ data: { createInquiry: { id: 'post-new' } } });
     addCommentMock.mockResolvedValue({ data: { addComment: { id: 'comment-new' } } });
+    toggleInquiryStatusMock.mockResolvedValue({ data: { toggleInquiryStatus: { id: 'post-mine', isActive: false } } });
 
     useInquiryPageMock.mockReturnValue({
       items: [],
@@ -527,8 +532,40 @@ describe('Feed attachment & comment interaction regressions', () => {
       },
     });
 
+    let feedItems = [makePost({ id: 'existing-post', title: 'Publicación previa existente' })];
+    const refetchMock = vi.fn().mockImplementation(async () => {
+      feedItems = [
+        makePost({
+          id: 'new-inquiry-id',
+          title: 'Publicación recién creada',
+          content: 'Contenido nuevo inmediato',
+          user: {
+            id: 'user-1',
+            firstName: 'Estu',
+            lastName: 'Uno',
+            role: 'Estudiante',
+          },
+        }),
+        feedItems[0],
+      ];
+      useInquiryPageMock.mockReturnValue({
+        items: feedItems,
+        totalCount: 2,
+        hasNextPage: false,
+        loading: false,
+        loadingMore: false,
+        error: null,
+        loadMoreError: null,
+        loadMoreStatus: 'idle',
+        lastAppendedCount: 0,
+        refetch: refetchMock,
+        loadMore: vi.fn(),
+      });
+      return {};
+    });
+
     useInquiryPageMock.mockReturnValue({
-      items: [makePost({ id: 'existing-post', title: 'Publicación previa existente' })],
+      items: feedItems,
       totalCount: 1,
       hasNextPage: false,
       loading: false,
@@ -537,7 +574,7 @@ describe('Feed attachment & comment interaction regressions', () => {
       loadMoreError: null,
       loadMoreStatus: 'idle',
       lastAppendedCount: 0,
-      refetch: vi.fn().mockResolvedValue({}),
+      refetch: refetchMock,
       loadMore: vi.fn(),
     });
 
@@ -568,5 +605,138 @@ describe('Feed attachment & comment interaction regressions', () => {
     const profileLinks = screen.getAllByRole('link', { name: /Perfil de Estu/i });
     expect(profileLinks.length).toBeGreaterThan(0);
     expect(profileLinks[0]).toHaveAttribute('href', '/profile/user-1');
+  });
+
+  it('removes a promoted publication when deleted and does not resurrect it', async () => {
+    let currentPosts = [
+      makePost({
+        id: 'post-other',
+        title: 'Publicación de otro alumno',
+        user: { id: 'user-other', firstName: 'Ana', lastName: 'Alumna', role: 'Estudiante' },
+      }),
+    ];
+
+    createInquiryMock.mockResolvedValueOnce({
+      data: {
+        addInquiry: {
+          id: 'post-mine',
+          title: 'Mi publicación propia recién creada',
+          content: 'Contenido creado en vivo para prueba de ciclo completo',
+          fileUrl: null,
+          attachments: [],
+          publishDate: new Date().toISOString(),
+          preferAttachmentCover: false,
+        },
+      },
+    });
+
+    const refetch = vi.fn().mockImplementation(async () => {
+      useInquiryPageMock.mockReturnValue({
+        items: currentPosts,
+        totalCount: currentPosts.length,
+        hasNextPage: false,
+        loading: false,
+        loadingMore: false,
+        error: null,
+        loadMoreError: null,
+        loadMoreStatus: 'idle',
+        lastAppendedCount: 0,
+        refetch,
+        loadMore: vi.fn(),
+      });
+      return {};
+    });
+
+    useInquiryPageMock.mockReturnValue({
+      items: currentPosts,
+      totalCount: 1,
+      hasNextPage: false,
+      loading: false,
+      loadingMore: false,
+      error: null,
+      loadMoreError: null,
+      loadMoreStatus: 'idle',
+      lastAppendedCount: 0,
+      refetch,
+      loadMore: vi.fn(),
+    });
+
+    renderFeed();
+
+    // 1. Initial state: only post-other is visible
+    expect(screen.getByText('Publicación de otro alumno')).toBeInTheDocument();
+    expect(screen.queryByText('Mi publicación propia recién creada')).not.toBeInTheDocument();
+
+    // 2. Create the post to exercise creation -> promotion flow
+    fireEvent.change(screen.getByPlaceholderText('Titulo de tu consulta'), {
+      target: { value: 'Mi publicación propia recién creada' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('Que queres compartir con la comunidad?'), {
+      target: { value: 'Contenido creado en vivo para prueba de ciclo completo' },
+    });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '10' } });
+
+    // Simulate Apollo returning both posts on refetch with post-other FIRST and post-mine SECOND
+    currentPosts = [
+      currentPosts[0], // post-other is index 0 in Apollo
+      makePost({
+        id: 'post-mine',
+        title: 'Mi publicación propia recién creada',
+        content: 'Contenido creado en vivo para prueba de ciclo completo',
+        user: { id: 'user-1', firstName: 'Estu', lastName: 'Uno', role: 'Estudiante' },
+      }),
+    ];
+
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }));
+    await waitFor(() => expect(createInquiryMock).toHaveBeenCalledTimes(1));
+
+    // 3. Post is promoted to the top despite being index 1 in Apollo's response
+    await waitFor(() => {
+      expect(screen.getByText('Mi publicación propia recién creada')).toBeInTheDocument();
+    });
+    const articlesBefore = screen.getAllByRole('article');
+    expect(articlesBefore.length).toBe(2);
+    // Verified: post-mine is at articles[0] (promoted), while post-other is at articles[1]
+    expect(articlesBefore[0]).toHaveTextContent('Mi publicación propia recién creada');
+    expect(articlesBefore[1]).toHaveTextContent('Publicación de otro alumno');
+
+    // 4. Delete / toggle the newly promoted post with a delayed mutation
+    let resolveToggleMutation;
+    toggleInquiryStatusMock.mockImplementationOnce(() => new Promise((resolve) => {
+      resolveToggleMutation = resolve;
+    }));
+
+    const menuBtn = screen.getAllByLabelText('Abrir acciones de publicacion')[0];
+    fireEvent.click(menuBtn);
+
+    const deleteBtn = screen.getByRole('button', { name: 'Eliminar' });
+    fireEvent.click(deleteBtn);
+
+    expect(toggleInquiryStatusMock).toHaveBeenCalledWith({
+      variables: { inquiryId: 'post-mine' },
+    });
+
+    // While mutation is STILL pending and Apollo mock STILL holds both posts [post-other, post-mine]:
+    // Because setPromotedPostIds purged post-mine immediately on click,
+    // the display order drops promotion and reverts to Apollo's natural order: [post-other, post-mine]!
+    await waitFor(() => {
+      const articlesMid = screen.getAllByRole('article');
+      expect(articlesMid.length).toBe(2);
+      expect(articlesMid[0]).toHaveTextContent('Publicación de otro alumno');
+      expect(articlesMid[1]).toHaveTextContent('Mi publicación propia recién creada');
+    });
+
+    // Server excludes post-mine on refetch and mutation finishes
+    currentPosts = currentPosts.filter((p) => p.id !== 'post-mine');
+    resolveToggleMutation({ data: { toggleInquiryStatus: { id: 'post-mine', isActive: false } } });
+
+    // 5. After refetch completes, post-mine is completely removed from DOM without resurrecting
+    await waitFor(() => {
+      expect(screen.queryByText('Mi publicación propia recién creada')).not.toBeInTheDocument();
+      expect(screen.getByText('Publicación de otro alumno')).toBeInTheDocument();
+    });
+    const articlesAfter = screen.getAllByRole('article');
+    expect(articlesAfter.length).toBe(1);
+    expect(articlesAfter[0]).toHaveTextContent('Publicación de otro alumno');
   });
 });

@@ -6,9 +6,6 @@ import useAuth from '../../../hooks/useAuth';
 import { GlobalSearch } from './GlobalSearch';
 import { Nav } from './Nav';
 
-const HIDE_THRESHOLD = 96;
-const DIRECTION_DELTA = 6;
-
 export const Header = () => {
   const { isAuthenticated, token } = useAuth();
   const location = useLocation();
@@ -30,10 +27,6 @@ export const Header = () => {
       if (scrollFrameRef.current !== null) return;
       scrollFrameRef.current = window.requestAnimationFrame(() => {
         const currentScroll = Math.max(window.scrollY, 0);
-        const delta = currentScroll - previousScrollRef.current;
-        const reducedMotion = typeof window.matchMedia === 'function'
-          && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
         setIsElevated(currentScroll > 12);
         setIsHidden(false);
 

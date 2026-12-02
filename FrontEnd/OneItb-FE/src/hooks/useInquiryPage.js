@@ -71,7 +71,8 @@ export const useInquiryPage = ({
   const apolloLoadingMore = query.networkStatus === NetworkStatus.fetchMore;
   const mountedRef = useRef(true);
   const currentFilterRef = useRef(filterKey);
-  const inFlightFilterRef = useRef(null);
+  const inFlightTokenRef = useRef(null);
+  const generationRef = useRef(0);
   const [loadMoreState, setLoadMoreState] = useState({
     status: 'idle',
     error: null,
@@ -87,32 +88,45 @@ export const useInquiryPage = ({
 
   useEffect(() => {
     currentFilterRef.current = filterKey;
-    if (inFlightFilterRef.current !== filterKey) inFlightFilterRef.current = null;
+    inFlightTokenRef.current = null;
+    generationRef.current += 1;
     setLoadMoreState({ status: 'idle', error: null, appendedCount: 0 });
   }, [filterKey]);
 
   const loadMore = useCallback(async () => {
     const requestFilterKey = filterKey;
-    if (inFlightFilterRef.current === requestFilterKey) {
+    const requestGeneration = generationRef.current;
+    if (inFlightTokenRef.current) {
       return { status: 'busy', appendedCount: 0 };
     }
     if (!page?.hasNextPage || !page.nextCursor) {
-      if (mountedRef.current && currentFilterRef.current === requestFilterKey) {
+      if (mountedRef.current && currentFilterRef.current === requestFilterKey && generationRef.current === requestGeneration) {
         setLoadMoreState({ status: 'end', error: null, appendedCount: 0 });
       }
       return { status: 'end', appendedCount: 0 };
     }
 
-    inFlightFilterRef.current = requestFilterKey;
+    const requestToken = Symbol('loadMoreToken');
+    inFlightTokenRef.current = requestToken;
     setLoadMoreState((current) => ({ ...current, status: 'loading', error: null }));
     const existingIds = new Set((page.items ?? []).map((item) => item.id));
 
     try {
       const result = await query.fetchMore({
         variables: { ...variables, after: page.nextCursor },
-        updateQuery: mergeInquiryPages,
+        context: { queryDeduplication: false },
+        updateQuery: (previous, { fetchMoreResult }) => {
+          if (
+            !mountedRef.current ||
+            currentFilterRef.current !== requestFilterKey ||
+            generationRef.current !== requestGeneration
+          ) {
+            return previous;
+          }
+          return mergeInquiryPages(previous, fetchMoreResult);
+        },
       });
-      if (currentFilterRef.current !== requestFilterKey) {
+      if (currentFilterRef.current !== requestFilterKey || generationRef.current !== requestGeneration) {
         return { status: 'stale', appendedCount: 0 };
       }
 
@@ -124,27 +138,37 @@ export const useInquiryPage = ({
         .filter((item) => item?.id && !existingIds.has(item.id)).length;
       const status = incomingPage.hasNextPage && appendedCount > 0 ? 'appended' : 'end';
 
-      if (mountedRef.current) {
+      if (mountedRef.current && generationRef.current === requestGeneration) {
         setLoadMoreState({ status, error: null, appendedCount });
       }
       return { status, appendedCount };
     } catch (error) {
-      if (currentFilterRef.current !== requestFilterKey) {
+      if (currentFilterRef.current !== requestFilterKey || generationRef.current !== requestGeneration) {
         return { status: 'stale', appendedCount: 0 };
       }
-      if (mountedRef.current) {
+      if (mountedRef.current && generationRef.current === requestGeneration) {
         setLoadMoreState({ status: 'error', error, appendedCount: 0 });
       }
       return { status: 'error', error, appendedCount: 0 };
     } finally {
-      if (inFlightFilterRef.current === requestFilterKey) {
-        inFlightFilterRef.current = null;
+      if (inFlightTokenRef.current === requestToken) {
+        inFlightTokenRef.current = null;
       }
     }
   }, [filterKey, page?.hasNextPage, page?.items, page?.nextCursor, query.fetchMore, variables]);
 
+  const refetch = useCallback(async (refetchVariables) => {
+    inFlightTokenRef.current = null;
+    generationRef.current += 1;
+    if (mountedRef.current) {
+      setLoadMoreState({ status: 'idle', error: null, appendedCount: 0 });
+    }
+    return query.refetch(refetchVariables);
+  }, [query.refetch]);
+
   return {
     ...query,
+    refetch,
     items: page?.items ?? [],
     totalCount: page?.totalCount ?? 0,
     hasNextPage: Boolean(page?.hasNextPage),

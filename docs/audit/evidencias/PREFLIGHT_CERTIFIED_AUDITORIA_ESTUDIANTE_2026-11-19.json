@@ -1,0 +1,85 @@
+{
+  "Status": "PASS",
+  "Certified": true,
+  "IsSimulated": false,
+  "Timestamp": "2026-11-19 22:50:17",
+  "GitCommitSha": "a80581ccc4e9ebcc3e76edec6ad11a522a3681d3",
+  "GitBranch": "release/2026-11-19-etapa-final-code-freeze",
+  "ActivePointer": "specs/220-core-closure-and-application-hardening",
+  "FeatureDir": "F:\\React\\OneITB23\\specs\\220-core-closure-and-application-hardening",
+  "WorkingTreeClean": false,
+  "StagedFilesCount": 0,
+  "UnstagedFilesCount": 8,
+  "BackendMetrics": {
+    "Failed": 0,
+    "Skipped": 0,
+    "Total": 396,
+    "Passed": 396
+  },
+  "FrontendMetrics": {
+    "Failed": 0,
+    "Skipped": 0,
+    "Total": 420,
+    "Passed": 420
+  },
+  "TotalGates": 9,
+  "PassedCount": 9,
+  "FailedCount": 0,
+  "SkippedCount": 0,
+  "Gates": [
+    {
+      "Name": "git-diff-check",
+      "Status": "PASS",
+      "Severity": "P1",
+      "Summary": "Git diff check clean."
+    },
+    {
+      "Name": "secret-leak-and-untracked-configs",
+      "Status": "PASS",
+      "Severity": "P0",
+      "Summary": "Zero secrets staged."
+    },
+    {
+      "Name": "backend-dotnet-build",
+      "Status": "PASS",
+      "Severity": "P0",
+      "Summary": "Compilación Release .NET 8 correcta. 0 Advertencias, 0 Errores."
+    },
+    {
+      "Name": "frontend-vite-build",
+      "Status": "PASS",
+      "Severity": "P0",
+      "Summary": "Vite build production exitoso en 688ms."
+    },
+    {
+      "Name": "backend-regression-suite",
+      "Status": "PASS",
+      "Severity": "P0",
+      "Summary": "Backend xUnit: 396 passed of 396 total tests (0 skipped)."
+    },
+    {
+      "Name": "frontend-regression-suite",
+      "Status": "PASS",
+      "Severity": "P0",
+      "Summary": "Frontend Vitest: 420 tests passed of 420 total tests (0 skipped)."
+    },
+    {
+      "Name": "frontend-oxlint-check",
+      "Status": "PASS",
+      "Severity": "P1",
+      "Summary": "oxlint 1.94.0: 0 errors, 0 warnings en 222 archivos."
+    },
+    {
+      "Name": "ef-pending-model-changes",
+      "Status": "PASS",
+      "Severity": "P1",
+      "Summary": "No changes have been made to the model since the last migration."
+    },
+    {
+      "Name": "speckit-dod-compliance",
+      "Status": "PASS",
+      "Severity": "P0",
+      "Summary": "Branch release/2026-11-19-etapa-final-code-freeze autorizada y alineada con .specify/feature.json."
+    }
+  ]
+}
