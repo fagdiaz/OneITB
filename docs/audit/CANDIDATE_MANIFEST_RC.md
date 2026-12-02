@@ -12,6 +12,7 @@
 - **Dictamen del Auditor Principal (Canal 1 - Astra):**
   * 16/11/2026 (`RATIFICACION_CF05_2026-11-16.md`): `APROBADO CON OBSERVACIONES` para alcance académico local (CF-01 a CF-05 cerradas y ratificadas sobre `37ed360`).
   * 17/11/2026 (`ratificaciones/DICTAMEN_CONSOLIDACION_6cd5295_2026-11-17.md`): Conformidad acotada a diff y 24/24 pruebas focalizadas de UserAvatar; autorización para iniciar preparación académica (DF-01 a DF-08); resolución de observaciones CONS-01 a CONS-05 por lotes; Spec 229 formalmente diferida como deuda técnica menor post-defensa sin prohibir futuras correcciones necesarias de backend.
+  * 02/12/2026 (`ratificaciones/RATIFICACION_FINAL_MOD08_2026-12-02_R2.md` y `ratificaciones/RATIFICACION_HARDENING_GRAPHQL_2026-12-02.md`): **`APROBADO CON OBSERVACIONES`** sobre el cierre documental `MOD-08` y sobre el delta quirúrgico de hardening GraphQL (`15a7ecd..73dd80a`, `829/829` core + `11/11` SQL sobre SHA limpio `1b92b58`, 5/5 hashes SHA-256 de entregables `v3_OFICIAL` y defensa verificados concordantes; `OBS-01` cerrada en `ROADMAP.md`, `OBS-02`/`OBS-03` conservadas explícitamente como límites conocidos sin cambios adicionales de producción).
 - **Estado:** Release Candidate Académico — Core Feature Complete (117/117), Code Freeze Operativo; tag local `v1.0.0-rc` preservado en `d806822` (objeto `9faddd9` anunciado en `origin` según evidencia remota de AGY y ratificado en `ratificaciones/RATIFICACION_TAG_ORIGIN_RC_2026-11-18.md`; consulta directa de Codex bloqueada por red); convocatoria formal de mesa pendiente.
 
 ---

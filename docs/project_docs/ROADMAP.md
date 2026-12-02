@@ -1,6 +1,6 @@
 # Roadmap único de OneITB23
 
-**Última revisión documental**: 2026-12-02 (Cierre técnico-documental integrado `MOD-00` a `MOD-08` sobre rama `release/2026-11-19-etapa-final-code-freeze`; baseline `816/816` core + `11/11` SQL `GOB12SqlConcurrency`, `6/6` roles verificados en vivo y paquete oficial `v3_OFICIAL` auditado `101/101` páginas).
+**Última revisión documental**: 2026-12-02 (Cierre técnico-documental integrado `MOD-00` a `MOD-08` + endurecimiento quirúrgico GraphQL sobre rama `release/2026-11-19-etapa-final-code-freeze`; baseline certificada `829/829` core = `409` xUnit + `420` Vitest + `11/11` SQL `GOB12SqlConcurrency`, `6/6` roles verificados en vivo, paquete oficial `v3_OFICIAL` de `103` págs. vigentes auditado visualmente y ratificado *cross-family* por `Pool A · 6.2 Astra` en `RATIFICACION_HARDENING_GRAPHQL_2026-12-02.md`).
 
 ## 1. Estado ejecutivo y criterio de medición
 
@@ -9,10 +9,10 @@
 | Avance contabilizado | **100% (117/117)** | 109 ítems funcionales/operativos más 8 remediaciones de auditoría |
 | Verificación runtime `[V]` | **46 ítems** | Flujos ejecutados contra runtime, base o infraestructura local según su alcance |
 | Implementación comprobada `[I]` | **71 ítems** | Código, tests, builds, migraciones o pruebas aisladas; pueden conservar aceptación manual/externa |
-| Backend automatizado | **396/396** | xUnit Release aprobadas en PASS (0 omitidas; código backend 100% inmutable respecto a `37ed360`). Las categorías opt-in GOB12SqlConcurrency (11 casos), GOB15BcryptBenchmark (1 caso) y VendorAdvisoryGHSA (1 caso canario) se informan por separado |
-| Frontend automatizado | **420/420** | Vitest aprobadas en PASS sobre 72 suites en verde (lote de auditoría manual de Estudiante del 19/11/2026; 407 en revisión `6cd5295` con Spec 228 `UserAvatar`; 389 pruebas en 70 suites en corte histórico `v1.0.0-rc`) |
-| Línea base core certificada | **816/816 (certificada)** | Sobre rama `release/2026-11-19-etapa-final-code-freeze` (396 backend + 420 frontend) certificada formalmente mediante preflight oficial (`PREFLIGHT_CERTIFIED_AUDITORIA_ESTUDIANTE_2026-11-19.json`); 803 pruebas en corte `6cd5295`; 785 pruebas core en corte histórico `v1.0.0-rc`; +11 SQL concurrencia original |
-| Estado de entrega | **Release Candidate académico** | Core Feature Complete y Code Freeze operativo local; tag `v1.0.0-rc` registrado en `d806822` (objeto `9faddd9` en `origin` acreditado por evidencia remota de AGY y ratificado en `RATIFICACION_TAG_ORIGIN_RC_2026-11-18.md`); la mesa del 07/08 no se realizó |
+| Backend automatizado | **409/409** | xUnit Release aprobadas en PASS (0 omitidas; `0` cambios en modelo EF Core / `39` entidades / `67` FKs / `38` migraciones respecto a `37ed360`, más endurecimiento quirúrgico de esquema/privacidad GraphQL y `+13` pruebas en `UserGraphQlPrivacyHardeningTests.cs`). Las categorías opt-in `GOB12SqlConcurrency` (11 casos, PASS mismo SHA), `GOB15BcryptBenchmark` (1 caso) y `VendorAdvisoryGHSA` (1 caso canario) se informan por separado |
+| Frontend automatizado | **420/420** | Vitest aprobadas en PASS sobre 72 suites en verde (limpieza de `employer.email` y `totalReportsReceived` no renderizados; `420` desde auditoría Estudiante; `407` en `6cd5295` con Spec 228; `389` en `70` suites en corte histórico `v1.0.0-rc`) |
+| Línea base core certificada | **829/829 (certificada)** | Sobre rama `release/2026-11-19-etapa-final-code-freeze` (`409` backend + `420` frontend) certificada sobre árbol limpio (`WorkingTreeClean: true`) mediante preflight oficial (`PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json`, SHA `1b92b58`) + `11/11` SQL `GOB12SqlConcurrency` en mismo SHA (`SQL_CONCURRENCY_MOD08_2026-12-02.md`), ratificada *cross-family* por `6.2 Astra` (`RATIFICACION_HARDENING_GRAPHQL_2026-12-02.md`); antecedentes previos: `816` (`5b09284`), `803` (`6cd5295`) y `785` (`v1.0.0-rc`) |
+| Estado de entrega | **Release Candidate académico** | Core Feature Complete y Code Freeze operativo local con hardening GraphQL ratificado; tag histórico `v1.0.0-rc` preservado en `d806822` (objeto `9faddd9` en `origin`, ratificado en `RATIFICACION_TAG_ORIGIN_RC_2026-11-18.md`); la mesa del 07/08 no se realizó |
 
 El **100%** expresa que el alcance funcional comprometido y las ocho remediaciones de
 auditoría incluidas en el denominador están implementados. No significa despliegue cloud

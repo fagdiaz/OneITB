@@ -1,7 +1,7 @@
 # Estado Vivo de Sesión Modular y Protocolo Anti-Pérdida de Contexto — OneITB23
 
-**Última actualización:** 2026-12-02 13:50 (ART)
-**Rama activa:** `release/2026-11-19-etapa-final-code-freeze` (cierre post-hardening quirúrgico GraphQL)
+**Última actualización:** 2026-12-02 14:15 (ART)
+**Rama activa:** `release/2026-11-19-etapa-final-code-freeze` (cierre técnico y editorial **RATIFICADO CROSS-FAMILY** por `Pool A · 6.2 Astra` en `RATIFICACION_HARDENING_GRAPHQL_2026-12-02.md`, SHA certificado `1b92b58`)
 **Marco operativo:** Constitución `v2.1.0` (Enmienda Minor 3-Pools `GOB-20261201-03` sobre base `v2.0.0` ratificada en `GOB-20261201-01-R2`) · **Plan Modular R3 RATIFICADO** (`RATIFICACION_GOB_20261201_02.md`)
 
 ---
@@ -26,5 +26,5 @@
 ## 2. Separación de Compuertas de Cierre
 
 1. **Cierre Técnico (`MOD-00` + Hardening GraphQL + `MOD-08` técnico):** `409/409` xUnit + `420/420` Vitest (`72` suites) = **`829/829` core** + **`11/11` `GOB12SqlConcurrency`** (SQL Server 2022) + smoke HTTP `6/6` Kestrel + `oxlint 0/0` + EF `0` drift (39 entidades / 67 FKs / 38 migraciones sin cambios respecto de `37ed360`) + `6/6` roles en vivo + preflight certificado `9/9` sobre árbol limpio (`WorkingTreeClean: true`).
-2. **Cierre Editorial (`MOD-01`–`MOD-07` + `MOD-08` editorial):** `v3_OFICIAL.docx/.pdf` (`72` págs.), `OneITB23-Defensa.pptx`/`Diapositivas.pdf` (`14/14`), `OneITB23-Paquete-maestro.pdf` (`16/16`), `EXPORT_CHECKLIST.md`, `ROADMAP.md`, `CANDIDATE_MANIFEST_RC.md`, `DOCUMENTATION_STATUS.md`, `DEVELOPMENT_LOG.md` y `core-web/` sincronizados sobre el corte limpio. Pendiente ratificación *cross-family* del delta de hardening GraphQL en `Pool A` / `Pool C` (`prompt.txt`).
+2. **Cierre Editorial (`MOD-01`–`MOD-07` + `MOD-08` editorial):** `v3_OFICIAL.docx/.pdf` (`73` págs.), `OneITB23-Defensa.pptx`/`Diapositivas.pdf` (`14/14`), `OneITB23-Paquete-maestro.pdf` (`16/16`), `EXPORT_CHECKLIST.md`, `ROADMAP.md`, `CANDIDATE_MANIFEST_RC.md`, `DOCUMENTATION_STATUS.md`, `DEVELOPMENT_LOG.md` y `core-web/` sincronizados y **ratificados *cross-family* (`APROBADO CON OBSERVACIONES`) por `Pool A · 6.2 Astra`** ([RATIFICACION_HARDENING_GRAPHQL_2026-12-02.md](../../audit/ratificaciones/RATIFICACION_HARDENING_GRAPHQL_2026-12-02.md), 5/5 SHA-256 recomputados concordantes; `OBS-01` cerrada en `ROADMAP.md`).
 3. **Cierre Logístico (`DF-08` + `LG-01..05`):** Conservado explícitamente `[ ] [P]` hasta ejecución presencial del titular (2 ensayos cronometrados 22–25 min, copia impresa color encuadernada, notebook/HDMI, pendrive saneado y snapshot offline).
