@@ -1,14 +1,30 @@
-# Micro-Chequeo Editorial y de Defensa (`Pool C · Claude Sonnet · Alto · READ-ONLY`)
+# Handoff de Re-Ratificación Cross-Family — Hardening Quirúrgico de Privacidad GraphQL (`15a7ecd..HEAD`)
 
-- **Pool / Modelo destino:** **`Pool C · Anthropic` (`Claude Sonnet` · `Alto`)** en una sesión limpia `read-only` de Antigravity (cuota independiente de Gemini y Codex).
-- **Modo estricto:** **`READ-ONLY`** — NO modificar archivos ni `prompt.txt`, NO ejecutar commits.
-- **Contexto:** `Pool A` (`6.2 Astra · Alto`) ya emitió **`APROBADO CON OBSERVACIONES`** en `docs/audit/ratificaciones/RATIFICACION_FINAL_MOD08_2026-12-02_R2.md` cerrando `R1-01..R1-06`, `v2.1.0` y `MOD-08`.
+- **Destinatario preferente:** `Pool A · Canal 1 [OneITB] Auditoría & Arquitectura (6.2 Astra · Razonamiento: Alto)` o `Pool C · Antigravity Anthropic (Claude Opus / Claude Sonnet · Razonamiento: Alto)` — **modo estrictamente `read-only`**.
+- **Rama:** `release/2026-11-19-etapa-final-code-freeze` (publicada en `origin`)
+- **Rango exacto a auditar:** `git diff 15a7ecd..HEAD` (levantamiento quirúrgico de Code Freeze explícitamente autorizado por el titular el 2026-12-02; 0 cambios EF Core / 0 migraciones nuevas).
 
-## Tarea Acotada (~1 minuto, alto valor para la defensa oral `DF-08`)
+## Contexto Verificado en Local AGY (`Pool B`)
 
-1. Leer `docs/academic/defense/defense-content.json` (los 23 bloques de `speech` y las 20 `qa`) y evaluar desde la perspectiva de un **presidente de mesa evaluadora exigente**:
-   - ¿Hay alguna contradicción menor, muletilla repetitiva o cifra desfasada respecto de `816` core (`396` xUnit + `420` Vitest en `72` suites), `11/11` SQL, `39` entidades / `67` FKs / `38` migraciones y `Constitución v2.1.0`?
-   - Proponer **3 preguntas difíciles adicionales** (con respuesta breve basada en código real del repo) que la mesa podría hacer sobre seguridad GraphQL, privacidad o concurrencia.
-2. Verificar brevemente en `docs/entrega_final/EXPORT_CHECKLIST.md` que la lista de entregables `v3_OFICIAL` esté 100 % clara para preparar la imprenta (`LG-01`) y el pendrive (`LG-03`).
+1. **Cirugía de seguridad GraphQL (`d715598`):**
+   - `API Graphql/OneITB/GraphQL/GraphQlTypeConfiguration.cs` (nuevo) + `Startup.cs:199`: `BindFieldsExplicitly()` en `ObjectType<Account>` y `ObjectType<User>`, `.IsProjected(true)` en claves necesarias para middleware bajo `[UseProjection]`, registro explícito de `JobOfferFilter`/`JobOfferSort`, gate `CanViewAccountOrEmail` + `UserEmailByIdDataLoader` en `User.email` (con `!string.IsNullOrEmpty(user.Account?.Email)`), gate `IsModerationStaff` (`Administrador`/`Moderador`) en `User.totalReportsReceived`, `Inquiry.reportCount` y `Comment.reportCount`, y `Subject.AcademicResources.Ignore()`.
+   - `API Graphql/OneITB/Infrastructure/GraphQLMetricsDataLoaders.cs`: `UserEmailByIdDataLoader` (`BatchDataLoader<Guid, string?>`, `IDbContextFactory<OneItbContext>`, `AsNoTracking()`).
+   - `API Graphql/OneITB/GraphQL/Query.cs`: `[UseFiltering(typeof(JobOfferFilter))]` y `[UseSorting(typeof(JobOfferSort))]` en `GetJobOffers` y `GetMyJobOffers`.
+   - `FrontEnd/OneItb-FE/src/data/graphql/jobs.js` y `queries/inquiries.js`: remoción de `employer.email` y `totalReportsReceived` no renderizados.
+   - `API Graphql/Tests/Services.Tests/GraphQL/UserGraphQlPrivacyHardeningTests.cs`: `13/13` pruebas de integración reales HotChocolate 14 + `IDbContextFactory`.
+2. **Evidencia certificada sobre árbol limpio (`1b92b58`, `WorkingTreeClean: true`):**
+   - `docs/audit/evidencias/PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json`: `Certified: true`, `WorkingTreeClean: true`, `9/9` PASS (`409/409` xUnit Release + `420/420` Vitest en `72` suites = `829/829` core, `oxlint 0/0`, `0` drift EF Core).
+   - `docs/audit/evidencias/SQL_CONCURRENCY_MOD08_2026-12-02.md`: `11/11` PASS (`GOB12SqlConcurrency`, SQL Server 2022 `oneitb23-sql`, mismo SHA `1b92b58`).
+   - `docs/audit/ratificaciones/AUDITORIA_PRIVACIDAD_USER_GRAPHQL_2026-12-02.md`: Auditoría aislada `Pool B` Pass 2 (`APROBADO`) + Smoke HTTP en vivo `6/6` PASS sobre Kestrel (`127.0.0.1:5057`, cleanup verificado).
+3. **Paquete editorial recompilado sobre `d715598` (`WorkingTreeClean: true`) y auditado visualmente (`20/21 PASS · 1 OBS S06 · 0 BLOQ`):**
+   - `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx` (`73` págs., `SHA-256: 9DDB40F961567B2B84738F7C4C3D2D9CD0BC41F4F1BA2E2A7E47843FE60AA02D`)
+   - `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf` (`73` págs., `SHA-256: D35AFFF0D3845AE0223BEE695FDF7FE6BF35648166AEFF15027A49C999AA6B51`)
+   - `OneITB23-Defensa.pptx` (`14` slides, `SHA-256: 4CCB1A59AEBFF602A6D5FFA47953C908F0E10FEB45B09BC9B477585125932E28`)
+   - `OneITB23-Diapositivas.pdf` (`14` slides, `SHA-256: C65A41B0782E239E36D2B9C814FEF084F014ACCD27AADEE48313AD4A15FE8922`)
+   - `OneITB23-Paquete-maestro.pdf` (`16` págs., `SHA-256: EA797D1ABF7EA069AE838463E704C176CCD1533BA82287624AAED56C6A709DBE`)
 
-Devolver un informe breve (<40 líneas) cerrando con el bloque obligatorio de continuidad (Constitución `v2.1.0` §X).
+## Solicitud Acotada (`read-only`, 1 sola pasada)
+
+1. Auditar `git diff 15a7ecd..HEAD -- "API Graphql/" "FrontEnd/"` verificando ausencia de regresiones de autorización/privacidad, N+1, bypass en HTTP/WebSockets o ruptura de contratos Apollo.
+2. Contrastar coherencia de cifras (`829/829` = `409` + `420`, `11/11` SQL, `73` págs. `v3_OFICIAL`, hashes SHA-256 y `PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json` / `SQL_CONCURRENCY_MOD08_2026-12-02.md` en mismo SHA `1b92b58`).
+3. Emitir dictamen binario *cross-family* (`APROBADO` / `APROBADO CON OBSERVACIONES` / `BLOQUEADO`) para archivar en `docs/audit/ratificaciones/RATIFICACION_HARDENING_GRAPHQL_2026-12-02.md`. No modificar archivos del repositorio.
