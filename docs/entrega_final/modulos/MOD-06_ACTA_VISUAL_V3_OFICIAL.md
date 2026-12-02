@@ -1,21 +1,27 @@
 # Acta Formal de Auditoría Visual 100 % — `MOD-06` y `MOD-07` (`v3_OFICIAL`)
 
-- **Fecha de emisión:** 2026-12-02 *(actualización delta `R2` tras remediación de `RATIFICACION_FINAL_MOD08_2026-12-02_R1.md`)*
-- **Rama y SHA limpio de compilación vigente (`R2`):** `release/2026-11-19-etapa-final-code-freeze` · `53f2ddacf301a01bc28a1237e18527cbc474a804` (`WorkingTreeClean: true`; corte inicial 101/101 auditado sobre `5ea6b18a8354e9082930c90311378fbe745a669d`)
-- **Cobertura visual inspeccionada:** **101 / 101 páginas base + 16 / 16 imágenes delta `R2`** (`72` págs. Memoria + `14` Diapositivas + `16` Paquete Maestro = **102 páginas vigentes**) mediante subagentes `research` aislados independientes (`Pool B · Model: "flash"`)
-- **Veredicto consolidado:** **PASS CON OBSERVACIONES MENORES** (`0` defectos bloqueantes; delta `R2` **PASS** absoluto)
+- **Fecha de emisión:** 2026-12-02 *(actualización delta Hardening GraphQL sobre SHA limpio `d715598`, sucesora de delta `R2` `53f2dda`)*
+- **Rama y SHA limpio de compilación vigente:** `release/2026-11-19-etapa-final-code-freeze` · `d715598cc1d9e896c09ee724be15ed1c6e82fcd7` (`WorkingTreeClean: true`; corte inicial 101/101 auditado sobre `5ea6b18` y delta `R2` sobre `53f2dda`)
+- **Cobertura visual inspeccionada:** **101 / 101 páginas base + 16 / 16 delta `R2` + 21 / 21 delta Hardening GraphQL** (`73` págs. Memoria + `14` Diapositivas + `16` Paquete Maestro = **103 páginas vigentes**) mediante subagentes `research` aislados independientes (`Pool B`)
+- **Veredicto consolidado:** **PASS CON OBSERVACIONES MENORES** (`0` defectos bloqueantes; delta Hardening GraphQL **`20/21 PASS` · `1` observación menor no bloqueante en S06 · `0` bloqueantes**, subagente `84813a19-4235-41d0-ac3c-f78e1a7a4f7e`)
 
 ---
 
-## 1. Artefactos Oficiales Vigentes y Huellas SHA-256 (`R2` — `53f2dda`)
+## 1. Artefactos Oficiales Vigentes y Huellas SHA-256 (Hardening GraphQL — `d715598`)
 
 | Artefacto | Páginas | Hash SHA-256 verificado | Cobertura visual | Veredicto |
 |---|---:|---|---:|---|
-| `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf` | `72` | `7E894802ACF640EA662AE6529888B0AF91F560DA3E43B29CC253E4AA35CFB9B8` | `71/71` base + `14/14` delta `R2` (`p. 24–34`, `70–72`) | **PASS CON OBS. MENORES** (`0` bloq.) |
-| `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx` | `72` | `0218E6E77B98F6688FE04C85889136D02C52093AA275204D6F4F1C6C507BB4BC` | Fuente Word COM del PDF | **CONFORME** (`ComCleanupStatus: RELEASED_AND_GC_COLLECTED`) |
-| `docs/academic/defense/OneITB23-Diapositivas.pdf` | `14` | `542FA2EB109FB859DDB9BB5BDFFF37D1F859AA18DF0DD377AD0CEA0E58949999` | `14/14` (re-exportado notas S10 `Pool C`) | **PASS** (`0` observaciones) |
-| `docs/academic/defense/OneITB23-Defensa.pptx` | `14` | `C11069EC55862765998C60EECEF1D1CB52B8EFAE1D924BB92A48F2E9E831E43C` | Fuente PowerPoint COM | **CONFORME** (14 notas + 5 formas KPI S11/S14 sincronizadas) |
-| `docs/academic/defense/OneITB23-Paquete-maestro.pdf` | `16` | `E6269D99F8DA8A17D21276DCD02742EF59039FC2F7ECB8234AA5B4827D471582` | `16/16` base + delta `R2` + ajustes `Pool C` (Q16/Q18/S10) | **PASS** (`0` bloq.) |
+| `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf` | `73` | `D35AFFF0D3845AE0223BEE695FDF7FE6BF35648166AEFF15027A49C999AA6B51` | `71/71` base + `14/14` `R2` + `11/11` delta (`p. 1, 3–5, 50, 52, 54–55, 63, 72–73`) | **PASS CON OBS. MENORES** (`0` bloq.) |
+| `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx` | `73` | `9DDB40F961567B2B84738F7C4C3D2D9CD0BC41F4F1BA2E2A7E47843FE60AA02D` | Fuente Word COM del PDF | **CONFORME** (`ComCleanupStatus: RELEASED_AND_GC_COLLECTED`) |
+| `docs/academic/defense/OneITB23-Diapositivas.pdf` | `14` | `C65A41B0782E239E36D2B9C814FEF084F014ACCD27AADEE48313AD4A15FE8922` | `14/14` + delta S06, S11 (`420 / 420`, `409 / 409`, `38`), S14 | **PASS CON OBS. MENOR** (`0` bloq.; `1` obs. S06 texto manual vs JSON) |
+| `docs/academic/defense/OneITB23-Defensa.pptx` | `14` | `4CCB1A59AEBFF602A6D5FFA47953C908F0E10FEB45B09BC9B477585125932E28` | Fuente PowerPoint COM | **CONFORME** (14 notas + 5 formas KPI S11/S14 sincronizadas) |
+| `docs/academic/defense/OneITB23-Paquete-maestro.pdf` | `16` | `EA797D1ABF7EA069AE838463E704C176CCD1533BA82287624AAED56C6A709DBE` | `16/16` + delta `7/7` (`p. 1, 3, 4, 10, 14–16`, SHA `d715598`) | **PASS** (`0` bloq.) |
+
+### Anexo de Verificación Delta Hardening GraphQL (`d715598`, subagente `84813a19-4235-41d0-ac3c-f78e1a7a4f7e`)
+
+- **Motivo del paso `72 → 73` páginas:** La incorporación de la fila del corte final `829/829` (`409` xUnit + `420` Vitest + `11/11` SQL) en `Tabla 7` y el detalle del endurecimiento GraphQL (`BindFieldsExplicitly`, `JobOfferFilter`, `Subject.AcademicResources`) desplazaron las últimas 8 referencias APA (`Seth, G.` a `xUnit.net`) a `p. 73`, que ocupa ~55 % de altura útil sin huérfanas ni páginas en blanco (**11/11 PASS**).
+- **`OneITB23-Diapositivas.pdf` (`S06`, `S11`, `S14`):** `S11` muestra nítidamente `420 / 420`, `409 / 409`, `38` y la línea inferior `72 suites Vitest · 409 xUnit Release · 38 migraciones sin drift · 11/11 SQL opt-in` sin desborde (**PASS**); `S06` presenta **1 observación menor no bloqueante** (el layout visual manual en PowerPoint conserva el texto acotado del catálogo público mientras `defense-content.json` / notas / `Paquete Maestro` detallan el alcance ampliado de `GraphQlTypeConfiguration.cs`, previsto explícitamente por el alcance de `sync-defense-deck.ps1`).
+- **`OneITB23-Paquete-maestro.pdf` (`7/7` PASS):** Portada con `SHA d715598`, tarjetas `Lámina 6` y `Lámina 11`, `Bloque 19`, `P12` y `P17` 100 % consistentes con `829` core (`409` xUnit + `420` Vitest en `72` suites) y `11/11` SQL.
 
 ### Anexo de Verificación Delta `R2` (`53f2dda`, subagente `393636aa-019f-480d-ade8-5e95f7475939`)
 
