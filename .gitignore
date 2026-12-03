@@ -221,6 +221,7 @@ BACKUP_*.patch
 # Superseded local branding drafts retained only for visual comparison
 /FrontEnd/OneItb-FE/src/assets/logo-oneitb-dark-mode-old.png
 
-# Local SQL Server backups and offline Git bundles
+# Local SQL Server backups, offline Git bundles, and portable offline installer kits
 backups/
 *.bundle
+offline-kit/

@@ -1,0 +1,52 @@
+{
+  "SchemaVersion": 1,
+  "Project": "OneITB23",
+  "BaselineLabel": "OneITB23 Certificado (Offline-Compatible)",
+  "SqlDockerImage": "mcr.microsoft.com/mssql/server:2022-latest",
+  "SqlDockerTarName": "mssql-2022.tar",
+  "Tools": {
+    "Git": {
+      "DisplayName": "Git para Windows",
+      "CertifiedWingetId": "Git.Git",
+      "CertifiedVersion": "2.56.1",
+      "MinSupportedVersion": "2.42.0",
+      "LatestWingetId": "Git.Git",
+      "OfflineFilePatterns": ["Git-*.exe", "Git_*.exe"],
+      "SilentArgs": ["/VERYSILENT", "/NORESTART", "/NOCANCEL", "/SP-"]
+    },
+    "Dotnet8": {
+      "DisplayName": ".NET 8 SDK",
+      "CertifiedWingetId": "Microsoft.DotNet.SDK.8",
+      "CertifiedVersion": "8.0.428",
+      "MinSupportedVersion": "8.0.100",
+      "LatestWingetId": "Microsoft.DotNet.SDK.8",
+      "OfflineFilePatterns": ["dotnet-sdk-8*.exe", "*NET*SDK*8*.exe"],
+      "SilentArgs": ["/install", "/quiet", "/norestart"]
+    },
+    "DotnetEf": {
+      "DisplayName": "dotnet-ef CLI",
+      "CertifiedVersion": "8.0.6",
+      "MinSupportedVersion": "8.0.6",
+      "NugetPackageId": "dotnet-ef",
+      "OfflineNupkgPattern": "dotnet-ef.8.0.6.nupkg"
+    },
+    "NodeJs": {
+      "DisplayName": "Node.js 22 LTS (certificado)",
+      "CertifiedWingetId": "OpenJS.NodeJS.22",
+      "CertifiedVersion": "22.23.5",
+      "MinSupportedVersion": "20.19.0",
+      "LatestWingetId": "OpenJS.NodeJS.LTS",
+      "OfflineFilePatterns": ["node-v22*.msi", "Node.js*22*.msi", "Node.js*22*.exe"],
+      "SilentArgs": ["/qn", "/norestart"]
+    },
+    "DockerDesktop": {
+      "DisplayName": "Docker Desktop",
+      "CertifiedWingetId": "Docker.DockerDesktop",
+      "CertifiedVersion": "4.101.0",
+      "MinSupportedVersion": "4.25.0",
+      "LatestWingetId": "Docker.DockerDesktop",
+      "OfflineFilePatterns": ["*Docker*Desktop*.exe", "DockerDesktop*.exe"],
+      "SilentArgs": ["install", "--quiet", "--accept-license"]
+    }
+  }
+}
