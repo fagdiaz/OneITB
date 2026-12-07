@@ -25,8 +25,7 @@ git -C OneITB23-revision rev-parse HEAD
 
 La última salida debe coincidir con el SHA completo de la primera fila. Para una
 defensa posterior se sustituye ese valor por el SHA del manifiesto CF-06.
-Las ramas pueden avanzar. La mesa prevista para el 07/08/2026 no se realizó y no
-hay fecha de reemplazo documentada.
+Las ramas pueden avanzar. La mesa prevista para el 07/08/2026 no se realizó; la convocatoria oficial vigente quedó aceptada en SIU Guaraní para el **viernes 11/12/2026, 18:00–22:00** (Tercer Turno Diciembre 2026 · PP3 Regular TN · ISFT N.º 197 Sede Avellaneda).
 
 ---
 

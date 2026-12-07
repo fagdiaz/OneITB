@@ -1058,9 +1058,10 @@ elimina la extracción y nunca imprime el texto completo ni valores personales.
 ## 14. Evidencia y cierre del candidato
 
 El nombre histórico `predefense` de los scripts se conserva por compatibilidad. La defensa
-planificada para el 7 de agosto de 2026 no ocurrió y no existe una nueva fecha documentada;
-este procedimiento se aplica al futuro candidato y no demuestra que haya existido una
-versión presentada.
+planificada para el 7 de agosto de 2026 no ocurrió; la mesa oficial vigente quedó aceptada en
+SIU Guaraní para el **11 de diciembre de 2026 (18:00–22:00, Tercer Turno Diciembre 2026, PP3
+Regular TN, ISFT N.º 197 Sede Avellaneda)**. Este procedimiento valida el candidato y no afirma
+que haya existido una presentación previa.
 
 ### 14.1 Evidencia mínima por ejecución
 

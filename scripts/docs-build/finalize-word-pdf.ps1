@@ -30,6 +30,9 @@ if (-not $PdfPath) {
 $word = $null
 $doc = $null
 $pageCount = 0
+$smartBreaksApplied = 0
+$officeVersion = ""
+$cleanupWarnings = New-Object System.Collections.Generic.List[string]
 
 try {
   $word = New-Object -ComObject Word.Application
@@ -63,22 +66,32 @@ try {
     $tbl.Range.ParagraphFormat.SpaceAfter = [single]1
     $tbl.Range.ParagraphFormat.Alignment = 0 # izquierda
 
-    # Distribución proporcional explícita de anchos de columna según longitud real de contenido (caja útil A4 = 451 pt)
+    # Distribución proporcional explícita de anchos de columna según longitud real de contenido
+    # y token indivisible más largo (evita cortes como "Fronten/d" o "RF-/004D" en caja útil A4 = 451 pt)
     try {
       $colCount = $tbl.Columns.Count
       if ($colCount -ge 2) {
         $weights = New-Object double[] $colCount
-        $maxRowsSample = [Math]::Min($tbl.Rows.Count, 25)
+        $minTokenPts = New-Object double[] $colCount
+        $maxRowsSample = [Math]::Min($tbl.Rows.Count, 120)
         for ($c = 1; $c -le $colCount; $c++) {
           $maxLen = 6.0
+          $maxWordLen = 5
           for ($r = 1; $r -le $maxRowsSample; $r++) {
             try {
               $cellTxt = ($tbl.Cell($r, $c).Range.Text -replace "[\r\n\a]+", " ").Trim()
               if ($cellTxt.Length -gt $maxLen) { $maxLen = [double]$cellTxt.Length }
+              $tokens = $cellTxt -split "\s+"
+              foreach ($tk in $tokens) {
+                # Proteger encabezados y códigos cortos (<=18 chars) contra particiones intra-palabra
+                if ($tk.Length -le 18 -and $tk.Length -gt $maxWordLen) {
+                  $maxWordLen = $tk.Length
+                }
+              }
             } catch {}
           }
-          # Raíz cuadrada suavizada para evitar columnas diminutas o gigantes
           $weights[$c - 1] = [Math]::Sqrt([Math]::Min($maxLen, 160.0))
+          $minTokenPts[$c - 1] = [Math]::Max(58.0, [Math]::Min(138.0, ($maxWordLen * ($tblFontSize * 0.72)) + 16.0))
         }
         $sumW = ($weights | Measure-Object -Sum).Sum
         $tbl.PreferredWidthType = 3 # wdPreferredWidthPoints
@@ -86,9 +99,22 @@ try {
         $tbl.AllowAutoFit = $false
         $rawPts = New-Object double[] $colCount
         for ($c = 1; $c -le $colCount; $c++) {
-          $rawPts[$c - 1] = [Math]::Max(46.0, 451.0 * ($weights[$c - 1] / $sumW))
+          $rawPts[$c - 1] = [Math]::Max($minTokenPts[$c - 1], 451.0 * ($weights[$c - 1] / $sumW))
         }
         $rawSum = ($rawPts | Measure-Object -Sum).Sum
+        # Si la suma excede 451 pt, reducir proporcionalmente solo el excedente sobre minTokenPts
+        if ($rawSum -gt 451.0) {
+          $excess = $rawSum - 451.0
+          $slack = 0.0
+          for ($c = 0; $c -lt $colCount; $c++) { $slack += [Math]::Max(0.0, $rawPts[$c] - $minTokenPts[$c]) }
+          if ($slack -gt 0.1) {
+            for ($c = 0; $c -lt $colCount; $c++) {
+              $colSlack = [Math]::Max(0.0, $rawPts[$c] - $minTokenPts[$c])
+              $rawPts[$c] -= $excess * ($colSlack / $slack)
+            }
+            $rawSum = ($rawPts | Measure-Object -Sum).Sum
+          }
+        }
         for ($c = 1; $c -le $colCount; $c++) {
           $colPt = [single]([Math]::Round(451.0 * ($rawPts[$c - 1] / $rawSum), 1))
           $tbl.Columns.Item($c).PreferredWidthType = 3
@@ -125,43 +151,130 @@ try {
         # Evita encabezado huérfano al pie de página (ej. Tabla 7)
         $tbl.Rows.Item(1).Range.ParagraphFormat.KeepWithNext = -1
       } catch { Write-Warning "No se pudo fijar HeadingFormat en tabla: $($_.Exception.Message)" }
+      # Evitar que la Nota de pie de tabla quede huérfana sola en la página siguiente (ej. Tabla 9)
+      try {
+        $afterTblRange = $doc.Range($tbl.Range.End, [Math]::Min($tbl.Range.End + 300, $doc.Content.End))
+        if ($afterTblRange.Paragraphs.Count -ge 1) {
+          $nextAfterTblTxt = ($afterTblRange.Paragraphs.Item(1).Range.Text -replace "[\r\n\a]+", "").Trim()
+          if ($nextAfterTblTxt -match "^Nota\.") {
+            $tbl.Rows.Item($tbl.Rows.Count).Range.ParagraphFormat.KeepWithNext = -1
+          }
+        }
+      } catch {}
     }
   }
 
-  # 3. KeepWithNext, portada centrada, figuras/notas compactas APA 7, código sin sangría y §8
+  # 3. KeepWithNext, portada equilibrada (1 página garantizada), capítulos en página nueva, figuras/notas compactas APA 7, código 9.5pt y §8
   $inReferences = $false
   $seenToc = $false
   $seenFirstSection = $false
+  $inCoverMeta = $false
+  $coverImageCount = 0
+  $tocHeadingIndex = -1
   $totalParas = $doc.Paragraphs.Count
+  $chapterHeadingIndices = New-Object System.Collections.Generic.List[int]
+  $subsectionHeadingIndices = New-Object System.Collections.Generic.List[int]
+  $boldSubBlockIndices = New-Object System.Collections.Generic.List[int]
 
   for ($i = 1; $i -le $totalParas; $i++) {
     $p = $doc.Paragraphs.Item($i)
     $txt = ($p.Range.Text -replace "[\r\n\a\x0b\x0c]+", "").Trim()
     $styleName = ""
     try { $styleName = $p.Style.NameLocal } catch {}
+    $inTable = $false
+    try { $inTable = [bool]$p.Range.Information(12) } catch {}
+
+    # Control de viudas y huérfanas en todo el documento (evita líneas sueltas al inicio/pie de página)
+    if (-not $inTable) {
+      try { $p.Format.WidowControl = -1 } catch {}
+    }
 
     if ($txt -eq "Índice General" -or $txt -eq "[TOC_PLACEHOLDER]") {
       $seenToc = $true
+      if ($txt -eq "Índice General" -and $tocHeadingIndex -lt 0) {
+        $tocHeadingIndex = $i
+      }
     }
     if ($txt -match "^1\.\s+PRESENTACI[OÓ]N GENERAL DEL PROYECTO") {
       $seenFirstSection = $true
       $p.Format.PageBreakBefore = -1
+      $p.Format.KeepWithNext = -1
+      $p.Format.KeepTogether = -1
+      $p.Format.FirstLineIndent = [single]0
+      $chapterHeadingIndices.Add($i)
+      continue
     }
     if ($txt -match "^8\.\s+REFERENCIAS" -or ($styleName -match "Heading|Título" -and $txt -match "REFERENCIAS")) {
       $inReferences = $true
+      $p.Format.PageBreakBefore = -1
       $p.Format.KeepWithNext = -1
+      $p.Format.KeepTogether = -1
       $p.Format.FirstLineIndent = [single]0
+      $chapterHeadingIndices.Add($i)
       continue
     }
 
-    # Portada (antes de Índice General): centrada y compacta en 1 página
+    # Portada (antes de Índice General): equilibrada en 1 página A4
+    # - Bloque superior e identidad OneITB centrados con aire generoso alrededor del logotipo del proyecto
+    # - Bloque inferior informativo (Alumnos, Mesa evaluadora, Mesa de examen, Ciclo lectivo) alineado a la izquierda
     if (-not $seenToc) {
       $p.Format.FirstLineIndent = [single]0
+      if ($txt -match "^Alumnos:") {
+        $inCoverMeta = $true
+        $p.Format.LeftIndent = [single]14
+        $p.Format.Alignment = 0 # wdAlignParagraphLeft
+        $p.Format.LineSpacingRule = 1 # 1.5
+        $p.Format.SpaceBefore = [single]36
+        $p.Format.SpaceAfter = [single]8
+        try {
+          $topBorder = $p.Format.Borders.Item(-1) # wdBorderTop
+          $topBorder.LineStyle = 1
+          $topBorder.LineWidth = 6
+          $topBorder.Color = 0x997352 # azul pizarra editorial
+        } catch {}
+        continue
+      }
+      if ($inCoverMeta) {
+        $p.Format.LeftIndent = [single]14
+        $p.Format.Alignment = 0 # wdAlignParagraphLeft
+        $p.Format.LineSpacingRule = 1 # 1.5
+        $p.Format.SpaceBefore = [single]4
+        $p.Format.SpaceAfter = [single]8
+        continue
+      }
       $p.Format.LeftIndent = [single]0
       $p.Format.Alignment = 1 # wdAlignParagraphCenter
+      if ($p.Range.InlineShapes.Count -gt 0) {
+        $coverImageCount++
+        $p.Format.LineSpacingRule = 0
+        if ($coverImageCount -eq 1) {
+          # Fila superior de escudos institucionales
+          $p.Format.SpaceBefore = [single]6
+          $p.Format.SpaceAfter = [single]22
+        } else {
+          # Logotipo protagonista OneITB claramente diferenciado de los textos superiores e inferiores
+          $p.Format.SpaceBefore = [single]38
+          $p.Format.SpaceAfter = [single]30
+        }
+        continue
+      }
+      if ($txt -match "^OneITB23") {
+        $p.Range.Font.Size = [single]15
+        $p.Format.LineSpacingRule = 1
+        $p.Format.SpaceBefore = [single]4
+        $p.Format.SpaceAfter = [single]8
+        continue
+      }
+      if ($txt -match "^Memoria T[eé]cnica") {
+        $p.Range.Font.Size = [single]12.5
+        $p.Format.LineSpacingRule = 1
+        $p.Format.SpaceBefore = [single]2
+        $p.Format.SpaceAfter = [single]18
+        continue
+      }
       $p.Format.LineSpacingRule = 1 # 1.5
       $p.Format.SpaceBefore = [single]4
-      $p.Format.SpaceAfter = [single]4
+      $p.Format.SpaceAfter = [single]6
       continue
     }
 
@@ -170,18 +283,33 @@ try {
       continue
     }
 
-    if ($styleName -match "Heading|Título") {
+    if ((-not $inTable) -and ($styleName -match "Heading|Título")) {
       $p.Format.KeepWithNext = -1
       $p.Format.KeepTogether = -1
       $p.Format.FirstLineIndent = [single]0
+      # Todo capítulo principal (1. .. 8. / Heading 1 o Heading 2) inicia SIEMPRE en página nueva
+      if (($styleName -match "(Heading|Título)\s*[12]\b") -or ($txt -match "^[1-8]\.\s+[A-ZÁÉÍÓÚÑ]")) {
+        $p.Format.PageBreakBefore = -1
+        $chapterHeadingIndices.Add($i)
+      } elseif (($styleName -match "(Heading|Título)\s*4\b") -or ($txt -match "^\d+\.\d+\.\d+\s+")) {
+        # Cada vista DER (3.3.1..3.3.3) y cada grupo de interfaz (3.5.2..3.5.8) inicia limpio en página nueva
+        if ($txt -match "^3\.3\.[1-3]\b" -or $txt -match "^3\.5\.[2-8]\b") {
+          $p.Format.PageBreakBefore = -1
+        }
+        $subsectionHeadingIndices.Add($i)
+      } elseif (($styleName -match "(Heading|Título)\s*3\b") -or ($txt -match "^\d+\.\d+")) {
+        $subsectionHeadingIndices.Add($i)
+      }
       continue
     }
 
-    # Bloques de código fuente: sin sangría de 1.a línea e interlineado simple
+    # Bloques de código fuente: 9.5 pt legible en imprenta, sin sangría de 1.a línea e interlineado simple
     if ($styleName -match "Source Code|Verbatim|Preformatted|HTML Preformatted") {
       $p.Format.FirstLineIndent = [single]0
-      $p.Format.LeftIndent = [single]12
+      $p.Format.LeftIndent = [single]8
       $p.Format.LineSpacingRule = 0
+      $p.Format.KeepTogether = -1
+      try { $p.Range.Font.Size = [single]9.5 } catch {}
       continue
     }
 
@@ -223,6 +351,7 @@ try {
 
     if ($txt -match "^Nota\.") {
       $p.Format.FirstLineIndent = [single]0
+      $p.Format.KeepTogether = -1
       $p.Format.LineSpacingRule = 0
       $p.Format.SpaceBefore = [single]6
       $p.Format.SpaceAfter = [single]10
@@ -231,11 +360,13 @@ try {
     }
 
     # Subtítulos breves en negrita independiente (ej. Beneficios principales, Controles de seguridad...)
-    if ($txt.Length -gt 0 -and $txt.Length -le 95 -and $p.Range.Bold -eq -1 -and (-not $inReferences)) {
+    if ((-not $inTable) -and $txt.Length -gt 0 -and $txt.Length -le 95 -and $p.Range.Bold -eq -1 -and (-not $inReferences)) {
       $p.Format.FirstLineIndent = [single]0
       $p.Format.KeepWithNext = -1
+      $p.Format.KeepTogether = -1
       $p.Format.SpaceBefore = [single]6
       $p.Format.SpaceAfter = [single]2
+      $boldSubBlockIndices.Add($i)
       continue
     }
 
@@ -250,6 +381,7 @@ try {
       $p.Format.LineSpacingRule = 2     # interlineado 2.0
       $p.Format.SpaceBefore = [single]0
       $p.Format.SpaceAfter = [single]0
+      $p.Format.KeepTogether = -1
     }
   }
 
@@ -264,6 +396,138 @@ try {
   $toc.Update()
   $doc.Fields.Update() | Out-Null
   $toc.Update()
+  $doc.Repaginate()
+
+  # 4.1 Garantizar que la portada quepa estrictamente en la página 1 (Índice General debe iniciar en p. 2)
+  if ($tocHeadingIndex -gt 0) {
+    $tocRange = $doc.Paragraphs.Item($tocHeadingIndex).Range.Duplicate
+    $tocRange.Collapse(1)
+    $tocPage = [int]$tocRange.Information(3)
+    if ($tocPage -gt 2) {
+      # Compactar espaciado de portada antes del TOC para mantener 1 sola página
+      for ($ci = 1; $ci -lt $tocHeadingIndex; $ci++) {
+        $cp = $doc.Paragraphs.Item($ci)
+        $cp.Format.LineSpacingRule = 0
+        $cp.Format.SpaceBefore = [single]2
+        $cp.Format.SpaceAfter = [single]2
+      }
+      $doc.Repaginate()
+      $tocRange2 = $doc.Paragraphs.Item($tocHeadingIndex).Range.Duplicate
+      $tocRange2.Collapse(1)
+      $tocPage = [int]$tocRange2.Information(3)
+      if ($tocPage -gt 2) {
+        throw "PORTADA_OVERFLOW: El Índice General comenzó en la página $tocPage en lugar de la página 2."
+      }
+    }
+  }
+
+  # 4.2 Motor determinista de paginación editorial para subtítulos (H3/H4) y bloques destacados:
+  # Evita fragmentos huérfanos al pie de página: si un subapartado no entra limpio en el espacio restante
+  # de la página actual, comienza directamente en la página siguiente (priorizando prolijidad sobre ahorrar páginas).
+  $allBreakBoundaries = New-Object System.Collections.Generic.List[int]
+  $totalNow = $doc.Paragraphs.Count
+  $headingMeta = New-Object System.Collections.Generic.List[object]
+  $seenBody = $false
+
+  for ($idx = 1; $idx -le $totalNow; $idx++) {
+    $p = $doc.Paragraphs.Item($idx)
+    $inTbl = $false
+    try { $inTbl = [bool]$p.Range.Information(12) } catch {}
+    if ($inTbl) { continue }
+    $st = ""
+    try { $st = $p.Style.NameLocal } catch {}
+    $t = ($p.Range.Text -replace "[\r\n\a\x0b\x0c]+", "").Trim()
+    if (-not $t) { continue }
+    if ($t -match "^1\.\s+PRESENTACI[OÓ]N GENERAL DEL PROYECTO") { $seenBody = $true }
+    if (-not $seenBody) { continue }
+
+    if (($st -match "(Heading|Título)\s*[12]\b") -or ($t -match "^[1-8]\.\s+[A-ZÁÉÍÓÚÑ]")) {
+      $headingMeta.Add([PSCustomObject]@{ Index = $idx; Level = 2; Text = $t })
+    } elseif (($st -match "(Heading|Título)\s*3\b") -or ($t -match "^\d+\.\d+\s+")) {
+      $headingMeta.Add([PSCustomObject]@{ Index = $idx; Level = 3; Text = $t })
+    } elseif (($st -match "(Heading|Título)\s*4\b") -or ($t -match "^\d+\.\d+\.\d+\s+")) {
+      $headingMeta.Add([PSCustomObject]@{ Index = $idx; Level = 4; Text = $t })
+    } elseif ($t.Length -le 95 -and $p.Range.Bold -eq -1 -and ($t -notmatch "^(Figura|Tabla)\s+\d+") -and ($t -notmatch "^Nota\.")) {
+      $headingMeta.Add([PSCustomObject]@{ Index = $idx; Level = 5; Text = $t })
+    }
+  }
+
+  $smartBreaksApplied = 0
+  for ($h = 0; $h -lt $headingMeta.Count; $h++) {
+    $cur = $headingMeta[$h]
+    if ($cur.Level -eq 2) { continue } # Capítulos ya tienen PageBreakBefore = -1
+
+    $p = $doc.Paragraphs.Item($cur.Index)
+    $rStart = $p.Range.Duplicate
+    $rStart.Collapse(1) # wdCollapseStart
+    $startPage = [int]$rStart.Information(3)
+    $startY = [double]$rStart.Information(6) # A4 printable Y: 72 pt .. 770 pt (altura útil = 698 pt)
+
+    # Si ya arranca arriba de la página (margen superior 72 pt + tolerancia 45 pt), no tocar
+    if ($startY -le 118.0) { continue }
+
+    # Buscar el último párrafo perteneciente a este bloque (antes del próximo encabezado de nivel <= actual)
+    $endIdx = $totalNow
+    for ($n = $h + 1; $n -lt $headingMeta.Count; $n++) {
+      if ($headingMeta[$n].Level -le $cur.Level) {
+        $endIdx = $headingMeta[$n].Index - 1
+        break
+      }
+    }
+    while ($endIdx -gt $cur.Index) {
+      $et = ($doc.Paragraphs.Item($endIdx).Range.Text -replace "[\r\n\a\x0b\x0c]+", "").Trim()
+      if ($et -or $doc.Paragraphs.Item($endIdx).Range.InlineShapes.Count -gt 0) { break }
+      $endIdx--
+    }
+
+    $endP = $doc.Paragraphs.Item($endIdx)
+    $rEnd = $endP.Range.Duplicate
+    $rEnd.Collapse(0) # wdCollapseEnd
+    $endPage = [int]$rEnd.Information(3)
+    $endY = [double]$rEnd.Information(6)
+
+    # Si todo el subapartado/bloque ya entra completo en la página actual, dejarlo allí (flujo natural)
+    if ($endPage -le $startPage) { continue }
+
+    $shouldBreak = $false
+    if ($cur.Level -in @(3, 4)) {
+      # Regla 1: Si el subtítulo empieza por debajo del 35% útil (Y >= 315 pt) y se parte a la página siguiente -> salto limpio
+      if ($startY -ge 315.0) {
+        $shouldBreak = $true
+      }
+      # Regla 2: Si el subapartado completo entra en UNA sola página al pasarlo a la siguiente (evita partir subapartados breves como 1.2)
+      elseif ($endPage -eq ($startPage + 1)) {
+        $estimatedHeightPts = (770.0 - $startY) + ($endY - 72.0)
+        if ($estimatedHeightPts -le 650.0) {
+          $shouldBreak = $true
+        }
+      }
+    } elseif ($cur.Level -eq 5) {
+      # Sub-bloques en negrita (ej. Beneficios principales, Límites deliberados del alcance, vistas de 3.5):
+      # Si empieza en la mitad inferior (Y >= 410 pt) y su bloque se parte, o si el bloque entero entra en 1 página -> pasar a la siguiente
+      if ($startY -ge 410.0) {
+        $shouldBreak = $true
+      } elseif ($endPage -eq ($startPage + 1)) {
+        $estimatedHeightPts = (770.0 - $startY) + ($endY - 72.0)
+        if ($estimatedHeightPts -le 620.0 -and $startY -ge 280.0) {
+          $shouldBreak = $true
+        }
+      }
+    }
+
+    if ($shouldBreak) {
+      $p.Format.PageBreakBefore = -1
+      $smartBreaksApplied++
+      $doc.Repaginate()
+    }
+  }
+
+  # Actualizar TOC y campos después de estabilizar todos los saltos de página
+  $doc.Repaginate()
+  $toc.Update()
+  $doc.Fields.Update() | Out-Null
+  $toc.Update()
+  $doc.Repaginate()
 
   # 5. Guardar DOCX y exportar PDF
   $officeVersion = "$($word.Version) (build $($word.Build))"
@@ -276,12 +540,12 @@ try {
   $doc = $null
 } finally {
   if ($null -ne $doc) {
-    try { $doc.Close(0) } catch {}
-    try { [System.Runtime.InteropServices.Marshal]::ReleaseComObject($doc) | Out-Null } catch {}
+    try { $doc.Close(0) } catch { $cleanupWarnings.Add("doc.Close: $($_.Exception.Message)") }
+    try { [System.Runtime.InteropServices.Marshal]::ReleaseComObject($doc) | Out-Null } catch { $cleanupWarnings.Add("doc.Release: $($_.Exception.Message)") }
   }
   if ($null -ne $word) {
-    try { $word.Quit() } catch {}
-    try { [System.Runtime.InteropServices.Marshal]::ReleaseComObject($word) | Out-Null } catch {}
+    try { $word.Quit() } catch { $cleanupWarnings.Add("word.Quit: $($_.Exception.Message)") }
+    try { [System.Runtime.InteropServices.Marshal]::ReleaseComObject($word) | Out-Null } catch { $cleanupWarnings.Add("word.Release: $($_.Exception.Message)") }
   }
   [GC]::Collect()
   [GC]::WaitForPendingFinalizers()
@@ -289,14 +553,16 @@ try {
 
 $docxHash = (Get-FileHash -Algorithm SHA256 -Path $resolvedDocx).Hash
 $pdfHash = (Get-FileHash -Algorithm SHA256 -Path $PdfPath).Hash
+$cleanupStatus = if ($cleanupWarnings.Count -eq 0) { "RELEASED_AND_GC_COLLECTED" } else { "RELEASED_WITH_WARNINGS: " + ($cleanupWarnings -join "; ") }
 $result = [ordered]@{
-  Status           = "PASS"
-  OfficeVersion    = $officeVersion
-  ComCleanupStatus = "RELEASED_AND_GC_COLLECTED"
-  Pages            = $pageCount
-  DocxPath         = $resolvedDocx
-  DocxSha256       = $docxHash
-  PdfPath          = $PdfPath
-  PdfSha256        = $pdfHash
+  Status             = "PASS"
+  OfficeVersion      = $officeVersion
+  ComCleanupStatus   = $cleanupStatus
+  SmartBreaksApplied = $smartBreaksApplied
+  Pages              = $pageCount
+  DocxPath           = $resolvedDocx
+  DocxSha256         = $docxHash
+  PdfPath            = $PdfPath
+  PdfSha256          = $pdfHash
 }
 $result | ConvertTo-Json -Depth 4

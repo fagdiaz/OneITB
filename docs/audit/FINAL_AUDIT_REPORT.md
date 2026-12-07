@@ -46,9 +46,7 @@ multi-sesión unmocked en CF-05), se registró el tag `v1.0.0-rc` sobre `d806822
 inmutable `37ed360`) y se verificó su publicación remota en `origin` (objeto `9faddd9`),
 quedando consolidado el Manifiesto oficial (`CANDIDATE_MANIFEST_RC.md`) y la materialización
 de la memoria técnica de 63 páginas con sus hallazgos ratificados bajo DF-05/DF-06 (DOC-07).
-La aceptación final de imprenta permanece condicionada a los controles editoriales pendientes
-del checklist y a la muestra física LG-01. No existe una nueva fecha institucional documentada
-para la mesa evaluadora. No corresponde declararlo listo para producción pública hasta validar
+La aceptación final de imprenta permanece condicionada a los controles editoriales del checklist y a la muestra física LG-01. La mesa oficial quedó inscripta y aceptada en SIU Guaraní para el **viernes 11 de diciembre de 2026, de 18:00 a 22:00** (**Tercer Turno Diciembre 2026**, *Prácticas Profesionalizantes III Regular TN*, ISFT N.º 197 Sede Avellaneda). No corresponde declararlo listo para producción pública hasta validar
 proveedores reales, Microsoft Entra con una cuenta organizacional, observabilidad de destino y
 controles adicionales de archivos.
 

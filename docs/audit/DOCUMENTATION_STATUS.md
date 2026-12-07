@@ -2,10 +2,10 @@
 
 | Dato de control | Valor |
 |---|---|
-| **Última revisión de este índice** | 2026-12-01 (Enmienda Minor Constitución `v2.1.0` `GOB-20261201-03` — enrutamiento 3-Pools Codex/Gemini 4/Anthropic sobre base `v2.0.0` ratificada en `GOB-20261201-01-R2`; Plan Modular R3 ratificado y remediación R2 de `GOB-20261201-02` completada en local; lote auditoría manual Estudiante sobre worktree del 2026-11-19; binarios históricos `v2_OFICIAL_IMPRENTA` separados de fuente `v3.0` provisional) |
+| **Última revisión de este índice** | 2026-12-07 (Constitución `v2.1.0` vigente (`GOB-20261201-03`), edición definitiva `v3.2` de la Memoria Técnica de 84 pp. y mesa oficial del 11/12/2026) |
 | **Estado funcional de referencia** | 117/117 ítems: 46 verificados `[V]` y 71 implementados `[I]`; Specs 202-218 son gates de calidad fuera del denominador |
 | **Clasificación del producto** | Release Candidate académico, core Feature Complete y Code Freeze operativo local |
-| **Situación de mesa** | La defensa planificada para el 7 de agosto de 2026 a las 09:00 no se realizó; no hay nueva fecha documentada |
+| **Situación de mesa** | Mesa oficial aceptada en SIU Guaraní: **11/12/2026, 18:00–22:00** (Tercer Turno Diciembre 2026 · PP3 Regular TN · ISFT N.º 197 Sede Avellaneda); antecedente histórico: 07/08/2026 no realizada |
 | **Fuentes normalizadas en esta pasada** | `AGENTS.md`, `README.md`, Spec 218/evidencia, `ROADMAP.md`, `FINAL_AUDIT_REPORT.md`, `DEVELOPMENT_LOG.md`, este índice, `CANDIDATE_MANIFEST_RC.md`, `CF05_UI_WALKTHROUGH.md`, `01-project-overview.md`, `DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md` y `GUIA_MAQUETACION_FINAL.md` |
 
 Este archivo no reemplaza al roadmap, a la arquitectura, al runbook ni a la auditoría.
@@ -13,10 +13,7 @@ Su función es identificar **qué documento gobierna cada decisión**, cuál es 
 revisión, qué materiales son derivados y qué debe actualizarse cuando cambia el código o
 la evidencia. No se utiliza para inferir que una feature funciona.
 
-La mesa del 07/08/2026 se conserva como antecedente histórico. El proceso posterior al
-preflight de Spec 218 no se completó: quedaron abiertos documentación final, refinamiento/
-cierre, T022, T023 y el gate integral. No hubo entrega, versión presentada, tag final ni
-`CF-06`; tampoco existe una nueva fecha institucional documentada.
+La mesa del 07/08/2026 se conserva como antecedente histórico (no hubo presentación en esa fecha). La convocatoria oficial vigente quedó inscripta y aceptada en SIU Guaraní para el **viernes 11 de diciembre de 2026, de 18:00 a 22:00** (**Tercer Turno Diciembre 2026**, *Prácticas Profesionalizantes III Regular TN*, ISFT N.º 197 Sede Avellaneda).
 
 ---
 

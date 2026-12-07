@@ -1,15 +1,15 @@
 %%{init: {"theme": "base", "themeVariables": {"primaryColor": "#dbeafe", "primaryTextColor": "#0f172a", "primaryBorderColor": "#1d4ed8", "gridColor": "#cbd5e1", "sectionBkgColor": "#f8fafc", "altSectionBkgColor": "#ffffff", "taskBkgColor": "#dbeafe", "taskBorderColor": "#1d4ed8", "doneTaskBkgColor": "#dbeafe", "doneTaskBorderColor": "#1e40af", "taskTextColor": "#0f172a", "taskTextDarkColor": "#0f172a", "doneTextColor": "#0f172a", "activeTaskBkgColor": "#ccfbf1", "activeTaskBorderColor": "#0f766e", "activeTextColor": "#0f172a"}, "gantt": {"leftPadding": 195, "rightPadding": 30, "topPadding": 48, "barHeight": 22, "barGap": 6, "fontSize": 12, "sectionFontSize": 13, "titleTopMargin": 18}}}%%
 gantt
-    title Calendarización OneITB23 — Plan Original (Abr–Jul) y Extensión RC (Ago–Dic 2026)
+    title Calendarización del Proyecto OneITB23 — Etapas de Desarrollo y Consolidación (2026)
     dateFormat YYYY-MM-DD
     axisFormat %d/%m
     todayMarker off
 
-    section 1. Descubrimiento (Plan Orig.)
+    section 1. Descubrimiento y Diseño
     Requerimientos y alcance           :done, a1, 2026-04-15, 2026-04-28
     Modelo de datos y arquitectura     :done, a2, 2026-04-24, 2026-05-08
 
-    section 2. Núcleo Técnico (Plan Orig.)
+    section 2. Núcleo Técnico
     API GraphQL, EF Core y Auth        :done, b1, 2026-05-04, 2026-05-26
     Base Frontend React y Apollo       :done, b2, 2026-05-11, 2026-05-30
 
@@ -18,7 +18,7 @@ gantt
     Hub académico, notas y CV ATS      :done, c2, 2026-06-02, 2026-06-28
     Chat RT, notificaciones y Empleos  :done, c3, 2026-06-15, 2026-07-10
 
-    section 4. Hardening y RC (Extensión)
-    Seguridad, Entra ID y B2B          :done, d1, 2026-07-08, 2026-08-05
-    Estabilización RC y CF-01..CF-06   :done, d2, 2026-08-10, 2026-11-18
-    Auditoría manual y entrega final   :active, d3, 2026-11-19, 2026-12-05
+    section 4. Seguridad y Cierre
+    Seguridad, Entra ID y Empleo B2B   :done, d1, 2026-07-08, 2026-08-05
+    Endurecimiento, pruebas y QA       :done, d2, 2026-08-10, 2026-11-18
+    Documentación y cierre integral    :done, d3, 2026-11-19, 2026-12-03

@@ -250,7 +250,7 @@ const DER_SHEETS = [
   {
     id: '07c-der-academico-comisiones-auditoria',
     title: 'DER OneITB23 (Vista 3/3) — Catálogo Académico, Comisiones y Auditoría',
-    subtitle: '13 entidades propietarias (incluye 6 entidades Spec 220) + 1 ref. externa (Users [07a]) · Todas las FKs Restrict',
+    subtitle: '13 entidades propietarias (catálogo, comisiones, regularidad y auditoría) + 1 ref. externa (Users [07a]) · Todas las FKs Restrict',
     entities: [
       // Left Column (7)
       { id: 'Users_Ref', table: 'ref: dbo.Users [Vista 07a]', group: 'stub', col: 0, attrs: [
@@ -285,32 +285,32 @@ const DER_SHEETS = [
         'Status · Score : decimal(5,2) (CK 0..10)',
       ]},
       // Right Column (7)
-      { id: 'CourseSections', table: 'dbo.CourseSections', group: 'spec220', col: 1, badge: 'SPEC 220', attrs: [
+      { id: 'CourseSections', table: 'dbo.CourseSections', group: 'spec220', col: 1, badge: 'CURSADA', attrs: [
         'PK Id : uniqueidentifier · FK,UX SubjectId : int',
         'UX Term : nvarchar(20) · UX Code : nvarchar(30)',
         'CreatedAtUtc : datetime2',
       ]},
-      { id: 'SectionInstructors', table: 'dbo.SectionInstructors', group: 'spec220', col: 1, badge: 'SPEC 220', attrs: [
+      { id: 'SectionInstructors', table: 'dbo.SectionInstructors', group: 'spec220', col: 1, badge: 'CURSADA', attrs: [
         'PK,FK SectionId : Guid → CourseSections',
         'PK,FK ProfessorId : Guid → Users',
         'AssignedAtUtc : datetime2',
       ]},
-      { id: 'SectionEnrollments', table: 'dbo.SectionEnrollments', group: 'spec220', col: 1, badge: 'SPEC 220', attrs: [
+      { id: 'SectionEnrollments', table: 'dbo.SectionEnrollments', group: 'spec220', col: 1, badge: 'CURSADA', attrs: [
         'PK,FK SectionId : Guid → CourseSections',
         'PK,FK StudentId : Guid → Users',
         'EnrolledAtUtc : datetime2',
       ]},
-      { id: 'SectionGrades', table: 'dbo.SectionGrades', group: 'spec220', col: 1, badge: 'SPEC 220', attrs: [
+      { id: 'SectionGrades', table: 'dbo.SectionGrades', group: 'spec220', col: 1, badge: 'CURSADA', attrs: [
         'PK Id : uniqueidentifier · FK AssignedById',
         'FK,UX (SectionId, StudentId) → Enrollments',
         'Status · Score (CK 0..10) · RV RowVersion',
       ]},
-      { id: 'EnrollmentStandings', table: 'dbo.EnrollmentStandings', group: 'spec220', col: 1, badge: 'SPEC 220', attrs: [
+      { id: 'EnrollmentStandings', table: 'dbo.EnrollmentStandings', group: 'spec220', col: 1, badge: 'REGULARIDAD', attrs: [
         'PK Id : Guid · FK StudentId · FK CareerId : int',
         'Term · Source · Status · IX (StudentId,CareerId)',
         'ValidFromUtc · ValidUntilUtc · RevokedAtUtc',
       ]},
-      { id: 'RegularStudentCertificates', table: 'dbo.RegularStudentCertificates', group: 'spec220', col: 1, badge: 'SPEC 220', attrs: [
+      { id: 'RegularStudentCertificates', table: 'dbo.RegularStudentCertificates', group: 'spec220', col: 1, badge: 'REGULARIDAD', attrs: [
         'PK Id : uniqueidentifier · FK StandingId',
         'FullName · CareerName · Term · IssuedAt',
       ]},
@@ -691,20 +691,20 @@ function buildSimpleDrawio(id, title, subtitle, boxes, edges) {
 
 const CHART_11_DRAWIO = buildSimpleDrawio(
   '11-cronograma-macro-2023-2026',
-  'Cronograma Macro Evolutivo OneITB23 (2023–2026) — Reconstrucción Respaldada por Historial',
-  'Evolución desde concepción inicial de la Tecnicatura hasta Release Candidate académico y cierre documental (sin fecha de defensa inventada)',
+  'Cronograma Macro Evolutivo OneITB23 (2023–2026)',
+  'Evolución integral desde el relevamiento inicial en el ISFT N.º 197 hasta la consolidación técnica y cierre documental',
   [
     { id: 'y23', x: 40,  y: 120, w: 250, h: 170, fill: '#eff6ff', stroke: '#1d4ed8', label: '2023 — Concepción y Prototipo\n• Relevamiento institucional ITB\n• Primeros wireframes y modelo base\n• Selección stack .NET + React' },
     { id: 'y24', x: 330, y: 120, w: 250, h: 170, fill: '#f0fdfa', stroke: '#0f766e', label: '2024 — Núcleo GraphQL y Datos\n• API HotChocolate + EF Core\n• Autenticación JWT/BCrypt\n• Muro social, carreras y materias' },
     { id: 'y25', x: 620, y: 120, w: 250, h: 170, fill: '#fffbeb', stroke: '#b45309', label: '2025 — Módulos Integrales\n• Hub académico y recursos\n• Mensajería privada WebSocket\n• Bolsa de empleo B2B y CV ATS' },
-    { id: 'y26a', x: 910, y: 120, w: 250, h: 170, fill: '#eef2ff', stroke: '#4338ca', label: '2026 (Abr–Ago) — Hardening\n• Specs 157–218: Entra ID PKCE\n• Seguridad, privacidad, 38 mig.\n• Mesa 07/08 postergada (hist.)' },
-    { id: 'y26b', x: 330, y: 390, w: 540, h: 160, fill: '#0f172a', stroke: '#2563eb', text: '#ffffff', label: '2026 (Ago–Dic) — Release Candidate y Cierre Documental\n• Certificación CF-01..CF-06 · Tag histórico v1.0.0-rc · 39 entidades EF Core\n• Auditoría manual por roles · Refinamiento integral DF-01..DF-08 y APA 7\n• Defensa final: pendiente de convocatoria institucional (sin fecha documentada)' },
+    { id: 'y26a', x: 910, y: 120, w: 250, h: 170, fill: '#eef2ff', stroke: '#4338ca', label: '2026 (Abr–Ago) — Seguridad\n• Integración Microsoft Entra PKCE\n• Autorización, privacidad y 38 mig.\n• Gestión de cursadas y empleo B2B' },
+    { id: 'y26b', x: 330, y: 390, w: 540, h: 160, fill: '#0f172a', stroke: '#2563eb', text: '#ffffff', label: '2026 (Ago–Dic) — Consolidación, Pruebas y Entrega Final\n• 837 pruebas automatizadas + 11 pruebas de concurrencia SQL Server 2022\n• Validación integral de los 6 roles y mensajería en tiempo real multi-sesión\n• Memoria técnica APA 7, diagramas vectoriales y presentación de defensa' },
   ],
   [
     { from: 'y23', to: 'y24', label: 'Base validada' },
     { from: 'y24', to: 'y25', label: 'Contratos core' },
-    { from: 'y25', to: 'y26a', label: 'Alcance 117/117' },
-    { from: 'y26a', to: 'y26b', label: 'Extensión RC' },
+    { from: 'y25', to: 'y26a', label: 'Alcance funcional' },
+    { from: 'y26a', to: 'y26b', label: 'Consolidación' },
   ]
 );
 
@@ -732,39 +732,39 @@ const CHART_11_HTML = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8
 </style></head><body><div class="wrap">
   <header class="hd">
     <h1>Cronograma Macro Evolutivo OneITB23 (2023–2026)</h1>
-    <p>Reconstrucción respaldada por historial de desarrollo y especificaciones · La mesa del 07/08/2026 no se realizó (sin fecha nueva documentada)</p>
+    <p>Evolución desde el relevamiento inicial de la tecnicatura hasta la consolidación técnica, pruebas automatizadas y entrega documental</p>
   </header>
   <section class="timeline">
     <article class="card"><span class="yr">2023</span><h3>Concepción y Diseño Base</h3><ul><li>Relevamiento de necesidades del ISFT N.º 197 (ITB).</li><li>Definición de actores y primeros wireframes.</li><li>Selección arquitectónica .NET + React + SQL.</li></ul></article>
     <article class="card c2"><span class="yr">2024</span><h3>Núcleo GraphQL y Datos</h3><ul><li>API HotChocolate (/graphql) y EF Core.</li><li>Autenticación JWT + hash BCrypt.</li><li>Muro académico, carreras, materias y perfil.</li></ul></article>
     <article class="card c3"><span class="yr">2025</span><h3>Expansión Funcional</h3><ul><li>Hub de recursos versionados y notas.</li><li>Chat privado y notificaciones WebSocket.</li><li>Bolsa de empleo B2B y editor CV ATS A4.</li></ul></article>
-    <article class="card c4"><span class="yr">2026 · Abr–Ago</span><h3>Hardening y Seguridad</h3><ul><li>Specs 157–218: Entra ID PKCE y onboarding B2B.</li><li>Autorización contextual, privacidad y 38 migraciones.</li><li>Postergación de la mesa planificada (07/08/2026).</li></ul></article>
+    <article class="card c4"><span class="yr">2026 · Abr–Ago</span><h3>Seguridad e Integración</h3><ul><li>Integración Microsoft Entra ID (PKCE) y alta B2B.</li><li>Autorización contextual, privacidad y 38 migraciones.</li><li>Módulo de cursadas, comisiones y regularidad.</li></ul></article>
   </section>
   <section class="rc-banner">
     <div>
-      <h2>2026 · Ago–Dic — Estabilización Release Candidate y Cierre Documental</h2>
-      <p>Consolidación de compuertas técnicas CF-01 a CF-06, modelo relacional verificado de 39 entidades EF Core, auditoría manual coordinada por roles (6 roles en español) y refinamiento modular de la memoria APA 7, diagramas y diapositivas bajo Code Freeze operativo.</p>
+      <h2>2026 · Ago–Dic — Estabilización, Auditoría y Documentación Final</h2>
+      <p>Endurecimiento de seguridad en API GraphQL y cargas binarias, verificación en vivo de los seis roles institucionales y mensajería en tiempo real multi-sesión, suite completa de pruebas automatizadas y edición integral de la memoria técnica APA 7.</p>
     </div>
     <div class="rc-pills">
-      <div class="pill"><span>Alcance Funcional</span>117 / 117 ítems</div>
-      <div class="pill"><span>Esquema EF Core</span>39 DbSets · 38 Mig.</div>
-      <div class="pill"><span>Gobernanza IA</span>Constitución v2.1.0</div>
-      <div class="pill"><span>Defensa Final</span>Fecha pendiente de mesa</div>
+      <div class="pill"><span>Alcance Funcional</span>100 % (117 / 117 ítems)</div>
+      <div class="pill"><span>Modelo de Datos</span>39 Entidades · 38 Mig.</div>
+      <div class="pill"><span>Calidad Verificada</span>837 Tests + 11 SQL</div>
+      <div class="pill"><span>Cobertura de Roles</span>6 Roles Institucionales</div>
     </div>
   </section>
-  <footer class="ft"><span>Naturaleza del gráfico: Reconstrucción histórica respaldada por DEVELOPMENT_LOG.md y ROADMAP.md</span><span>Fuente editable: drawio/11-cronograma-macro-2023-2026.drawio</span></footer>
+  <footer class="ft"><span>Elaboración propia — Evolución histórica del proyecto OneITB23</span><span>Fuente editable: drawio/11-cronograma-macro-2023-2026.drawio</span></footer>
 </div></body></html>`;
 
 const CHART_12_DRAWIO = buildSimpleDrawio(
   '12-calendario-scrum-dos-semanas',
-  'Calendario de Sprint Scrum de Dos Semanas — Cadencia Metodológica de Referencia',
-  'Modelo operativo iterativo adoptado con SpecKit y gobernanza multi-agente (reconstrucción metodológica de referencia)',
+  'Calendario de Sprint Scrum de Dos Semanas — Cadencia Metodológica',
+  'Modelo operativo iterativo adoptado para el desarrollo, revisión de seguridad y validación continua de OneITB23',
   [
-    { id: 's1', x: 40,  y: 110, w: 210, h: 130, fill: '#dbeafe', stroke: '#1d4ed8', label: 'Día 1 (Lun S1)\nSprint Planning\n• Selección 1 Spec activa\n• Lectura Constitución + Plan' },
-    { id: 's2', x: 280, y: 110, w: 280, h: 130, fill: '#f8fafc', stroke: '#475569', label: 'Días 2–5 (Mar–Vie S1)\nDiseño, Contratos y Core\n• Daily Sync (15 min)\n• Análisis EF / GraphQL / Apollo\n• Implementación acotada' },
-    { id: 's3', x: 590, y: 110, w: 280, h: 130, fill: '#f0fdfa', stroke: '#0f766e', label: 'Días 6–8 (Lun–Mié S2)\nHardening y Pruebas\n• Suites xUnit + Vitest\n• Revisión Canal 1 (Astra 6.2)\n• Correcciones falsables' },
-    { id: 's4', x: 900, y: 110, w: 260, h: 130, fill: '#fffbeb', stroke: '#b45309', label: 'Día 9 (Jue S2)\nEstabilización Preflight\n• speckit-stabilize (9 gates)\n• oxlint 0/0 + EF sin drift' },
-    { id: 's5', x: 350, y: 320, w: 500, h: 140, fill: '#0f172a', stroke: '#2563eb', text: '#ffffff', label: 'Día 10 (Vie S2) — Sprint Review, Retrospectiva y Cierre\n• Demo en vivo por roles institucionales\n• Actualización de ROADMAP.md, DEVELOPMENT_LOG.md y Manifiesto\n• Commit/Push explícito autorizado por el titular · Relevo limpio prompt.txt' },
+    { id: 's1', x: 40,  y: 110, w: 210, h: 130, fill: '#dbeafe', stroke: '#1d4ed8', label: 'Día 1 (Lun S1)\nSprint Planning\n• Selección de incremento\n• Criterios de aceptación' },
+    { id: 's2', x: 280, y: 110, w: 280, h: 130, fill: '#f8fafc', stroke: '#475569', label: 'Días 2–5 (Mar–Vie S1)\nDiseño, Contratos y Core\n• Daily Stand-up (15 min)\n• Contratos EF / GraphQL / Apollo\n• Implementación modular' },
+    { id: 's3', x: 590, y: 110, w: 280, h: 130, fill: '#f0fdfa', stroke: '#0f766e', label: 'Días 6–8 (Lun–Mié S2)\nPruebas y Revisión\n• Suites xUnit + Vitest\n• Revisión de seguridad y RBAC\n• Pruebas en vivo multi-rol' },
+    { id: 's4', x: 900, y: 110, w: 260, h: 130, fill: '#fffbeb', stroke: '#b45309', label: 'Día 9 (Jue S2)\nVerificación Integral\n• Build Release .NET + Vite\n• Análisis estático y EF Core' },
+    { id: 's5', x: 350, y: 320, w: 500, h: 140, fill: '#0f172a', stroke: '#2563eb', text: '#ffffff', label: 'Día 10 (Vie S2) — Sprint Review, Retrospectiva y Cierre\n• Demostración funcional por roles institucionales\n• Actualización de documentación técnica y registro de cambios\n• Integración verificada en el repositorio de control de versiones' },
   ],
   [
     { from: 's1', to: 's2' },
@@ -797,57 +797,57 @@ const CHART_12_HTML = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8
   .ft{font-size:12px;color:#64748b;font-weight:600;display:flex;justify-content:space-between;border-top:1px solid #cbd5e1;padding-top:8px}
 </style></head><body><div class="wrap">
   <header class="hd">
-    <h1>Calendario Scrum de Dos Semanas — Cadencia Metodológica de Referencia</h1>
-    <p>Reconstrucción metodológica de referencia basada en el protocolo SpecKit + Gobernanza Multi-Agente (Single-Spec Execution Invariant)</p>
+    <h1>Calendario Scrum de Dos Semanas — Cadencia Metodológica</h1>
+    <p>Organización iterativa por incrementos acotados con diseño de contratos, pruebas automatizadas y revisión técnica cruzada</p>
   </header>
   <div>
-    <div class="week-title">Semana 1 — Descubrimiento, Diseño de Contratos e Implementación Acotada</div>
+    <div class="week-title">Semana 1 — Planificación, Diseño de Contratos e Implementación Modular</div>
     <div class="week-grid">
-      <div class="day ceremony"><span class="d-tag">Día 1 · Lunes</span><h3>Sprint Planning</h3><p>Selección de una única Spec activa en <code>.specify/feature.json</code>, lectura de Constitución y definición de criterios DoD.</p></div>
-      <div class="day"><span class="d-tag">Día 2 · Martes</span><h3>Especificación y QA Previo</h3><p>Contratos GraphQL, impacto EF Core, caché Apollo y revisión de riesgos mediante <code>speckit-qa</code>.</p></div>
-      <div class="day"><span class="d-tag">Día 3 · Miércoles</span><h3>Implementación Backend</h3><p>Servicios de dominio, autorización contextual, migraciones revisadas y tests unitarios xUnit.</p></div>
-      <div class="day"><span class="d-tag">Día 4 · Jueves</span><h3>Implementación Frontend</h3><p>Componentes React 18, hooks Apollo, accesibilidad WCAG AA y pruebas Vitest focalizadas.</p></div>
-      <div class="day"><span class="d-tag">Día 5 · Viernes</span><h3>Integración Local</h3><p>Smoke controlado en Docker SQL + Kestrel + Vite, verificación de bordes de sesión y limpieza de procesos.</p></div>
+      <div class="day ceremony"><span class="d-tag">Día 1 · Lunes</span><h3>Sprint Planning</h3><p>Selección del objetivo del incremento, definición de criterios de aceptación y análisis de impacto en el dominio.</p></div>
+      <div class="day"><span class="d-tag">Día 2 · Martes</span><h3>Diseño y Contratos</h3><p>Especificación de esquema GraphQL, entidades EF Core, políticas de caché Apollo y validación previa de riesgos.</p></div>
+      <div class="day"><span class="d-tag">Día 3 · Miércoles</span><h3>Implementación Backend</h3><p>Servicios de dominio en .NET 8, reglas de autorización por rol, migraciones revisadas y pruebas unitarias xUnit.</p></div>
+      <div class="day"><span class="d-tag">Día 4 · Jueves</span><h3>Implementación Frontend</h3><p>Componentes React 18, integración Apollo Client, accesibilidad WCAG AA y pruebas automatizadas con Vitest.</p></div>
+      <div class="day"><span class="d-tag">Día 5 · Viernes</span><h3>Integración Local</h3><p>Pruebas de humo contra SQL Server en Docker, API Kestrel y Vite, validando sesiones, temas y limpieza de caché.</p></div>
     </div>
   </div>
   <div class="daily-bar">
-    <span>Ritual transversal (Días 2 a 9): Daily Sync acotado (15 min) · Control de impedimentos, deuda y presupuesto preventivo de contexto</span>
-    <span>Regla: 1 Spec activa por ciclo</span>
+    <span>Ritual transversal (Días 2 a 9): Daily Stand-up (15 min) · Seguimiento de avance, bloqueos y deuda técnica</span>
+    <span>Enfoque: 1 incremento verificado por ciclo</span>
   </div>
   <div>
-    <div class="week-title">Semana 2 — Auditoría Adversarial, Estabilización Preflight y Revisión</div>
+    <div class="week-title">Semana 2 — Revisión de Seguridad, Pruebas Multi-Rol y Cierre del Incremento</div>
     <div class="week-grid">
-      <div class="day qa"><span class="d-tag">Día 6 · Lunes</span><h3>Auditoría Canal 1</h3><p>Revisión adversarial de seguridad y arquitectura en <code>6.2 Astra</code> (read-only) sobre el diff saneado.</p></div>
-      <div class="day qa"><span class="d-tag">Día 7 · Martes</span><h3>Hardening Canal 2</h3><p>Remediación de hallazgos y regresiones falsables de concurrencia, WebSockets y caché en <code>6.2 Sol</code>.</p></div>
-      <div class="day qa"><span class="d-tag">Día 8 · Miércoles</span><h3>QA Multi-Rol</h3><p>Validación en vivo de los roles afectados, consola limpia, responsive 320–1440 px y temas claro/oscuro.</p></div>
-      <div class="day gate"><span class="d-tag">Día 9 · Jueves</span><h3>Preflight Stabilize</h3><p>Ejecución de <code>speckit-stabilize</code> (9 compuertas: Release .NET, Vitest, oxlint 0/0, EF sin drift y SQL separado).</p></div>
-      <div class="day close"><span class="d-tag">Día 10 · Viernes</span><h3>Review y Cierre</h3><p>Demo de incremento, actualización de ROADMAP/DEVELOPMENT_LOG, autorización explícita de commit y relevo en <code>prompt.txt</code>.</p></div>
+      <div class="day qa"><span class="d-tag">Día 6 · Lunes</span><h3>Revisión de Seguridad</h3><p>Auditoría cruzada de autorización GraphQL, privacidad de datos, validación de cargas y límites de consulta.</p></div>
+      <div class="day qa"><span class="d-tag">Día 7 · Martes</span><h3>Endurecimiento y Tests</h3><p>Remediación de hallazgos y expansión de pruebas de regresión, concurrencia SQL y suscripciones WebSocket.</p></div>
+      <div class="day qa"><span class="d-tag">Día 8 · Miércoles</span><h3>QA Multi-Rol</h3><p>Recorrido funcional en vivo por los roles afectados, consola sin errores, responsive 320–1440 px y modo oscuro.</p></div>
+      <div class="day gate"><span class="d-tag">Día 9 · Jueves</span><h3>Validación Pre-Cierre</h3><p>Compilación Release .NET y Vite, regresión completa (xUnit + Vitest), linter limpio y verificación de migraciones.</p></div>
+      <div class="day close"><span class="d-tag">Día 10 · Viernes</span><h3>Review y Retrospectiva</h3><p>Demostración del incremento, actualización de documentación técnica e integración controlada en Git.</p></div>
     </div>
   </div>
-  <footer class="ft"><span>Naturaleza del gráfico: Cadencia metodológica de referencia (no representa un calendario fechado de sprints pasados)</span><span>Fuente editable: drawio/12-calendario-scrum-dos-semanas.drawio</span></footer>
+  <footer class="ft"><span>Elaboración propia — Cadencia metodológica de referencia para los ciclos de desarrollo</span><span>Fuente editable: drawio/12-calendario-scrum-dos-semanas.drawio</span></footer>
 </div></body></html>`;
 
 const CHART_13_DRAWIO = buildSimpleDrawio(
   '13-red-pert-ruta-critica',
-  'Red PERT y Ruta Crítica de Cierre Técnico-Documental — Planificación Propuesta',
-  'Dependencias modulares MOD-00 a MOD-08 para emisión de entrega final (planificación propuesta sin fecha de defensa inventada)',
+  'Red PERT y Ruta Crítica de Cierre Técnico-Documental',
+  'Secuencia de dependencias de validación, documentación y empaquetado final de OneITB23',
   [
-    { id: 'n0', x: 30,  y: 250, w: 155, h: 90, fill: '#fee2e2', stroke: '#dc2626', label: 'MOD-00 (CRÍTICO)\nQA Manual 6 Roles\n& Integración SHA\n[Est: 4–6 h]' },
-    { id: 'n1', x: 225, y: 110, w: 160, h: 85, fill: '#eff6ff', stroke: '#2563eb', label: 'MOD-01..02 (Paralelo)\nManifiesto + Infog.\n300 DPI\n[Est: 2–3 h]' },
-    { id: 'n2', x: 225, y: 390, w: 160, h: 85, fill: '#eff6ff', stroke: '#2563eb', label: 'MOD-03 (Paralelo)\n39 Ent. + Mermaid\n+ DF-04 Draw.io\n[Est: 4–6 h]' },
-    { id: 'n3', x: 430, y: 250, w: 155, h: 90, fill: '#fee2e2', stroke: '#dc2626', label: 'MOD-04 (CRÍTICO)\n10 Capturas HD\n2880x1800 px\n[Est: 2–3 h]' },
-    { id: 'n4', x: 625, y: 250, w: 165, h: 90, fill: '#fee2e2', stroke: '#dc2626', label: 'MOD-05 (CRÍTICO)\n05A Toolchain +\n05B Memoria APA 7\n[Est: 4–5 h]' },
-    { id: 'n5', x: 830, y: 250, w: 160, h: 90, fill: '#fee2e2', stroke: '#dc2626', label: 'MOD-06 (CRÍTICO)\nDOCX/PDF + Audit\n100% Páginas\n[Est: 3–4 h]' },
-    { id: 'n6', x: 830, y: 410, w: 160, h: 80, fill: '#f0fdfa', stroke: '#0f766e', label: 'MOD-07\nPPTX 14 Slides +\nPaquete Maestro\n[Est: 2–3 h]' },
-    { id: 'n7', x: 1025, y: 250, w: 150, h: 90, fill: '#fee2e2', stroke: '#dc2626', label: 'MOD-08 (CRÍTICO)\nCierre Técnico,\nEditorial y LG-01\n[Est: 3–4 h]' },
+    { id: 'n0', x: 30,  y: 250, w: 155, h: 90, fill: '#fee2e2', stroke: '#dc2626', label: 'A · CRÍTICO\nQA Funcional 6 Roles\ny Congelamiento\n[Est: 4–6 h]' },
+    { id: 'n1', x: 225, y: 110, w: 160, h: 85, fill: '#eff6ff', stroke: '#2563eb', label: 'B · Paralelo\nCifras, Tablas e\nInfografía 300 DPI\n[Est: 2–3 h]' },
+    { id: 'n2', x: 225, y: 390, w: 160, h: 85, fill: '#eff6ff', stroke: '#2563eb', label: 'C · Paralelo\nDER 39 Entidades,\nUML y Gestión\n[Est: 4–6 h]' },
+    { id: 'n3', x: 430, y: 250, w: 155, h: 90, fill: '#fee2e2', stroke: '#dc2626', label: 'D · CRÍTICO\nCapturas Reales\nUI y CV ATS A4\n[Est: 2–3 h]' },
+    { id: 'n4', x: 625, y: 250, w: 165, h: 90, fill: '#fee2e2', stroke: '#dc2626', label: 'E · CRÍTICO\nMaquetación APA 7\ny Generación DOCX\n[Est: 4–5 h]' },
+    { id: 'n5', x: 830, y: 250, w: 160, h: 90, fill: '#fee2e2', stroke: '#dc2626', label: 'F · CRÍTICO\nRevisión Visual\n100 % Páginas PDF\n[Est: 3–4 h]' },
+    { id: 'n6', x: 830, y: 410, w: 160, h: 80, fill: '#f0fdfa', stroke: '#0f766e', label: 'G · Defensa\nPresentación 14\nLáminas y Guion\n[Est: 2–3 h]' },
+    { id: 'n7', x: 1025, y: 250, w: 150, h: 90, fill: '#fee2e2', stroke: '#dc2626', label: 'H · CRÍTICO\nEmpaquetado Final\ne Impresión Color\n[Est: 3–4 h]' },
   ],
   [
     { from: 'n0', to: 'n3', color: '#dc2626', width: 3, label: 'Ruta Crítica' },
-    { from: 'n1', to: 'n4', color: '#2563eb', width: 1.8, label: 'Reconcil.' },
-    { from: 'n2', to: 'n4', color: '#2563eb', width: 1.8, label: 'DF-04' },
+    { from: 'n1', to: 'n4', color: '#2563eb', width: 1.8, label: 'Activos' },
+    { from: 'n2', to: 'n4', color: '#2563eb', width: 1.8, label: 'Diagramas' },
     { from: 'n3', to: 'n4', color: '#dc2626', width: 3, label: 'Crítica' },
     { from: 'n4', to: 'n5', color: '#dc2626', width: 3, label: 'Crítica' },
-    { from: 'n5', to: 'n6', color: '#0f766e', width: 1.8 },
+    { from: 'n4', to: 'n6', color: '#0f766e', width: 1.8, label: 'Paralelo' },
     { from: 'n5', to: 'n7', color: '#dc2626', width: 3, label: 'Crítica' },
     { from: 'n6', to: 'n7', color: '#0f766e', width: 1.8 },
   ]
@@ -866,13 +866,13 @@ const CHART_13_HTML = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8
   .ft{font-size:12px;color:#64748b;font-weight:600;display:flex;justify-content:space-between;border-top:1px solid #cbd5e1;padding-top:8px}
 </style></head><body><div class="wrap">
   <header class="hd">
-    <h1>Red PERT y Ruta Crítica de Cierre Técnico-Documental (Planificación Propuesta)</h1>
-    <p>Secuencia de dependencias modulares MOD-00 a MOD-08 con esfuerzos estimados (horas efectivas) · Sin fecha de defensa inventada</p>
+    <h1>Red PERT y Ruta Crítica de Cierre Técnico-Documental</h1>
+    <p>Secuencia de dependencias de validación, documentación APA 7 y empaquetado final de entrega (esfuerzos estimados en horas efectivas)</p>
   </header>
   <div class="legend-bar">
     <span><i class="sw" style="background:#fee2e2;border:2px solid #dc2626"></i>Ruta Crítica (holgura = 0 · 16–22 h estimadas)</span>
-    <span><i class="sw" style="background:#eff6ff;border:2px solid #2563eb"></i>Rama Paralela Provisional (MOD-01 a MOD-03)</span>
-    <span><i class="sw" style="background:#f0fdfa;border:2px solid #0f766e"></i>Rama Defensa y Ensayos (MOD-07 / DF-08)</span>
+    <span><i class="sw" style="background:#eff6ff;border:2px solid #2563eb"></i>Rama Paralela de Activos y Diagramas</span>
+    <span><i class="sw" style="background:#f0fdfa;border:2px solid #0f766e"></i>Rama de Defensa Oral y Ensayos</span>
   </div>
   <div class="svg-box">
     <svg viewBox="0 0 1120 490" width="1120" height="490" xmlns="http://www.w3.org/2000/svg">
@@ -889,19 +889,19 @@ const CHART_13_HTML = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8
       <path d="M 465 85 L 605 85 L 605 190" fill="none" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrBlue)"/>
       <path d="M 90 295 L 90 405 L 290 405" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrBlue)"/>
       <path d="M 465 405 L 605 405 L 605 300" fill="none" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrBlue)"/>
-      <path d="M 832 295 L 832 360" fill="none" stroke="#0f766e" stroke-width="2.2" marker-end="url(#arrTeal)"/>
+      <path d="M 610 295 L 610 410 L 750 410" fill="none" stroke="#0f766e" stroke-width="2.2" marker-end="url(#arrTeal)"/>
       <path d="M 915 410 L 1035 410 L 1035 300" fill="none" stroke="#0f766e" stroke-width="2.2" marker-end="url(#arrTeal)"/>
-      <g transform="translate(10,195)"><rect width="165" height="100" rx="12" fill="#fee2e2" stroke="#dc2626" stroke-width="2.5"/><text x="82" y="24" text-anchor="middle" font-size="12" font-weight="800" fill="#991b1b">MOD-00 · CRÍTICO</text><text x="82" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">QA Manual 6 Roles</text><text x="82" y="63" text-anchor="middle" font-size="11.5" fill="#334155">e Integración SHA limpio</text><text x="82" y="85" text-anchor="middle" font-size="11" font-weight="800" fill="#b91c1c">Est.: 4–6 h · Holgura 0</text></g>
-      <g transform="translate(295,35)"><rect width="170" height="100" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2.2"/><text x="85" y="24" text-anchor="middle" font-size="12" font-weight="800" fill="#1e40af">MOD-01 y MOD-02</text><text x="85" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Manifiesto APA 7 e</text><text x="85" y="63" text-anchor="middle" font-size="11.5" fill="#334155">Infografía 300 DPI</text><text x="85" y="85" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">Est.: 2–3 h (Paralelo)</text></g>
-      <g transform="translate(295,355)"><rect width="170" height="100" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2.2"/><text x="85" y="24" text-anchor="middle" font-size="12" font-weight="800" fill="#1e40af">MOD-03 · DF-04</text><text x="85" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Matriz 39 Entidades,</text><text x="85" y="63" text-anchor="middle" font-size="11.5" fill="#334155">Mermaid y .drawio</text><text x="85" y="85" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">Est.: 4–6 h (Paralelo)</text></g>
-      <g transform="translate(295,195)"><rect width="165" height="100" rx="12" fill="#fee2e2" stroke="#dc2626" stroke-width="2.5"/><text x="82" y="24" text-anchor="middle" font-size="12" font-weight="800" fill="#991b1b">MOD-04 · CRÍTICO</text><text x="82" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">10 Capturas HD</text><text x="82" y="63" text-anchor="middle" font-size="11.5" fill="#334155">Reales (2880×1800 px)</text><text x="82" y="85" text-anchor="middle" font-size="11" font-weight="800" fill="#b91c1c">Est.: 2–3 h · Holgura 0</text></g>
-      <g transform="translate(525,195)"><rect width="170" height="100" rx="12" fill="#fee2e2" stroke="#dc2626" stroke-width="2.5"/><text x="85" y="24" text-anchor="middle" font-size="12" font-weight="800" fill="#991b1b">MOD-05 · CRÍTICO</text><text x="85" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">05A Toolchain +</text><text x="85" y="63" text-anchor="middle" font-size="11.5" fill="#334155">05B Memoria APA 7</text><text x="85" y="85" text-anchor="middle" font-size="11" font-weight="800" fill="#b91c1c">Est.: 4–5 h · Holgura 0</text></g>
-      <g transform="translate(755,195)"><rect width="160" height="100" rx="12" fill="#fee2e2" stroke="#dc2626" stroke-width="2.5"/><text x="80" y="24" text-anchor="middle" font-size="12" font-weight="800" fill="#991b1b">MOD-06 · CRÍTICO</text><text x="80" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">DOCX / PDF + QA</text><text x="80" y="63" text-anchor="middle" font-size="11.5" fill="#334155">100% Páginas (4 Pas.)</text><text x="80" y="85" text-anchor="middle" font-size="11" font-weight="800" fill="#b91c1c">Est.: 3–4 h · Holgura 0</text></g>
-      <g transform="translate(755,365)"><rect width="160" height="90" rx="12" fill="#f0fdfa" stroke="#0f766e" stroke-width="2.2"/><text x="80" y="23" text-anchor="middle" font-size="12" font-weight="800" fill="#115e59">MOD-07 · DF-07/08</text><text x="80" y="43" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">PPTX 14 Slides +</text><text x="80" y="60" text-anchor="middle" font-size="11.5" fill="#334155">Paquete Maestro</text><text x="80" y="79" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">Est.: 2–3 h (+ ensayos)</text></g>
-      <g transform="translate(965,195)"><rect width="150" height="100" rx="12" fill="#0f172a" stroke="#dc2626" stroke-width="2.8"/><text x="75" y="24" text-anchor="middle" font-size="12" font-weight="800" fill="#fde68a">MOD-08 · CIERRE</text><text x="75" y="45" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">Técnico · Editorial</text><text x="75" y="63" text-anchor="middle" font-size="11.5" fill="#cbd5e1">y Logístico LG-01..05</text><text x="75" y="85" text-anchor="middle" font-size="11" font-weight="800" fill="#93c5fd">Est.: 3–4 h</text></g>
+      <g transform="translate(10,195)"><rect width="165" height="100" rx="12" fill="#fee2e2" stroke="#dc2626" stroke-width="2.5"/><text x="82" y="24" text-anchor="middle" font-size="12" font-weight="800" fill="#991b1b">A · CRÍTICO</text><text x="82" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">QA Funcional 6 Roles</text><text x="82" y="63" text-anchor="middle" font-size="11.5" fill="#334155">y Congelamiento Base</text><text x="82" y="85" text-anchor="middle" font-size="11" font-weight="800" fill="#b91c1c">Est.: 4–6 h · Holgura 0</text></g>
+      <g transform="translate(295,35)"><rect width="170" height="100" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2.2"/><text x="85" y="24" text-anchor="middle" font-size="12" font-weight="800" fill="#1e40af">B · PARALELO</text><text x="85" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Cifras, Tablas e</text><text x="85" y="63" text-anchor="middle" font-size="11.5" fill="#334155">Infografía 300 DPI</text><text x="85" y="85" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">Est.: 2–3 h (Paralelo)</text></g>
+      <g transform="translate(295,355)"><rect width="170" height="100" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2.2"/><text x="85" y="24" text-anchor="middle" font-size="12" font-weight="800" fill="#1e40af">C · PARALELO</text><text x="85" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">DER 39 Entidades,</text><text x="85" y="63" text-anchor="middle" font-size="11.5" fill="#334155">UML y Gestión</text><text x="85" y="85" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">Est.: 4–6 h (Paralelo)</text></g>
+      <g transform="translate(295,195)"><rect width="165" height="100" rx="12" fill="#fee2e2" stroke="#dc2626" stroke-width="2.5"/><text x="82" y="24" text-anchor="middle" font-size="12" font-weight="800" fill="#991b1b">D · CRÍTICO</text><text x="82" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Capturas Reales</text><text x="82" y="63" text-anchor="middle" font-size="11.5" fill="#334155">UI + CV ATS A4</text><text x="82" y="85" text-anchor="middle" font-size="11" font-weight="800" fill="#b91c1c">Est.: 2–3 h · Holgura 0</text></g>
+      <g transform="translate(525,195)"><rect width="170" height="100" rx="12" fill="#fee2e2" stroke="#dc2626" stroke-width="2.5"/><text x="85" y="24" text-anchor="middle" font-size="12" font-weight="800" fill="#991b1b">E · CRÍTICO</text><text x="85" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Maquetación APA 7</text><text x="85" y="63" text-anchor="middle" font-size="11.5" fill="#334155">y Compilación DOCX</text><text x="85" y="85" text-anchor="middle" font-size="11" font-weight="800" fill="#b91c1c">Est.: 4–5 h · Holgura 0</text></g>
+      <g transform="translate(755,195)"><rect width="160" height="100" rx="12" fill="#fee2e2" stroke="#dc2626" stroke-width="2.5"/><text x="80" y="24" text-anchor="middle" font-size="12" font-weight="800" fill="#991b1b">F · CRÍTICO</text><text x="80" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Revisión Editorial</text><text x="80" y="63" text-anchor="middle" font-size="11.5" fill="#334155">100 % Páginas PDF</text><text x="80" y="85" text-anchor="middle" font-size="11" font-weight="800" fill="#b91c1c">Est.: 3–4 h · Holgura 0</text></g>
+      <g transform="translate(755,365)"><rect width="160" height="90" rx="12" fill="#f0fdfa" stroke="#0f766e" stroke-width="2.2"/><text x="80" y="23" text-anchor="middle" font-size="12" font-weight="800" fill="#115e59">G · DEFENSA</text><text x="80" y="43" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">PPTX 14 Láminas +</text><text x="80" y="60" text-anchor="middle" font-size="11.5" fill="#334155">Guion y Preguntas</text><text x="80" y="79" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">Est.: 2–3 h (+ ensayos)</text></g>
+      <g transform="translate(965,195)"><rect width="150" height="100" rx="12" fill="#0f172a" stroke="#dc2626" stroke-width="2.8"/><text x="75" y="24" text-anchor="middle" font-size="12" font-weight="800" fill="#fde68a">H · CIERRE</text><text x="75" y="45" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">Entrega Final,</text><text x="75" y="63" text-anchor="middle" font-size="11.5" fill="#cbd5e1">Impresión y Respaldo</text><text x="75" y="85" text-anchor="middle" font-size="11" font-weight="800" fill="#93c5fd">Est.: 3–4 h</text></g>
     </svg>
   </div>
-  <footer class="ft"><span>Naturaleza del gráfico: Planificación propuesta de cierre (no implica ejecución completada ni fecha de defensa confirmada)</span><span>Fuente editable: drawio/13-red-pert-ruta-critica.drawio</span></footer>
+  <footer class="ft"><span>Elaboración propia — Planificación de cierre técnico-documental y ruta crítica</span><span>Fuente editable: drawio/13-red-pert-ruta-critica.drawio</span></footer>
 </div></body></html>`;
 
 // ============================================================================

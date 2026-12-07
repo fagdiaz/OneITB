@@ -67,6 +67,7 @@ function toDataUri(filePath, mime) {
 function buildHtml(data, opts) {
   const logoBeltran = toDataUri(path.join(ENTREGA_ASSETS, 'logo-beltran-oficial.jpg'), 'image/jpeg');
   const logoBa = toDataUri(path.join(ENTREGA_ASSETS, 'logo-ba-educacion.jpg'), 'image/jpeg');
+  const logoOneItb = toDataUri(path.join(ENTREGA_ASSETS, 'logo-oneitb.png'), 'image/png');
 
   const slidesHtml = data.slides.map((s, idx) => {
     const [title, subtitle, pills, visual, notes, refs, nodes] = s;
@@ -204,20 +205,19 @@ function buildHtml(data, opts) {
       <img class="ba" src="${logoBa}" alt="Dirección General de Cultura y Educación" />
     </div>
     <div class="cover-main">
+      <div style="text-align:center;margin-bottom:10pt;"><img src="${logoOneItb}" alt="OneITB23" style="height:40pt;width:auto;" /></div>
       <div class="kicker">Práctica Profesionalizante III · TSAS · ISFT N.° 197</div>
       <h1>OneITB23 — Paquete Maestro de Defensa Oral</h1>
       <p class="lead">Compendio operativo unificado para la mesa evaluadora: síntesis de las ${data.slides.length} diapositivas, guion cronometrado de exposición (22–25 min) y banco de ${data.qa.length} preguntas y respuestas técnicas con trazabilidad directa al código fuente.</p>
       <table class="meta-table">
-        <tr><td>Alumno</td><td>Francisco Díaz</td></tr>
-        <tr><td>Mesa evaluadora</td><td>Saldivar Sebastian Alfredo (presidente) · Benitez Silvio Daniel (vocal)</td></tr>
+        <tr><td>Alumnos</td><td><strong>Díaz, Francisco Agustín</strong>; Díaz, Leandro Dante; Enríquez, Rodrigo</td></tr>
+        <tr><td>Mesa evaluadora</td><td>Saldivar, Sebastián Alfredo (presidente) · Benitez, Silvio Daniel (vocal)</td></tr>
+        <tr><td>Mesa de examen</td><td>Viernes 11 de diciembre de 2026 · 18:00 a 22:00 · Tercer Turno Diciembre 2026 · PP3 Regular TN (ISFT N.° 197 Sede Avellaneda)</td></tr>
         <tr><td>Versión editorial</td><td>${esc(opts.version)}</td></tr>
-        <tr><td>Fecha de corte</td><td>${esc(opts.cutoffDate)}</td></tr>
-        <tr><td>SHA candidato trazado</td><td><code>${esc(opts.sha)}</code></td></tr>
-        <tr><td>Defensa original (07/08/2026)</td><td>No realizada (nueva fecha no documentada)</td></tr>
-        <tr><td>Fuente estructurada</td><td><code>docs/academic/defense/defense-content.json</code></td></tr>
+        <tr><td>Ciclo lectivo</td><td>2026</td></tr>
       </table>
     </div>
-    <div class="footer-note">Generado determinísticamente mediante <code>scripts/docs-build/build-master-packet.mjs</code> (MOD-07).</div>
+    <div class="footer-note">OneITB23 — Práctica Profesionalizante III · ISFT N.° 197 Sede Avellaneda.</div>
   </section>
 
   <h2 class="section-title">1. Estructura y Notas de las ${data.slides.length} Diapositivas</h2>

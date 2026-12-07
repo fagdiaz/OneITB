@@ -29,6 +29,7 @@ function parseArgs(argv) {
     pandoc: '',
     dryRun: false,
   };
+  let explicitMaquetacion = false;
   for (let i = 2; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--dry-run') { args.dryRun = true; continue; }
@@ -38,11 +39,15 @@ function parseArgs(argv) {
     else if (a === '--out-name') { args.outName = val; i += 1; }
     else if (a === '--manifest') { args.manifest = path.resolve(REPO_ROOT, val); i += 1; }
     else if (a === '--input') { args.input = path.resolve(REPO_ROOT, val); i += 1; }
-    else if (a === '--maquetacion') { args.maquetacion = path.resolve(REPO_ROOT, val); i += 1; }
+    else if (a === '--maquetacion') { args.maquetacion = path.resolve(REPO_ROOT, val); explicitMaquetacion = true; i += 1; }
     else if (a === '--out-dir') { args.outDir = path.resolve(REPO_ROOT, val); i += 1; }
     else if (a === '--reference') { args.reference = path.resolve(REPO_ROOT, val); i += 1; }
     else if (a === '--pandoc') { args.pandoc = val; i += 1; }
     else { throw new Error(`Argumento desconocido: ${a}`); }
+  }
+  const defaultOutDir = path.join(ENTREGA_DIR, 'salida');
+  if (!explicitMaquetacion && path.resolve(args.outDir) !== path.resolve(defaultOutDir)) {
+    args.maquetacion = path.join(args.outDir, `${args.outName}.maquetacion.md`);
   }
   if (!args.version || !args.cutoffDate || !args.outName) {
     throw new Error('Parámetros obligatorios: --version, --cutoff-date y --out-name');
@@ -83,7 +88,11 @@ function main() {
 
   // 1. Pre-flight: validar existencia de todos los recursos referenciados en el manifiesto
   const missingAssets = [];
-  for (const key of ['beltran', 'baEducacion']) {
+  for (const key of ['beltran', 'baEducacion', 'oneitb']) {
+    if (!manifest.coverLogos[key]) {
+      missingAssets.push(`coverLogos.${key} faltante en manifest`);
+      continue;
+    }
     const p = path.join(ENTREGA_DIR, manifest.coverLogos[key].path);
     if (!fs.existsSync(p)) missingAssets.push(manifest.coverLogos[key].path);
   }
@@ -117,17 +126,17 @@ function main() {
   }
 
   const coverBlock = [
-    `![](${manifest.coverLogos.beltran.path}){width=${manifest.coverLogos.beltran.widthIn}in}`,
-    `![](${manifest.coverLogos.baEducacion.path}){width=${manifest.coverLogos.baEducacion.widthIn}in}`,
+    `![](${manifest.coverLogos.beltran.path}){width=${manifest.coverLogos.beltran.widthIn}in} \u00A0\u00A0\u00A0 ![](${manifest.coverLogos.baEducacion.path}){width=${manifest.coverLogos.baEducacion.widthIn}in}`,
     '**INSTITUTO SUPERIOR DE FORMACIÓN TÉCNICA N.° 197 — INSTITUTO TECNOLÓGICO BELTRÁN**',
     '**TECNICATURA SUPERIOR EN ANÁLISIS DE SISTEMAS**',
     '**PRÁCTICA PROFESIONALIZANTE III**',
+    `![](${manifest.coverLogos.oneitb.path}){width=${manifest.coverLogos.oneitb.widthIn}in}`,
     '**OneITB23 — Plataforma Web Integrada de Comunidad Académica, Seguimiento y Empleabilidad**',
-    'Memoria Técnica Integral y Manual de Usuario (Normas APA 7.ª Edición)',
-    '**Alumno:** Francisco Díaz',
-    '**Mesa evaluadora:** Saldivar Sebastian Alfredo (presidente) y Benitez Silvio Daniel (vocal)',
-    `**Ciclo lectivo:** 2026 | **Versión:** ${opts.version} | **Fecha de corte:** ${opts.cutoffDate}`,
-    '**Defensa originalmente prevista:** 7 de agosto de 2026, 09:00 (no realizada; nueva fecha no documentada)',
+    'Memoria Técnica Integral y Manual de Usuario',
+    '**Alumnos:** **Díaz, Francisco Agustín**; Díaz, Leandro Dante; Enríquez, Rodrigo',
+    '**Mesa evaluadora:** Saldivar, Sebastián Alfredo (presidente) y Benitez, Silvio Daniel (vocal)',
+    '**Mesa de examen:** Viernes 11 de diciembre de 2026 · 18:00 a 22:00 · Tercer Turno Diciembre 2026 (Prácticas Profesionalizantes III Regular TN · ISFT N.° 197 Sede Avellaneda)',
+    `**Ciclo lectivo:** 2026 | **Versión:** ${opts.version}`,
     PAGE_BREAK.trim(),
     '**Índice General**',
     '[TOC_PLACEHOLDER]',
@@ -139,8 +148,8 @@ function main() {
   md = md.replace(/^[ \t]*---[ \t]*\r?$/gm, '');
   // Garantizar línea en blanco antes de cada encabezado Markdown (requerido por Pandoc blank_before_header)
   md = md.replace(/([^\r\n])\r?\n(#{1,4}\s+)/g, '$1\n\n$2');
-  // Salto de página limpio antes de §8 Referencias Bibliográficas (APA 7 §2.12)
-  md = md.replace(/(## 8\. REFERENCIAS BIBLIOGR[ÁA]FICAS)/i, `${PAGE_BREAK.trim()}\n\n$1`);
+  // Los saltos de capítulo (## 1. .. ## 8.) se aplican determinísticamente vía PageBreakBefore en finalize-word-pdf.ps1
+  // evitando páginas en blanco dobles antes de §8 Referencias Bibliográficas.
 
   // 4. Sustitución declarativa de figuras: modo preferido FIGURE_SLOT (MOD-05B) o fallback legacy Mermaid
   const slotMarkerRegex = /<!--\s*FIGURE_SLOT:([a-z0-9-]+)\s*-->/gi;

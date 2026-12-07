@@ -27,8 +27,10 @@ alcanzando una línea base core certificada de 803 pruebas automatizadas (396 ba
 `PREFLIGHT_CERTIFIED_6cd5295.json` y ratificada por auditoría independiente de Canal 1 Astra).
 Como hito histórico previo, la Spec 218 ejecutó 234/234 backend y 252/252 frontend al 08/08/2026.
 La defensa planificada para el 7 de agosto de 2026 no ocurrió porque no se completaron a tiempo
-la documentación final, el refinamiento/cierre y la auditoría manual coordinada. No existe una
-nueva fecha documentada. El detalle de compuertas y verificación se administra en el
+la documentación final, el refinamiento/cierre y la auditoría manual coordinada. La mesa oficial
+quedó inscripta y aceptada en SIU Guaraní para el **viernes 11 de diciembre de 2026, de 18:00 a
+22:00** (**Tercer Turno Diciembre 2026**, *Prácticas Profesionalizantes III Regular TN*, ISFT N.º
+197 Sede Avellaneda). El detalle de compuertas y verificación se administra en el
 [Roadmap](docs/project_docs/ROADMAP.md), el
 [Manifiesto Oficial RC](docs/audit/CANDIDATE_MANIFEST_RC.md) y el
 [Runbook](docs/audit/RUNBOOK_DEV.md).

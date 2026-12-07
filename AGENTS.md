@@ -6,10 +6,12 @@
 immutable at `37ed360`, CF-01 to CF-05 certified, local tag `v1.0.0-rc` registered, with final
 documentary package, visual assets, and external-provider acceptance gates still open.
 
-The defense planned for 2026-08-07 at 09:00 did not occur because the final
+The defense originally planned for 2026-08-07 at 09:00 did not occur because the final
 documentation, code refinement/closure, and coordinated manual audit were not completed
-in time. Preserve that date as history, do not describe a commit or version as presented,
-and do not invent a replacement date.
+in time. Preserve 2026-08-07 as historical antecedent and do not describe a commit or
+version as already presented. The official exam table accepted in SIU Guaraní is
+**Friday, 2026-12-11, 18:00–22:00** (*Tercer Turno Diciembre 2026 · Prácticas
+Profesionalizantes III Regular TN · ISFT N.º 197 Sede Avellaneda*).
 
 ## 1. Mandatory Context And Precedence
 

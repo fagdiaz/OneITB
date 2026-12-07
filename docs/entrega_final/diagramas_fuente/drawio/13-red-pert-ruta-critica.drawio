@@ -5,46 +5,46 @@
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
-        <mxCell id="2" value="Red PERT y Ruta Crítica de Cierre Técnico-Documental — Planificación Propuesta" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=18;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="30" y="16" width="1140" height="30" as="geometry"/></mxCell>
-        <mxCell id="3" value="Dependencias modulares MOD-00 a MOD-08 para emisión de entrega final (planificación propuesta sin fecha de defensa inventada)" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=11;fontColor=#475569;" vertex="1" parent="1"><mxGeometry x="30" y="46" width="1140" height="22" as="geometry"/></mxCell>
-        <mxCell id="4" value="MOD-00 (CRÍTICO)
-QA Manual 6 Roles
-&amp; Integración SHA
+        <mxCell id="2" value="Red PERT y Ruta Crítica de Cierre Técnico-Documental" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=18;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="30" y="16" width="1140" height="30" as="geometry"/></mxCell>
+        <mxCell id="3" value="Secuencia de dependencias de validación, documentación y empaquetado final de OneITB23" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=11;fontColor=#475569;" vertex="1" parent="1"><mxGeometry x="30" y="46" width="1140" height="22" as="geometry"/></mxCell>
+        <mxCell id="4" value="A · CRÍTICO
+QA Funcional 6 Roles
+y Congelamiento
 [Est: 4–6 h]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;strokeWidth=2;fontColor=#0f172a;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="30" y="250" width="155" height="90" as="geometry"/></mxCell>
-        <mxCell id="5" value="MOD-01..02 (Paralelo)
-Manifiesto + Infog.
-300 DPI
+        <mxCell id="5" value="B · Paralelo
+Cifras, Tablas e
+Infografía 300 DPI
 [Est: 2–3 h]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#2563eb;strokeWidth=2;fontColor=#0f172a;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="225" y="110" width="160" height="85" as="geometry"/></mxCell>
-        <mxCell id="6" value="MOD-03 (Paralelo)
-39 Ent. + Mermaid
-+ DF-04 Draw.io
+        <mxCell id="6" value="C · Paralelo
+DER 39 Entidades,
+UML y Gestión
 [Est: 4–6 h]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#2563eb;strokeWidth=2;fontColor=#0f172a;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="225" y="390" width="160" height="85" as="geometry"/></mxCell>
-        <mxCell id="7" value="MOD-04 (CRÍTICO)
-10 Capturas HD
-2880x1800 px
+        <mxCell id="7" value="D · CRÍTICO
+Capturas Reales
+UI y CV ATS A4
 [Est: 2–3 h]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;strokeWidth=2;fontColor=#0f172a;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="430" y="250" width="155" height="90" as="geometry"/></mxCell>
-        <mxCell id="8" value="MOD-05 (CRÍTICO)
-05A Toolchain +
-05B Memoria APA 7
+        <mxCell id="8" value="E · CRÍTICO
+Maquetación APA 7
+y Generación DOCX
 [Est: 4–5 h]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;strokeWidth=2;fontColor=#0f172a;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="625" y="250" width="165" height="90" as="geometry"/></mxCell>
-        <mxCell id="9" value="MOD-06 (CRÍTICO)
-DOCX/PDF + Audit
-100% Páginas
+        <mxCell id="9" value="F · CRÍTICO
+Revisión Visual
+100 % Páginas PDF
 [Est: 3–4 h]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;strokeWidth=2;fontColor=#0f172a;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="830" y="250" width="160" height="90" as="geometry"/></mxCell>
-        <mxCell id="10" value="MOD-07
-PPTX 14 Slides +
-Paquete Maestro
+        <mxCell id="10" value="G · Defensa
+Presentación 14
+Láminas y Guion
 [Est: 2–3 h]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f0fdfa;strokeColor=#0f766e;strokeWidth=2;fontColor=#0f172a;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="830" y="410" width="160" height="80" as="geometry"/></mxCell>
-        <mxCell id="11" value="MOD-08 (CRÍTICO)
-Cierre Técnico,
-Editorial y LG-01
+        <mxCell id="11" value="H · CRÍTICO
+Empaquetado Final
+e Impresión Color
 [Est: 3–4 h]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;strokeWidth=2;fontColor=#0f172a;fontSize=12;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="1025" y="250" width="150" height="90" as="geometry"/></mxCell>
         <mxCell id="12" value="Ruta Crítica" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#dc2626;strokeWidth=3;endArrow=classic;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="4" target="7"><mxGeometry relative="1" as="geometry"/></mxCell>
-        <mxCell id="13" value="Reconcil." style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2563eb;strokeWidth=1.8;endArrow=classic;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="5" target="8"><mxGeometry relative="1" as="geometry"/></mxCell>
-        <mxCell id="14" value="DF-04" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2563eb;strokeWidth=1.8;endArrow=classic;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="6" target="8"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="13" value="Activos" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2563eb;strokeWidth=1.8;endArrow=classic;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="5" target="8"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="14" value="Diagramas" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2563eb;strokeWidth=1.8;endArrow=classic;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="6" target="8"><mxGeometry relative="1" as="geometry"/></mxCell>
         <mxCell id="15" value="Crítica" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#dc2626;strokeWidth=3;endArrow=classic;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="7" target="8"><mxGeometry relative="1" as="geometry"/></mxCell>
         <mxCell id="16" value="Crítica" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#dc2626;strokeWidth=3;endArrow=classic;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="8" target="9"><mxGeometry relative="1" as="geometry"/></mxCell>
-        <mxCell id="17" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0f766e;strokeWidth=1.8;endArrow=classic;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="9" target="10"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="17" value="Paralelo" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0f766e;strokeWidth=1.8;endArrow=classic;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="8" target="10"><mxGeometry relative="1" as="geometry"/></mxCell>
         <mxCell id="18" value="Crítica" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#dc2626;strokeWidth=3;endArrow=classic;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="9" target="11"><mxGeometry relative="1" as="geometry"/></mxCell>
         <mxCell id="19" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0f766e;strokeWidth=1.8;endArrow=classic;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="10" target="11"><mxGeometry relative="1" as="geometry"/></mxCell>
       </root>

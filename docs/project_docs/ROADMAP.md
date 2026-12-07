@@ -23,8 +23,10 @@ administran como gates separados y no inflan ni reducen el 117/117.
 La defensa planificada para el **7 de agosto de 2026 a las 09:00 no ocurrió**. No se
 completaron a tiempo la documentación final, el refinamiento/cierre del código y la
 auditoría manual coordinada. El preflight verde de Spec 218 se conserva como evidencia
-histórica válida, pero no hubo versión presentada, tag final ni cierre de `CF-06`. No hay
-una nueva fecha de defensa documentada.
+histórica válida, y no hubo versión presentada en esa fecha. La mesa oficial quedó
+inscripta y aceptada en SIU Guaraní para el **viernes 11 de diciembre de 2026, de 18:00 a
+22:00** (**Tercer Turno Diciembre 2026**, mesa *Prácticas Profesionalizantes III Regular
+TN*, **ISFT N.º 197 Sede Avellaneda**).
 
 Las Specs 194-196 verificaron los recorridos principales, la infraestructura local y la
 base demo canónica. La Spec 197 implementó Microsoft Entra ID; la 198 incorporó el alta
