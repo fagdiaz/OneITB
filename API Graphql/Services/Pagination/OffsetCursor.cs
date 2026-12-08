@@ -6,11 +6,13 @@ namespace Services.Pagination
     {
         private const string Prefix = "offset:";
 
+        // offset -> codifica el entero con prefijo offset: en UTF-8 y Base64 -> cursor
         public static string Encode(int offset)
         {
             return Convert.ToBase64String(Encoding.UTF8.GetBytes($"{Prefix}{offset}"));
         }
 
+        // Cursor -> decodifica offset no negativo -> entero, cero si nulo o blanco, error si es inválido
         public static int Decode(string? cursor)
         {
             if (string.IsNullOrWhiteSpace(cursor))

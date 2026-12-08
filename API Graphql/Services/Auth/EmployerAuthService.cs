@@ -37,6 +37,7 @@ namespace Services.Auth
             _timeProvider = timeProvider;
         }
 
+        // Email/CUIT -> envía a Empleador activo con MagicLink si coincide solicitud aprobada -> acuse neutro
         public async Task<MagicLinkRequestPayload> RequestMagicLinkAsync(
             string email,
             string cuit,
@@ -97,6 +98,7 @@ namespace Services.Auth
             return CreateAcceptedPayload();
         }
 
+        // Solicitud aprobada -> envía bienvenida a su Empleador activo con MagicLink habilitado -> enlace
         public async Task SendWelcomeMagicLinkAsync(
             Guid employerRequestId,
             CancellationToken cancellationToken = default)
@@ -126,6 +128,7 @@ namespace Services.Auth
                 cancellationToken);
         }
 
+        // Token -> busca por SHA-256 y consume enlace de Empleador activo con MagicLink habilitado -> JWT
         public async Task<string> LoginWithMagicLinkAsync(
             string token,
             CancellationToken cancellationToken = default)
@@ -164,6 +167,7 @@ namespace Services.Auth
             return _jwtTokenService.IssueAccessToken(user);
         }
 
+        // ID y hora -> consume enlace vigente sin uso vía ExecuteUpdateAsync atómico en BD relacional -> bool
         private async Task<bool> TryConsumeMagicLinkAsync(
             Guid magicLinkId,
             DateTime utcNow,
@@ -197,6 +201,7 @@ namespace Services.Auth
             return true;
         }
 
+        // Email -> rechaza vacío, blancos o más de 256 caracteres y recorta -> minúsculas invariantes
         private static string NormalizeEmail(string email)
         {
             if (string.IsNullOrWhiteSpace(email) || email.Length > 256)
@@ -205,6 +210,7 @@ namespace Services.Auth
             return email.Trim().ToLowerInvariant();
         }
 
+        // Token -> recorta espacios y exige 64 dígitos hexadecimales -> minúsculas invariantes
         private static string NormalizeToken(string token)
         {
             if (string.IsNullOrWhiteSpace(token))
@@ -220,6 +226,7 @@ namespace Services.Auth
             return normalized;
         }
 
+        // Cuenta -> invalida previos y guarda SHA-256 -> enlace de 15 min, borra ante fallo sin cancelación
         private async Task IssueAndSendMagicLinkAsync(
             User user,
             string subject,
@@ -273,6 +280,7 @@ namespace Services.Auth
             }
         }
 
+        // Cuenta -> marca enlaces sin uso vía ExecuteUpdateAsync en BD relacional o tracking -> IsUsed = true
         private async Task InvalidatePriorLinksAsync(
             Guid accountId,
             CancellationToken cancellationToken)
@@ -303,6 +311,7 @@ namespace Services.Auth
                     .Build());
         }
 
+        // Credencial -> calcula SHA-256 sobre UTF-8 -> digest hexadecimal en minúsculas
         private static string ComputeTokenDigest(string credential)
         {
             byte[] digest = SHA256.HashData(

@@ -26,6 +26,7 @@ namespace Services.Accounts
             _passwordHasher = passwordHasher;
         }
 
+        // LoginInput -> autentica usuario activo con cuenta, gestiona bloqueo y rehash -> AuthPayload con JWT
         public async Task<AuthPayload> Login(
             LoginInput input,
             CancellationToken cancellationToken = default)
@@ -96,6 +97,7 @@ namespace Services.Accounts
             return _uow.Accounts.GetById(id);
         }
 
+        // Fallo de autenticación -> crea error GraphQL genérico -> AUTH_INVALID_CREDENTIALS
         private static GraphQLException CreateAuthenticationError()
         {
             return new GraphQLException(
@@ -105,6 +107,7 @@ namespace Services.Accounts
                     .Build());
         }
 
+        // Fin de bloqueo y hora UTC -> redondea minutos restantes hacia arriba, mínimo 1 -> ACCOUNT_LOCKED
         private static GraphQLException CreateLockoutError(DateTime lockoutEnd, DateTime utcNow)
         {
             int minutes = Math.Max(1, (int)Math.Ceiling((lockoutEnd - utcNow).TotalMinutes));

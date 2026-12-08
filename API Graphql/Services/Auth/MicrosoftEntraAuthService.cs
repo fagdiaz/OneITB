@@ -34,6 +34,7 @@ namespace Services.Auth
             _logger = logger;
         }
 
+        // Token Entra -> limita por cliente, delega validación y limita por tenant/sujeto -> acceso local
         public async Task<AuthPayload> LoginAsync(
             string accessToken,
             string clientSource,
@@ -123,6 +124,7 @@ namespace Services.Auth
             }
         }
 
+        // Identidad -> exige vínculo previo para roles privilegiados o crea Estudiante -> JWT si está activo
         private async Task<AuthPayload> LinkOrProvisionAsync(
             MicrosoftEntraIdentity identity,
             string? correlationId,
@@ -231,6 +233,7 @@ namespace Services.Auth
             }
         }
 
+        // Cuenta -> admite vínculo vacío o exige proveedor, tenant y sujeto coincidentes -> continúa o falla
         private static void EnsureCompatibleLink(
             Account account,
             MicrosoftEntraIdentity identity)
@@ -265,9 +268,11 @@ namespace Services.Auth
             }
         }
 
+        // Rol -> detecta Administrador, Moderador, Profesor o Empleador -> exige vínculo administrado
         private static bool RequiresApprovedPrivilegedLink(string role) =>
             role is "Administrador" or "Moderador" or "Profesor" or "Empleador";
 
+        // Rechazo -> guarda auditoría anónima y registra fallos de guardado -> propaga cancelación solicitada
         private async Task RecordRejectedAuditSafelyAsync(
             string code,
             string? correlationId,
@@ -296,6 +301,7 @@ namespace Services.Auth
             }
         }
 
+        // Resultado Entra -> serializa proveedor, resultado y código -> AuditLog con correlación acotada
         private AuditLog CreateAudit(
             Guid? actorUserId,
             string outcome,
@@ -320,6 +326,7 @@ namespace Services.Auth
             };
         }
 
+        // CorrelationId -> recorta espacios y limita a 128 caracteres -> valor acotado o null si vacío
         private static string? BoundCorrelationId(string? correlationId)
         {
             string? value = correlationId?.Trim();

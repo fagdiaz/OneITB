@@ -10,6 +10,7 @@ namespace Services.Auth
         private const int MinimumSigningKeyBytes = 32;
         private const int DefaultAccessTokenMinutes = 120;
 
+        // JWT -> exige Key ≥32 B UTF-8, ≥12 chars distintos, Issuer/Audience con texto, 0<vida≤1d -> opciones
         public JwtTokenOptions(
             string key,
             string issuer,
@@ -38,6 +39,7 @@ namespace Services.Auth
         public string Audience { get; }
         public TimeSpan AccessTokenLifetime { get; }
 
+        // Jwt:AccessTokenMinutes -> lee entero 1–1440 o usa 120 si falta o está en blanco -> opciones JWT
         public static JwtTokenOptions FromConfiguration(IConfiguration configuration)
         {
             ArgumentNullException.ThrowIfNull(configuration);

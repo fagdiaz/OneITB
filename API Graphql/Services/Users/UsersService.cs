@@ -55,6 +55,7 @@ namespace Services.Users
             _careerAssignments = careerAssignments;
         }
 
+        // Registro -> exige Estudiante y email institucional, aplica Hash -> alta o error genérico de cuenta
         public async Task<UserPayload> RegisterAsync(
             RegisterInput input,
             CancellationToken cancellationToken = default)
@@ -125,6 +126,7 @@ namespace Services.Users
             return new UserPayload(user.Id, true, "Usuario registrado exitosamente en el sistema académico.");
         }
 
+        // UpdateProfileInput -> valida Biography (500), Phone (50) y LinkedIn (200) -> perfil y CV guardados
         public async Task<UpdateProfilePayload> UpdateProfileAsync(
             UpdateProfileInput input,
             CancellationToken cancellationToken = default)
@@ -168,6 +170,7 @@ namespace Services.Users
             return new UpdateProfilePayload(user.Id, true, "Perfil actualizado exitosamente.");
         }
 
+        // userId e isPublic -> actualiza IsPublicProfile si la cuenta está activa -> visibilidad guardada
         public async Task<UserPayload> ToggleProfilePrivacyAsync(
             Guid userId,
             bool isPublic,
@@ -186,6 +189,7 @@ namespace Services.Users
             return new UserPayload(user.Id, true, $"Perfil configurado como {visibility}.");
         }
 
+        // Destino no administrador -> exige rol válido y clave del admin activo para promover -> rol guardado
         public async Task<UserPayload> UpdateUserRoleAsync(
             Guid operatorUserId,
             Guid userId,
@@ -225,6 +229,7 @@ namespace Services.Users
             return new UserPayload(user.Id, true, "Rol actualizado exitosamente.");
         }
 
+        // userId e isActive -> cambia IsActive si el usuario existe y no es Administrador -> estado guardado
         public async Task<UserPayload> UpdateUserStatusAsync(
             Guid userId,
             bool isActive,
@@ -240,6 +245,7 @@ namespace Services.Users
             return new UserPayload(user.Id, true, "Estado actualizado exitosamente.");
         }
 
+        // userId y hours -> aplica o prorroga de 1 a 168 horas salvo a Administrador -> MutedUntil guardado
         public async Task<UserPayload> SilenceUserAsync(
             Guid userId,
             int hours,
@@ -261,6 +267,7 @@ namespace Services.Users
             return new UserPayload(user.Id, true, $"Usuario silenciado hasta {user.MutedUntil:yyyy-MM-dd HH:mm} UTC.");
         }
 
+        // User -> agrega el usuario y confirma la unidad de trabajo -> usuario persistido
         public async Task<User> CreateAsync(
             User user,
             CancellationToken cancellationToken = default)
@@ -296,6 +303,7 @@ namespace Services.Users
             return string.Equals(user.Role, "Administrador", StringComparison.OrdinalIgnoreCase);
         }
 
+        // Rol solicitado -> recorta y coteja Estudiante sin distinguir mayúsculas -> Estudiante o rechazo
         private static string NormalizePublicRegistrationRole(string? role)
         {
             if (!string.Equals(
@@ -311,6 +319,7 @@ namespace Services.Users
             return PublicRegistrationRole;
         }
 
+        // CareerIds -> filtra IDs positivos distintos y exige una carrera activa -> ID único
         private async Task<int[]> GetActiveRegistrationCareerIdsAsync(
             IReadOnlyList<int>? careerIds,
             CancellationToken cancellationToken)
@@ -339,6 +348,7 @@ namespace Services.Users
             return activeCareerIds;
         }
 
+        // Lista de experiencias no nula -> valida hasta 50 y reemplaza en orden -> CvExperiences actualizadas
         private void ReplaceExperiences(User user, IReadOnlyList<CvExperienceInput>? inputs)
         {
             if (inputs == null) return;
@@ -363,6 +373,7 @@ namespace Services.Users
             }
         }
 
+        // Lista de estudios no nula -> valida hasta 50 y reemplaza en orden -> CvEducations actualizadas
         private void ReplaceEducations(User user, IReadOnlyList<CvEducationInput>? inputs)
         {
             if (inputs == null) return;
@@ -387,6 +398,7 @@ namespace Services.Users
             }
         }
 
+        // Lista de proyectos no nula -> valida hasta 50 y reemplaza en orden -> CvProjects actualizados
         private void ReplaceProjects(User user, IReadOnlyList<CvProjectInput>? inputs)
         {
             if (inputs == null) return;
@@ -411,6 +423,7 @@ namespace Services.Users
             }
         }
 
+        // Lista de habilidades no nula -> valida hasta 100 y reemplaza en orden -> CvSkills actualizadas
         private void ReplaceSkills(User user, IReadOnlyList<CvSkillInput>? inputs)
         {
             if (inputs == null) return;
@@ -431,6 +444,7 @@ namespace Services.Users
             }
         }
 
+        // Lista de idiomas no nula -> valida hasta 50 y reemplaza en orden -> CvLanguages actualizados
         private void ReplaceLanguages(User user, IReadOnlyList<CvLanguageInput>? inputs)
         {
             if (inputs == null) return;
@@ -451,6 +465,7 @@ namespace Services.Users
             }
         }
 
+        // Lista y máximo de la sección -> rechaza el exceso de registros -> límite de filas aplicado
         private static void EnsureCount<T>(IReadOnlyList<T> inputs, int maxCount, string sectionName)
         {
             if (inputs.Count > maxCount)
@@ -459,6 +474,7 @@ namespace Services.Users
             }
         }
 
+        // Valor obligatorio -> recorta y valida presencia y longitud -> texto normalizado o excepción
         private static string NormalizeRequired(string? value, int maxLength, string fieldName)
         {
             string? normalized = NormalizeOptional(value, maxLength, fieldName);
@@ -470,6 +486,7 @@ namespace Services.Users
             return normalized;
         }
 
+        // Valor opcional -> recorta, convierte blancos a null y rechaza excesos -> texto acotado o null
         private static string? NormalizeOptional(string? value, int maxLength, string fieldName)
         {
             if (string.IsNullOrWhiteSpace(value))
@@ -486,6 +503,7 @@ namespace Services.Users
             return normalized;
         }
 
+        // AvatarUrl -> valida tope de 500 y prefijo /uploads/ o URI absoluta -> URL normalizada o null
         private static string? NormalizeAvatarUrl(string? avatarUrl)
         {
             string? normalized = NormalizeOptional(avatarUrl, 500, "avatar");
@@ -503,22 +521,26 @@ namespace Services.Users
             return normalized;
         }
 
+        // Email obligatorio -> recorta, valida hasta 100 caracteres y pasa a minúsculas -> email normalizado
         private static string NormalizeEmail(string? email)
         {
             return NormalizeRequired(email, 100, "email").ToLowerInvariant();
         }
 
+        // Nombre obligatorio -> valida presencia y longitud y aplica formato es-AR -> nombre normalizado
         private static string NormalizeNameRequired(string? value, int maxLength, string fieldName)
         {
             return NormalizeToTitleCase(NormalizeRequired(value, maxLength, fieldName));
         }
 
+        // Nombre opcional -> valida longitud y aplica formato es-AR si hay texto -> nombre normalizado o null
         private static string? NormalizeNameOptional(string? value, int maxLength, string fieldName)
         {
             string? normalized = NormalizeOptional(value, maxLength, fieldName);
             return normalized != null ? NormalizeToTitleCase(normalized) : null;
         }
 
+        // Texto no blanco -> recorta, pasa a minúsculas y aplica ToTitleCase de es-AR -> texto normalizado
         private static string NormalizeToTitleCase(string value)
         {
             if (string.IsNullOrWhiteSpace(value)) return value;

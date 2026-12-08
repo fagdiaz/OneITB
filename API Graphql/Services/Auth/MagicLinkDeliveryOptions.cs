@@ -5,6 +5,7 @@ namespace Services.Auth
 {
     public sealed class MagicLinkDeliveryOptions
     {
+        // FrontendBaseUrl -> valida URI absoluta HTTP(S) y extrae la autoridad con esquema -> URL base
         public MagicLinkDeliveryOptions(string frontendBaseUrl)
         {
             if (!Uri.TryCreate(frontendBaseUrl, UriKind.Absolute, out Uri? baseUri) ||
@@ -20,6 +21,7 @@ namespace Services.Auth
 
         public string FrontendBaseUrl { get; }
 
+        // URL base -> exige HTTPS en Production y suple blanco fuera con http://localhost:5173 -> opciones
         public static MagicLinkDeliveryOptions FromConfiguration(
             IConfiguration configuration,
             bool isProduction)

@@ -27,6 +27,7 @@ namespace Services.EmployerOnboarding
             _timeProvider = timeProvider;
         }
 
+        // Solicitud -> descarta señuelos y conflictos o intenta guardar Pending -> acuse genérico
         public async Task<EmployerRequestSubmissionPayload> SubmitAsync(
             EmployerRequestInput input,
             CancellationToken cancellationToken = default)
@@ -84,6 +85,7 @@ namespace Services.EmployerOnboarding
             return CreateAcceptedSubmission(publicReference);
         }
 
+        // status y rango -> filtra y pagina por CreatedAt e Id descendentes -> página con total y avance
         public async Task<EmployerRequestPage> GetPageAsync(
             EmployerRequestStatus? status,
             int first,
@@ -113,6 +115,7 @@ namespace Services.EmployerOnboarding
                 nextOffset < totalCount ? nextOffset : null);
         }
 
+        // Pending -> aprueba y crea User Empleador y Account con magic link -> outbox de correo Pending
         public async Task<EmployerRequestActionPayload> ApproveAsync(
             Guid requestId,
             Guid adminUserId,
@@ -219,6 +222,7 @@ namespace Services.EmployerOnboarding
                 "Cuenta de empleador creada. El correo de bienvenida quedó pendiente de entrega.");
         }
 
+        // solicitud Pending y reason -> valida el motivo y marca Rejected -> rechazo auditado
         public async Task<EmployerRequestActionPayload> RejectAsync(
             Guid requestId,
             string reason,
@@ -270,6 +274,7 @@ namespace Services.EmployerOnboarding
                 "Solicitud rechazada.");
         }
 
+        // Approved con ProvisionedUserId -> crea o reinicia el outbox -> reenvío de bienvenida Pending
         public async Task<EmployerRequestActionPayload> ResendWelcomeAsync(
             Guid requestId,
             Guid adminUserId,
@@ -335,6 +340,7 @@ namespace Services.EmployerOnboarding
                 "El reenvío quedó pendiente de entrega.");
         }
 
+        // requestId -> busca EmployerRequest con seguimiento -> solicitud o error si no existe
         private async Task<EmployerRequest> GetTrackedRequestAsync(
             Guid requestId,
             CancellationToken cancellationToken)
@@ -346,6 +352,7 @@ namespace Services.EmployerOnboarding
                 "No se encontró la solicitud de empleador.");
         }
 
+        // acción -> serializa values y acota correlationId a 120 -> AuditLog agregado al contexto
         private void AddAudit(
             Guid adminUserId,
             string? correlationId,
@@ -369,6 +376,7 @@ namespace Services.EmployerOnboarding
             });
         }
 
+        // base de datos -> inicia transacción Serializable si es relacional -> transacción o null
         private async Task<IDbContextTransaction?> BeginSerializableTransactionAsync(
             CancellationToken cancellationToken)
         {
@@ -379,6 +387,7 @@ namespace Services.EmployerOnboarding
                 : null;
         }
 
+        // transaction -> confirma si existe -> Task de CommitAsync o Task.CompletedTask
         private static Task CommitAsync(
             IDbContextTransaction? transaction,
             CancellationToken cancellationToken)
@@ -388,6 +397,7 @@ namespace Services.EmployerOnboarding
                 : transaction.CommitAsync(cancellationToken);
         }
 
+        // transaction -> revierte si existe -> Task de RollbackAsync o Task.CompletedTask
         private static Task RollbackAsync(
             IDbContextTransaction? transaction,
             CancellationToken cancellationToken)
@@ -399,6 +409,7 @@ namespace Services.EmployerOnboarding
 
         private DateTime UtcNow() => _timeProvider.GetUtcNow().UtcDateTime;
 
+        // id -> convierte los primeros 10 hexadecimales a mayúsculas -> acuse genérico con referencia
         private static EmployerRequestSubmissionPayload CreateAcceptedSubmission(Guid id)
         {
             return new EmployerRequestSubmissionPayload(
@@ -407,6 +418,7 @@ namespace Services.EmployerOnboarding
                 GenericSubmissionMessage);
         }
 
+        // contactName -> separa la primera palabra del resto -> nombre y apellido con valores por defecto
         private static (string FirstName, string LastName) SplitContactName(string contactName)
         {
             string[] parts = contactName.Split(
@@ -420,6 +432,7 @@ namespace Services.EmployerOnboarding
             };
         }
 
+        // reason -> recorta y exige un motivo de hasta 500 caracteres -> motivo válido o error
         private static string NormalizeReason(string reason)
         {
             if (string.IsNullOrWhiteSpace(reason))

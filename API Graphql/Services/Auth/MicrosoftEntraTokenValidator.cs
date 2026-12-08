@@ -17,6 +17,7 @@ namespace Services.Auth
             MapInboundClaims = false
         };
 
+        // options -> crea el gestor de configuración OIDC -> inicializa el validador
         public MicrosoftEntraTokenValidator(MicrosoftEntraOptions options)
             : this(
                 options,
@@ -32,6 +33,7 @@ namespace Services.Auth
             _configurationManager = configurationManager;
         }
 
+        // JWT con Entra habilitado -> valida con OIDC y reintenta una vez si falta la clave -> identidad
         public async Task<MicrosoftEntraIdentity> ValidateAsync(
             string accessToken,
             CancellationToken cancellationToken = default)
@@ -79,6 +81,7 @@ namespace Services.Auth
             }
         }
 
+        // JWT y JWKS -> valida firma, issuer, audience y vigencia, y exige exp y RS256 -> identidad validada
         private MicrosoftEntraIdentity ValidateWithConfiguration(
             string accessToken,
             OpenIdConnectConfiguration configuration)
@@ -116,6 +119,7 @@ namespace Services.Auth
             return ReadIdentity(principal);
         }
 
+        // Claims -> exige tid permitido, oid, RequiredScope en scp y dominio de correo -> identidad Entra
         private MicrosoftEntraIdentity ReadIdentity(ClaimsPrincipal principal)
         {
             string tenantId = NormalizeTenantId(
@@ -159,6 +163,7 @@ namespace Services.Auth
                 lastName);
         }
 
+        // issuer y tid del JWT -> verifica tenant permitido y URL v2.0 de ese tenant -> issuer aceptado
         private string ValidateIssuer(
             string issuer,
             SecurityToken securityToken,
@@ -187,6 +192,7 @@ namespace Services.Auth
             return issuer;
         }
 
+        // tenantId -> exige GUID no vacío -> cadena en formato D
         private static string NormalizeTenantId(string? tenantId)
         {
             return Guid.TryParse(tenantId, out Guid parsedTenantId) &&
@@ -195,6 +201,7 @@ namespace Services.Auth
                     : throw new SecurityTokenInvalidIssuerException();
         }
 
+        // Claims -> consulta preferred_username, email y upn -> primer valor con texto o error si supera 150
         private static string ReadEmail(ClaimsPrincipal principal)
         {
             foreach (string claimType in new[] { "preferred_username", "email", "upn" })
@@ -207,6 +214,7 @@ namespace Services.Auth
             throw Reject("ENTRA_INVALID_TOKEN");
         }
 
+        // name y email -> completa nombres ausentes y los recorta -> hasta 100 caracteres por nombre
         private static void PopulateMissingNames(
             ClaimsPrincipal principal,
             string email,
@@ -226,6 +234,7 @@ namespace Services.Auth
             lastName = lastName[..Math.Min(lastName.Length, 100)];
         }
 
+        // principal y claimType -> exige un claim no vacío dentro de maxLength -> valor obligatorio
         private static string ReadBoundedClaim(
             ClaimsPrincipal principal,
             string claimType,
@@ -237,6 +246,7 @@ namespace Services.Auth
                 : value;
         }
 
+        // principal y claimType -> recorta el primer claim y verifica maxLength -> valor o cadena vacía
         private static string ReadOptionalClaim(
             ClaimsPrincipal principal,
             string claimType,
@@ -248,6 +258,7 @@ namespace Services.Auth
             return value;
         }
 
+        // options -> configura metadata OIDC y JWKS por HTTPS -> gestor con URL según Enabled
         private static ConfigurationManager<OpenIdConnectConfiguration>
             CreateConfigurationManager(MicrosoftEntraOptions options)
         {

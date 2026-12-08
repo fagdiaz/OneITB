@@ -44,6 +44,7 @@ namespace Services.Auth
     {
         public static MicrosoftEntraRateLimitDecision Allowed() => new(true, null);
 
+        // retryAfter -> eleva a cero las esperas negativas -> rechazo con RetryAfter no negativo
         public static MicrosoftEntraRateLimitDecision Rejected(TimeSpan retryAfter) =>
             new(false, retryAfter < TimeSpan.Zero ? TimeSpan.Zero : retryAfter);
     }

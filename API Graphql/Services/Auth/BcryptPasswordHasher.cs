@@ -12,6 +12,7 @@ namespace Services.Auth
             _options = options ?? throw new ArgumentNullException(nameof(options));
         }
 
+        // Clave no nula ni vacía -> aplica bcrypt con WorkFactor configurado -> hash
         public string Hash(string password)
         {
             if (string.IsNullOrEmpty(password))
@@ -20,6 +21,7 @@ namespace Services.Auth
             return BCrypt.Net.BCrypt.HashPassword(password, _options.WorkFactor);
         }
 
+        // Clave y hash -> verifica con bcrypt -> false sin clave, con hash en blanco o por SaltParseException
         public bool Verify(string password, string passwordHash)
         {
             if (string.IsNullOrEmpty(password) || string.IsNullOrWhiteSpace(passwordHash))
@@ -35,6 +37,7 @@ namespace Services.Auth
             }
         }
 
+        // Hash -> lee el costo del tercer segmento -> true si <4 segmentos, costo no entero o < WorkFactor
         public bool NeedsRehash(string passwordHash)
         {
             if (string.IsNullOrWhiteSpace(passwordHash))

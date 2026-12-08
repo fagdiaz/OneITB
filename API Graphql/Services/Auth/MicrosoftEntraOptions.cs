@@ -40,6 +40,7 @@ namespace Services.Auth
         public string Authority => $"https://login.microsoftonline.com/{TenantId}/v2.0";
         public string MetadataAddress => $"{Authority}/.well-known/openid-configuration";
 
+        // tenantId -> exige GUID no vacío -> permite cualquier tenant con common o solo el configurado
         public bool AllowsTenant(string tenantId)
         {
             if (!Guid.TryParse(tenantId, out Guid parsedTenantId) ||
@@ -55,6 +56,7 @@ namespace Services.Auth
                     StringComparison.OrdinalIgnoreCase);
         }
 
+        // EntraId -> valida y acota opciones si Enabled es true -> MaxTokenLength entre 1024 y 65536
         public static MicrosoftEntraOptions FromConfiguration(IConfiguration configuration)
         {
             bool enabled = bool.TryParse(
@@ -104,6 +106,7 @@ namespace Services.Auth
                 maxTokenLength);
         }
 
+        // configuration y key -> recorta espacios y exige un valor -> cadena obligatoria
         private static string ReadRequired(IConfiguration configuration, string key)
         {
             string? value = configuration[key]?.Trim();
@@ -112,6 +115,7 @@ namespace Services.Auth
                 : value;
         }
 
+        // valor obligatorio -> exige un GUID no vacío -> cadena en formato D
         private static string ReadRequiredGuid(IConfiguration configuration, string key)
         {
             string value = ReadRequired(configuration, key);
@@ -120,6 +124,7 @@ namespace Services.Auth
                 : throw new InvalidOperationException($"{key} must be a non-empty GUID.");
         }
 
+        // EntraId:TenantId -> admite common o un GUID no vacío -> autoridad normalizada
         private static string ReadTenantAuthority(IConfiguration configuration)
         {
             const string key = "EntraId:TenantId";

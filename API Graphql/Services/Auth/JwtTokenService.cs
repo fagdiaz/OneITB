@@ -16,6 +16,7 @@ namespace Services.Auth
         private readonly JwtSecurityTokenHandler _tokenHandler = new();
         private readonly SigningCredentials _signingCredentials;
 
+        // Opciones y reloj no nulos -> codifica Key en UTF-8 y configura HmacSha256 -> credenciales de firma
         public JwtTokenService(JwtTokenOptions options, TimeProvider timeProvider)
         {
             _options = options ?? throw new ArgumentNullException(nameof(options));
@@ -25,6 +26,7 @@ namespace Services.Auth
                 SecurityAlgorithms.HmacSha256);
         }
 
+        // User activo con Id no vacío y Role con texto -> firma claims con Email opcional -> JWT con vigencia
         public string IssueAccessToken(User user)
         {
             ArgumentNullException.ThrowIfNull(user);

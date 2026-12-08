@@ -24,6 +24,7 @@ namespace Services.EmployerOnboarding
         private static readonly TextInfo SpanishTextInfo =
             new CultureInfo("es-AR", false).TextInfo;
 
+        // input -> exige consentimiento y normaliza los campos -> NormalizedEmployerRequest
         public static NormalizedEmployerRequest Normalize(EmployerRequestInput input)
         {
             ArgumentNullException.ThrowIfNull(input);
@@ -51,6 +52,7 @@ namespace Services.EmployerOnboarding
                 comments);
         }
 
+        // value -> exige hasta 256, recorta y pasa a minúsculas -> email validado con EmailRegex
         public static string NormalizeEmail(string value)
         {
             if (string.IsNullOrWhiteSpace(value) || value.Length > 256)
@@ -63,6 +65,7 @@ namespace Services.EmployerOnboarding
             return normalized;
         }
 
+        // value -> extrae dígitos y exige 11 con verificador válido -> CUIT normalizado o error
         public static string NormalizeTaxId(string value)
         {
             string digits = new((value ?? string.Empty).Where(char.IsDigit).ToArray());
@@ -76,6 +79,7 @@ namespace Services.EmployerOnboarding
             return digits;
         }
 
+        // CUIT -> calcula 11 - (suma ponderada % 11), ajusta 11 a 0 y 10 a 9 -> validez del dígito final
         private static bool HasValidCuitChecksum(string digits)
         {
             ReadOnlySpan<int> weights = stackalloc[] { 5, 4, 3, 2, 7, 6, 5, 4, 3, 2 };
@@ -94,6 +98,7 @@ namespace Services.EmployerOnboarding
             return verifier == digits[10] - '0';
         }
 
+        // value -> exige hasta 50 y entre 7 y 20 dígitos -> solo dígitos y + inicial si existe
         private static string NormalizePhone(string value)
         {
             if (string.IsNullOrWhiteSpace(value) || value.Length > 50)
@@ -107,6 +112,7 @@ namespace Services.EmployerOnboarding
             return hasLeadingPlus ? $"+{digits}" : digits;
         }
 
+        // value y límites -> valida longitud y compacta espacios -> texto con titleCase es-AR opcional
         private static string NormalizeText(
             string value,
             int minimumLength,
@@ -128,6 +134,7 @@ namespace Services.EmployerOnboarding
                 : collapsed;
         }
 
+        // value y maximumLength -> valida longitud y compacta espacios -> texto normalizado o null si vacío
         private static string? NormalizeOptionalText(string? value, int maximumLength)
         {
             if (string.IsNullOrWhiteSpace(value))

@@ -9,6 +9,7 @@ namespace Services.Auth
         public const int MinimumWorkFactor = 10;
         public const int MaximumWorkFactor = 14;
 
+        // WorkFactor (12 por defecto) -> exige un valor de 10 a 14 -> opciones BCrypt
         public PasswordHashingOptions(int workFactor = DefaultWorkFactor)
         {
             if (workFactor is < MinimumWorkFactor or > MaximumWorkFactor)
@@ -22,6 +23,7 @@ namespace Services.Auth
 
         public int WorkFactor { get; }
 
+        // WorkFactor -> lee entero o usa 12 si falta o está en blanco -> opciones con rango 10–14
         public static PasswordHashingOptions FromConfiguration(IConfiguration configuration)
         {
             ArgumentNullException.ThrowIfNull(configuration);

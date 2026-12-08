@@ -6,6 +6,7 @@ namespace Services.Users
     {
         public const string DefaultInstitutionalDomain = "itbeltran.com.ar";
 
+        // Dominio opcional -> normaliza el valor o aplica el dominio por defecto -> InstitutionalDomain
         public PublicRegistrationPolicy(string? institutionalDomain = null)
         {
             InstitutionalDomain = NormalizeDomain(institutionalDomain);
@@ -13,6 +14,7 @@ namespace Services.Users
 
         public string InstitutionalDomain { get; }
 
+        // Email -> exige un solo @ interno y coteja el dominio sin distinguir mayúsculas -> coincidencia
         public bool IsInstitutionalEmail(string normalizedEmail)
         {
             int separator = normalizedEmail.LastIndexOf('@');
@@ -25,6 +27,7 @@ namespace Services.Users
                     StringComparison.OrdinalIgnoreCase);
         }
 
+        // Dominio -> recorta, quita @ iniciales y valida longitud y forma -> dominio en minúsculas
         private static string NormalizeDomain(string? value)
         {
             string normalized = string.IsNullOrWhiteSpace(value)
