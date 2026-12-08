@@ -1,3 +1,4 @@
+// ID publicación + location -> compone URL absoluta /post/:id codificada -> string
 export const buildPostShareUrl = (inquiryId, locationLike = window.location) => {
   if (!inquiryId) {
     throw new Error('No se pudo identificar la publicacion.');
@@ -8,6 +9,7 @@ export const buildPostShareUrl = (inquiryId, locationLike = window.location) => 
   return url.toString();
 };
 
+// ID publicación -> construye enlace compartible y lo copia vía clipboard -> URL
 export const copyPostShareUrl = async (inquiryId, {
   clipboard = navigator.clipboard,
   locationLike = window.location,

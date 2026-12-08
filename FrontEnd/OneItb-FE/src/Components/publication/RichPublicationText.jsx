@@ -9,11 +9,13 @@ export const REQUEST_TIMEOUT_MS = 5000; // 5 segundos
 const youtubeTitleCache = new Map();
 const inFlightRequests = new Map();
 
+// Reset tests/sesión -> vacía caché de títulos YouTube y peticiones activas -> Map
 export const clearYouTubeTitleCache = () => {
   youtubeTitleCache.clear();
   inFlightRequests.clear();
 };
 
+// ID video + reloj -> consulta caché en memoria y purga entradas vencidas -> título
 export const getCachedYouTubeTitle = (videoId, now = Date.now()) => {
   if (!videoId) return null;
   const entry = youtubeTitleCache.get(videoId);
@@ -25,6 +27,7 @@ export const getCachedYouTubeTitle = (videoId, now = Date.now()) => {
   return entry.title;
 };
 
+// ID + título -> evicta entrada más antigua si alcanza tope y guarda TTL -> caché
 export const setCachedYouTubeTitle = (videoId, title, now = Date.now(), ttl = CACHE_TTL_MS) => {
   if (!videoId || !title) return;
   if (youtubeTitleCache.size >= MAX_CACHE_ENTRIES && !youtubeTitleCache.has(videoId)) {
@@ -37,6 +40,7 @@ export const setCachedYouTubeTitle = (videoId, title, now = Date.now(), ttl = CA
   });
 };
 
+// ID video -> deduplica peticiones y consulta oEmbed con timeout abortable -> título
 export const fetchYouTubeTitle = async (videoId, options = {}) => {
   if (!videoId) return null;
   const cached = getCachedYouTubeTitle(videoId);
@@ -80,6 +84,7 @@ export const fetchYouTubeTitle = async (videoId, options = {}) => {
   return request;
 };
 
+// ID + URL YouTube -> resuelve título oEmbed asíncrono y muestra chip externo -> <a>
 export const YouTubeInlineLink = ({ videoId, rawUrl }) => {
   const [title, setTitle] = useState(() => getCachedYouTubeTitle(videoId));
 
@@ -117,8 +122,10 @@ export const YouTubeInlineLink = ({ videoId, rawUrl }) => {
 
 const MENTION_OR_URL_PATTERN = /(@[\p{L}\p{N}._-]+|https?:\/\/[^\s<>"']+)/gu;
 const TRAILING_PUNCTUATION = /[),.!?;:]+$/;
+// Alias o mención -> quita '@' y normaliza en minúsculas es-AR -> clave de búsqueda
 const normalizeAlias = (value) => String(value || '').trim().replace(/^@/, '').toLocaleLowerCase('es-AR');
 
+// Texto + perfiles -> tokeniza menciones @, YouTube y URLs en enlaces seguros -> JSX
 export const RichPublicationText = ({ text = '', users = [], className = '' }) => {
   const usersByAlias = useMemo(() => {
     const aliases = new Map();

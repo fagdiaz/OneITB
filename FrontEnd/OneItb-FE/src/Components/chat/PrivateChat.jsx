@@ -23,6 +23,7 @@ import {
 import { useChatSubscription } from './useChatSubscription';
 import { apiBaseUrl } from '../../utils/uploadFile';
 
+// URL avatar -> antepone apiBaseUrl si es relativa o devuelve literal -> src imagen
 const resolveAssetUrl = (value) => {
   if (!value) return null;
   if (/^https?:\/\//i.test(value) || value.startsWith('data:')) return value;
@@ -30,9 +31,11 @@ const resolveAssetUrl = (value) => {
   return value;
 };
 
+// Nombre y apellido -> extrae iniciales en mayúscula o 'U' -> fallback de avatar
 const getInitials = (firstName = '', lastName = '') =>
   `${firstName?.[0] || ''}${lastName?.[0] || ''}`.toUpperCase() || 'U';
 
+// Datos persona -> muestra avatar remoto o badge de iniciales -> elemento JSX
 const AvatarBadge = ({ person, className = 'h-10 w-10', fallbackClassName = '' }) => {
   const avatarUrl = resolveAssetUrl(person?.avatarUrl);
   const label = `${person?.firstName || ''} ${person?.lastName || ''}`.trim() || 'Usuario';
@@ -54,6 +57,7 @@ const AvatarBadge = ({ person, className = 'h-10 w-10', fallbackClassName = '' }
   );
 };
 
+// Auth + URL peerId -> gestiona página completa de mensajería privada -> vista JSX
 export const PrivateChat = () => {
   const { auth } = useAuth();
   const location = useLocation();
@@ -187,6 +191,7 @@ export const PrivateChat = () => {
     messageEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length, selectedContactId]);
 
+  // ID contacto -> abre conversación y limpia borrador, búsqueda y alerta -> estado
   const handleSelectContact = (contactId) => {
     setSelectedContactId(contactId);
     setFeedback('');
@@ -194,6 +199,7 @@ export const PrivateChat = () => {
     setSearchTerm('');
   };
 
+  // Form + adjuntos -> sube archivos y ejecuta SEND_PRIVATE_MESSAGE optimista -> caché
   const handleSubmit = async (event) => {
     event.preventDefault();
     const content = form.content?.trim() || '';
@@ -285,6 +291,7 @@ export const PrivateChat = () => {
     }
   };
 
+  // Cursor pageInfo -> carga historial previo vía fetchMoreMessages -> hilo Apollo
   const loadOlderMessages = () => {
     const pageInfo = conversationData?.conversation?.pageInfo;
     if (!pageInfo?.hasNextPage) return;
@@ -303,6 +310,7 @@ export const PrivateChat = () => {
     });
   };
 
+  // Cursor contactos -> pagina directorio de mensajería vía fetchMore -> lista Apollo
   const _loadMoreContacts = () => {
     const pageInfo = contactsData?.messagingContacts?.pageInfo;
     if (!pageInfo?.hasNextPage) return;
@@ -342,6 +350,7 @@ export const PrivateChat = () => {
     };
   }, [activeContacts, allContacts, searchInput]);
 
+  // Contacto + flag nuevo -> renderiza fila con preview y badge no leídos -> botón JSX
   const renderContactItem = (contact, isNew = false) => {
     const active = contact.userId === selectedContactId;
     const preview = !isNew ? contact.lastMessageContent : null;

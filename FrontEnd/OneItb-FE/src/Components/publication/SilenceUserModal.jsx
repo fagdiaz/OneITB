@@ -6,6 +6,7 @@ const DURATION_OPTIONS = [
   { label: '1 semana', hours: 168 },
 ];
 
+// Usuario objetivo -> confina foco Tab/Escape, elige duración y restaura foco -> modal
 export const SilenceUserModal = ({
   target,
   submitting = false,

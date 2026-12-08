@@ -62,6 +62,7 @@ const COMMENT_REACTION_FRAGMENT = gql`
   }
 `;
 
+// Apollo cache + toggle -> actualiza lista de reacciones en Inquiry o Comment -> caché
 const updateReactionCache = (cache, {
   parentType,
   parentId,
@@ -92,6 +93,7 @@ const updateReactionCache = (cache, {
   });
 };
 
+// Adjunto subido + orden -> mapea descriptor al input GraphQL -> objeto AttachmentInput
 const toAttachmentInput = (attachment, sortOrder) => ({
   fileUrl: attachment.fileUrl,
   originalFileName: attachment.originalFileName,
@@ -100,12 +102,14 @@ const toAttachmentInput = (attachment, sortOrder) => ({
   sortOrder,
 });
 
+// Query param CSV -> filtra enteros positivos de carreras/materias -> array de IDs
 const parseIdList = (value) =>
   (value || '')
     .split(',')
     .map((item) => Number(item.trim()))
     .filter((item) => Number.isInteger(item) && item > 0);
 
+// Auth + filtros URL -> gestiona muro social, publicaciones, hilos y modales -> vista
 export const Feed = () => {
   const { auth, token } = useAuth();
   const [title, setTitle] = useState('');
@@ -318,8 +322,10 @@ export const Feed = () => {
     setFollowOverrides({});
   }, [auth?.id]);
 
+  // Tipo y mensaje -> registra banner de estado para acciones del muro -> estado UI
   const showFeedback = (type, message) => setFeedback({ type, message });
 
+  // Form nueva consulta -> sube adjuntos ordenando portada, crea post y promueve -> feed
   const handlePublish = async (event) => {
     event.preventDefault();
     if (!title.trim() || !content.trim() || !selectedSubject || attachmentError) return;
@@ -374,6 +380,7 @@ export const Feed = () => {
     }
   };
 
+  // Post objetivo -> ejecuta toggleReaction optimista y sincroniza caché -> Apollo
   const handleReaction = async (post) => {
     const isLiked = (post.reactions ?? []).some((reaction) => reaction.userId === auth.id);
     const nextIsReacted = !isLiked;
@@ -408,6 +415,7 @@ export const Feed = () => {
     }
   };
 
+  // ID publicación -> copia URL compartible al portapapeles y notifica -> feedback
   const handleCopyPostLink = async (inquiryId) => {
     setOpenMenuId(null);
     try {
@@ -418,10 +426,12 @@ export const Feed = () => {
     }
   };
 
+  // Botón paginación -> solicita siguiente página del muro vía useInquiryPage -> lista
   const handleLoadMore = async () => {
     await loadMore();
   };
 
+  // Borrador + adjuntos -> sube archivos, ejecuta addComment y refresca -> hilo
   const handleComment = async (inquiryId, parentCommentId, commentContent, selectedCommentFiles = [], replyTargetCommentId = null) => {
     let attachments = [];
     try {
@@ -450,6 +460,7 @@ export const Feed = () => {
     }
   };
 
+  // Comentario -> ejecuta toggleCommentReaction optimista y actualiza caché -> Apollo
   const handleCommentReaction = async (comment) => {
     const isLiked = (comment.reactions ?? []).some((reaction) => reaction.userId === auth.id);
     const nextIsReacted = !isLiked;
@@ -484,6 +495,7 @@ export const Feed = () => {
     }
   };
 
+  // Form edición post -> valida límites YouTube/adjuntos, sube y edita -> refetch
   const saveEditPost = async (event) => {
     event.preventDefault();
     if (!editingPost?.title.trim() || !editingPost?.content.trim()) return;
@@ -527,6 +539,7 @@ export const Feed = () => {
     }
   };
 
+  // ID publicación -> desactiva/alterna estado del post y refresca muro -> Apollo
   const handleTogglePost = async (inquiryId) => {
     setOpenMenuId(null);
     setPromotedPostIds((current) => current.filter((id) => id !== inquiryId));
@@ -539,6 +552,7 @@ export const Feed = () => {
     }
   };
 
+  // Comentario editado -> sube nuevos adjuntos, valida topes y ejecuta editComment -> feed
   const handleEditComment = async (commentId, newContent, retainedAttachments = [], newFiles = []) => {
     const uploadedAttachments = newFiles.length > 0 ? await uploadAttachments(newFiles, token) : [];
     const combinedAttachments = [...retainedAttachments, ...uploadedAttachments];
@@ -556,11 +570,13 @@ export const Feed = () => {
     await refetch();
   };
 
+  // ID comentario -> alterna visibilidad del comentario y refresca muro -> Apollo
   const handleToggleComment = async (commentId) => {
     await toggleCommentStatus({ variables: { commentId } });
     await refetch();
   };
 
+  // Motivo moderación -> oculta post o comentario según kind y audita -> refetch
   const handleModerationConfirm = async (reason) => {
     if (!moderationTarget) return;
     setModerationError(null);
@@ -582,6 +598,7 @@ export const Feed = () => {
     }
   };
 
+  // Usuario + horas -> ejecuta mutación silenceUser y muestra resultado -> feedback
   const handleSilenceUser = async (hours = 24) => {
     if (!silenceModalTarget?.id) return;
     try {
@@ -599,6 +616,7 @@ export const Feed = () => {
     }
   };
 
+  // Usuario destino + tipo -> aplica MUTE/BLOCK vía interactWithUser y refresca -> feed
   const handleUserInteraction = async (targetUserId, type) => {
     setOpenMenuId(null);
     try {
@@ -610,7 +628,9 @@ export const Feed = () => {
     }
   };
 
+  // ID usuario -> prioriza override local sobre set followedUserIds -> bool seguimiento
   const resolveFollowState = (targetUserId) => followOverrides[targetUserId] ?? followedUserIds.has(targetUserId);
+  // ID usuario + flag -> persiste cambio optimista de seguimiento en mapa local -> estado
   const handleFollowStateChange = (targetUserId, isFollowing) => {
     setFollowOverrides((current) => ({ ...current, [targetUserId]: isFollowing }));
   };

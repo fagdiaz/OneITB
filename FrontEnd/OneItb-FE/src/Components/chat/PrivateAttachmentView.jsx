@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { fetchPrivateAttachmentBlobUrl } from '../../utils/uploadFile';
 
+// Bytes archivo -> convierte a escala B/KB/MB/GB legible -> string formateado
 export const formatFileSize = (bytes) => {
   if (!bytes || bytes <= 0) return '0 B';
   const k = 1024;
@@ -9,6 +10,7 @@ export const formatFileSize = (bytes) => {
   return `${(bytes / Math.pow(k, i)).toFixed(1)} ${sizes[i]}`;
 };
 
+// Adjunto privado + token -> carga blob protegido y ofrece descarga -> visor JSX
 export const PrivateAttachmentView = ({ attachment, token, isOwn }) => {
   const [blobUrl, setBlobUrl] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -48,6 +50,7 @@ export const PrivateAttachmentView = ({ attachment, token, isOwn }) => {
     };
   }, [attachment.id, attachment.contentType, token]);
 
+  // Clic descarga -> obtiene blob URL autenticado y dispara descarga local -> archivo
   const handleDownload = async (e) => {
     e.preventDefault();
     e.stopPropagation();

@@ -7,6 +7,7 @@ import { MediaGrid } from './MediaGrid';
 
 const URL_PATTERN = /https?:\/\/[^\s<>"]+/i;
 
+// Texto + adjuntos -> resuelve YouTube, galería y linkPreview protegido -> bloque JSX
 const MediaComponent = ({
   textContext = '',
   fileUrl,
@@ -84,6 +85,7 @@ const MediaComponent = ({
   const mediaItems = preferAttachmentCover && attachmentItems.length > 0
     ? [...attachmentItems, ...videoItems]
     : [...videoItems, ...attachmentItems];
+  // Ítem grilla -> selecciona YouTubeEmbed o MediaAttachment con índice galería -> JSX
   const renderMediaItem = (item, index, isCompact, metadata = {}) => {
     if (item.kind === 'youtube') return <YouTubeEmbed videoId={item.videoId} compact={isCompact} tile />;
     const absoluteUrl = resolveMediaUrl(item.attachment.fileUrl);

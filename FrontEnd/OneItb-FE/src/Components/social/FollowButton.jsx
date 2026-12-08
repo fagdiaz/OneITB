@@ -6,6 +6,7 @@ import {
   UNFOLLOW_USER,
 } from '../../data/graphql/social';
 
+// Apollo cache + estado -> inserta o quita targetUserId en myFollowedUserIds -> caché
 const updateFollowCache = (cache, targetUserId, isFollowing) => {
   cache.updateQuery({ query: GET_MY_FOLLOWED_USER_IDS }, (current) => {
     if (!current) return current;
@@ -17,6 +18,7 @@ const updateFollowCache = (cache, targetUserId, isFollowing) => {
   });
 };
 
+// Usuario destino -> alterna seguimiento optimista con rollback ante error -> botón
 export const FollowButton = ({
   targetUserId,
   isFollowing,
@@ -31,6 +33,7 @@ export const FollowButton = ({
 
   if (!targetUserId) return null;
 
+  // Clic seguir -> dispara follow/unfollow optimista, sincroniza caché o revierte -> UI
   const handleToggle = async () => {
     if (pending) return;
     const nextState = !isFollowing;

@@ -1,5 +1,6 @@
 import React, { useId, useState } from 'react';
 
+// Texto publicación -> detecta longitud >280 o >clampLines y alterna plegado -> JSX
 export const ExpandableText = ({ children, rawText, className = '', clampLines = 4 }) => {
   const [expanded, setExpanded] = useState(false);
   const contentId = useId();

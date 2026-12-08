@@ -1,5 +1,6 @@
 import React from 'react';
 
+// Estado paginación -> renderiza botón cargar más, alerta de error o fin -> controles
 export const FeedPaginationControls = ({
   hasItems,
   hasNextPage,

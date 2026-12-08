@@ -29,11 +29,13 @@ export const MESSAGE_FRAGMENT = gql`
   }
 `;
 
+// ISO/Date -> formatea hora local es-AR (HH:mm) -> string de reloj para burbujas
 export const formatTime = (value) => new Intl.DateTimeFormat('es-AR', {
   hour: '2-digit',
   minute: '2-digit',
 }).format(new Date(value));
 
+// Apollo cache + mensaje -> inserta nodo único y limpia optimista -> bool si es nuevo
 export const appendMessageToConversation = (cache, otherUserId, message, optimisticId) => {
   let isNewMessage = true;
   const messageReference = cache.writeFragment({
@@ -79,6 +81,7 @@ export const appendMessageToConversation = (cache, otherUserId, message, optimis
   return isNewMessage;
 };
 
+// Apollo cache + mensaje -> actualiza lastMessageAt y unreadCount del contacto -> caché
 export const updateContactCache = (
   cache,
   otherUserId,
@@ -118,6 +121,7 @@ export const updateContactCache = (
   });
 };
 
+// Apollo cache + conversación -> resetea unreadCount y marca isRead=true -> caché
 export const clearConversationUnread = (cache, otherUserId, currentUserId) => {
   cache.modify({
     id: 'ROOT_QUERY',

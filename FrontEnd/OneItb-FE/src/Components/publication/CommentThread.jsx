@@ -4,6 +4,7 @@ import MediaComponent from './MediaComponent';
 import { AttachmentDraftPicker } from './AttachmentDraftPicker';
 import { MentionText } from './MentionText';
 
+// Comentarios planos -> agrupa respuestas bajo padre raíz y ordena por fecha -> árbol
 const buildCommentTree = (comments = []) => {
   const nodes = new Map(comments.map((comment) => [comment.id, {
     ...comment,
@@ -37,12 +38,14 @@ const roleStyles = {
   Empleador: { name: 'text-fuchsia-700 dark:text-fuchsia-300', badge: 'bg-fuchsia-50 text-fuchsia-600 dark:bg-fuchsia-500/10 dark:text-fuchsia-200', label: 'empleador' },
 };
 
+// Rol usuario -> busca estilos WCAG del mapa o devuelve fallback -> objeto estilos
 const getRoleStyle = (role) => roleStyles[role] ?? {
   name: 'text-slate-700 dark:text-slate-300',
   badge: 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-300',
   label: role || 'usuario',
 };
 
+// Métricas usuario -> evalúa umbrales de actividad y muestra insignias -> span JSX
 const ParticipationBadges = ({ user }) => {
   const badges = [];
   if ((user?.totalPosts ?? 0) >= 10) badges.push({ icon: 'fa-pen-nib', label: 'Publicador' });
@@ -61,6 +64,7 @@ const ParticipationBadges = ({ user }) => {
   );
 };
 
+// Nodo comentario -> renderiza hilo recursivo, edición, respuestas y reportes -> li
 const CommentNode = ({
   comment,
   onReply,
@@ -113,6 +117,7 @@ const CommentNode = ({
     };
   }, [comment.id, targetCommentId]);
 
+  // Clic responder -> alterna caja de respuesta y prefija @nombre en profundidad -> UI
   const toggleReplyComposer = () => {
     setIsReplying((current) => {
       const next = !current;
@@ -124,6 +129,7 @@ const CommentNode = ({
     });
   };
 
+  // Form respuesta -> envía callback onReply con padre raíz y limpia borrador -> hilo
   const submitReply = async (event) => {
     event.preventDefault();
     if (!reply.trim()) return;
@@ -139,6 +145,7 @@ const CommentNode = ({
     }
   };
 
+  // Form edición -> guarda texto y adjuntos retenidos/nuevos vía onEditComment -> UI
   const submitEdit = async (event) => {
     event.preventDefault();
     if (!draftContent.trim()) return;
@@ -267,6 +274,7 @@ const CommentNode = ({
   );
 };
 
+// Lista comentarios -> construye árbol, formulario raíz y foco dirigido -> section
 export const CommentThread = ({
   comments,
   onComment,
@@ -293,6 +301,7 @@ export const CommentThread = ({
     return () => window.cancelAnimationFrame(frame);
   }, [focusRequest]);
 
+  // Form raíz -> publica comentario y adjuntos vía onComment y limpia borrador -> hilo
   const submitComment = async (event) => {
     event.preventDefault();
     if (!draft.trim()) return;

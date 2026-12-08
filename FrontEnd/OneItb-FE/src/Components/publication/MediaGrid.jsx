@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { MediaGalleryModal } from './MediaGalleryModal';
 
+// Lista multimedia + tope -> prioriza portada y videos YouTube -> ítems visibles
 const selectVisibleItems = (items, maximumVisible) => {
   if (items.length <= maximumVisible) return items.slice(0, maximumVisible);
 
@@ -10,6 +11,7 @@ const selectVisibleItems = (items, maximumVisible) => {
   return [primaryItem, ...promotedVideos, ...remainingItems].slice(0, maximumVisible);
 };
 
+// Ítems multimedia -> arma grilla adaptativa con portada apaisada y modal +N -> JSX
 export const MediaGrid = ({ items, renderItem, compact = false }) => {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [primaryMedia, setPrimaryMedia] = useState({ key: null, orientation: 'unknown' });
@@ -22,6 +24,7 @@ export const MediaGrid = ({ items, renderItem, compact = false }) => {
   const secondaryCount = Math.max(0, visibleItems.length - 1);
   const primaryKey = items[0]?.key ?? null;
   const isLandscapeCover = !compact && primaryMedia.key === primaryKey && primaryMedia.orientation === 'landscape';
+  // Medidas portada -> clasifica relación >=1.35 como landscape -> estado primaryMedia
   const reportPrimaryDimensions = useCallback((width, height) => {
     if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return;
     setPrimaryMedia({ key: primaryKey, orientation: width / height >= 1.35 ? 'landscape' : 'standard' });

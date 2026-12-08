@@ -21,6 +21,7 @@ import {
 import { useChatSubscription } from './useChatSubscription';
 import { uploadPrivateAttachment } from '../../utils/uploadFile';
 
+// Auth + queries/WS chat -> gestiona widget flotante con estado y envío -> widget JSX
 export const MiniChatWidget = () => {
   const { auth } = useAuth();
   const client = useApolloClient();
@@ -125,6 +126,7 @@ export const MiniChatWidget = () => {
     return allContacts.reduce((acc, contact) => acc + (contact.unreadCount || 0), 0);
   }, [allContacts]);
 
+  // Acción cierre -> oculta widget y limpia contacto, búsqueda y feedback -> estado local
   const closeWidget = useCallback(() => {
     setIsOpen(false);
     setSelectedContactId(null);
@@ -164,6 +166,7 @@ export const MiniChatWidget = () => {
     messageEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length]);
 
+  // ID contacto -> selecciona chat activo y resetea formulario y filtro -> estado local
   const handleSelectContact = (contactId) => {
     setSelectedContactId(contactId);
     setFeedback('');
@@ -171,11 +174,13 @@ export const MiniChatWidget = () => {
     setSearchTerm('');
   };
 
+  // Navegación móvil -> deselecciona contacto y limpia búsqueda -> lista contactos
   const handleBackToContacts = () => {
     setSelectedContactId(null);
     setSearchTerm('');
   };
 
+  // Botón flotante -> alterna apertura del widget o ejecuta closeWidget -> estado UI
   const toggleWidget = () => {
     if (isOpen) {
       closeWidget();
@@ -185,6 +190,7 @@ export const MiniChatWidget = () => {
     setIsOpen(true);
   };
 
+  // Form + adjuntos -> sube archivos, envía SEND_PRIVATE_MESSAGE optimista -> caché Apollo
   const handleSubmit = async (event) => {
     event.preventDefault();
     const content = form.content?.trim() || '';
@@ -276,6 +282,7 @@ export const MiniChatWidget = () => {
     }
   };
 
+  // Cursor pageInfo -> pagina mensajes antiguos vía fetchMoreMessages -> hilo Apollo
   const loadOlderMessages = () => {
     const pageInfo = conversationData?.conversation?.pageInfo;
     if (!pageInfo?.hasNextPage) return;

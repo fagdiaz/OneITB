@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef } from 'react';
 
+// Lista adjuntos -> despliega diálogo modal con foco, Escape y grilla completa -> JSX
 export const MediaGalleryModal = ({ isOpen, onClose, items, renderItem }) => {
   const titleId = useId();
   const closeRef = useRef(null);

@@ -8,6 +8,7 @@ import {
   updateContactCache,
 } from './chatCache';
 
+// Auth + chat activo -> sincroniza estado WS, caché Apollo y lecturas -> estado hook
 /**
  * Custom hook to encapsulate WebSocket connection tracking,
  * message subscriptions, cache synchronizations, and conversation read states.

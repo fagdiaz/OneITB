@@ -30,6 +30,7 @@ const notificationIcons = {
   PRIVATE_MESSAGE: 'fa-regular fa-comment-dots',
 };
 
+// Timestamp ISO -> formatea fecha/hora corta es-AR -> etiqueta de notificación
 const formatNotificationDate = (value) => {
   if (!value) return '';
   return new Intl.DateTimeFormat('es-AR', {
@@ -38,6 +39,7 @@ const formatNotificationDate = (value) => {
   }).format(new Date(value));
 };
 
+// Auth + queries/WS -> gestiona campana, dropdown y badge de no leídas -> menú JSX
 export const NotificationBell = () => {
   const { auth } = useAuth();
   const isAuthenticated = Boolean(auth.id);
@@ -100,6 +102,7 @@ export const NotificationBell = () => {
     refetchUnreadCount();
   }, [subscriptionData, refetchNotifications, refetchUnreadCount]);
 
+  // Acción sync -> reconsulta lista y contador de no leídas sin romper UI -> Apollo
   const refresh = async () => {
     try {
       await Promise.all([refetchNotifications(), refetchUnreadCount()]);
@@ -108,10 +111,12 @@ export const NotificationBell = () => {
     }
   };
 
+  // Clic campana -> alterna apertura del panel desplegable -> estado isOpen
   const handleOpen = () => {
     setIsOpen((current) => !current);
   };
 
+  // ID notificación -> marca leída optimista, descuenta contador y refresca -> Apollo
   const handleMarkRead = async (notificationId) => {
     try {
       setActionError(null);
@@ -135,6 +140,7 @@ export const NotificationBell = () => {
     }
   };
 
+  // Botón marcar todo -> limpia contador optimista a cero y sincroniza -> Apollo
   const handleMarkAllRead = async () => {
     try {
       setActionError(null);

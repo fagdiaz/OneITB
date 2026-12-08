@@ -1,6 +1,7 @@
 import React from 'react';
 import { apiBaseUrl } from '../../utils/uploadFile';
 
+// URL avatar -> resuelve relativa con apiBaseUrl o devuelve absoluta -> src imagen
 const resolveAssetUrl = (value) => {
   if (!value) return null;
   if (/^https?:\/\//i.test(value) || value.startsWith('data:')) return value;
@@ -8,9 +9,11 @@ const resolveAssetUrl = (value) => {
   return value;
 };
 
+// Nombre y apellido -> extrae iniciales en mayúscula o 'U' -> texto fallback avatar
 const getInitials = (firstName = '', lastName = '') =>
   `${firstName?.[0] || ''}${lastName?.[0] || ''}`.toUpperCase() || 'U';
 
+// Contacto + estado -> renderiza imagen avatar o badge de iniciales -> elemento JSX
 const AvatarBadge = ({ contact, active, unread }) => {
   const avatarUrl = resolveAssetUrl(contact?.avatarUrl);
   const label = `${contact?.firstName || ''} ${contact?.lastName || ''}`.trim() || 'Usuario';
@@ -35,6 +38,7 @@ const AvatarBadge = ({ contact, active, unread }) => {
   );
 };
 
+// Contactos + búsqueda -> renderiza panel lateral de chats y resultados -> panel JSX
 export const ChatSidebar = ({
   socketStatus,
   toggleWidget,
@@ -51,6 +55,7 @@ export const ChatSidebar = ({
   auth,
 }) => {
 
+  // Contacto + flag nuevo -> construye fila seleccionable con badge no leídos -> botón JSX
   const renderContactItem = (contact, isNew = false) => {
     const active = contact.userId === selectedContactId;
     const preview = !isNew ? contact.lastMessageContent : null;

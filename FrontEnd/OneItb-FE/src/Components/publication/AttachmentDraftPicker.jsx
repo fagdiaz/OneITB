@@ -8,11 +8,13 @@ import {
   validateAttachmentFiles,
 } from '../../utils/uploadFile';
 
+// Bytes archivo -> formatea tamaño aproximado en KB o MB -> texto informativo
 const formatSize = (bytes) => {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
+// Archivo local -> crea/revoca ObjectURL para imagen/video o icono genérico -> JSX
 const LocalFilePreview = ({ file, compact }) => {
   const [objectUrl, setObjectUrl] = useState(null);
   const type = getMediaType(file.name, file.type);
@@ -52,6 +54,7 @@ const LocalFilePreview = ({ file, compact }) => {
   );
 };
 
+// Props adjuntos -> provee dropzone, validación, portada y borrado -> selector JSX
 export const AttachmentDraftPicker = ({
   files,
   onChange,
@@ -66,6 +69,7 @@ export const AttachmentDraftPicker = ({
   const totalSize = normalizedFiles.reduce((total, file) => total + file.size, 0);
   const [isDragActive, setIsDragActive] = useState(false);
 
+  // Archivos elegidos -> deduplica por identidad y valida límites -> callback onChange
   const mergeSelectedFiles = (selected) => {
     if (selected.length === 0) return;
 
@@ -85,18 +89,21 @@ export const AttachmentDraftPicker = ({
     }
   };
 
+  // Evento file input -> extrae selección, limpia input y fusiona -> mergeSelectedFiles
   const handleSelection = (event) => {
     const selected = Array.from(event.target.files ?? []);
     event.target.value = '';
     mergeSelectedFiles(selected);
   };
 
+  // Evento dragover -> habilita drop y activa resaltado visual -> estado isDragActive
   const handleDragOver = (event) => {
     event.preventDefault();
     event.stopPropagation();
     if (!isDragActive) setIsDragActive(true);
   };
 
+  // Evento dragleave -> desactiva resaltado solo al salir del contenedor -> estado UI
   const handleDragLeave = (event) => {
     event.preventDefault();
     event.stopPropagation();
@@ -104,6 +111,7 @@ export const AttachmentDraftPicker = ({
     setIsDragActive(false);
   };
 
+  // Evento drop -> apaga resaltado y procesa archivos soltados -> mergeSelectedFiles
   const handleDrop = (event) => {
     event.preventDefault();
     event.stopPropagation();

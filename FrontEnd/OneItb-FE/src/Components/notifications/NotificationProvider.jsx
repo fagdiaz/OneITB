@@ -16,6 +16,7 @@ const toastIcons = {
   PRIVATE_MESSAGE: 'fa-regular fa-comment-dots',
 };
 
+// Suscripción WS + evento oneitb:toast -> encola hasta 4 toasts con timer -> overlay
 export const NotificationProvider = ({ children }) => {
   const { auth } = useAuth();
   const isAuthenticated = Boolean(auth.id);
@@ -89,6 +90,7 @@ export const NotificationProvider = ({ children }) => {
     return () => window.removeEventListener('oneitb:toast', handleLocalToast);
   }, [isAuthenticated]);
 
+  // ID toast -> cancela temporizador activo y remueve notificación -> estado toasts
   const dismissToast = (id) => {
     const timerId = timersRef.current.get(id);
     if (timerId) window.clearTimeout(timerId);

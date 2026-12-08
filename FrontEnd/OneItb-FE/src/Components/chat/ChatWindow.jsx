@@ -3,11 +3,13 @@ import { apiBaseUrl } from '../../utils/uploadFile';
 import { PrivateAttachmentView } from './PrivateAttachmentView';
 import { PrivateAttachmentDraft, PrivateAttachmentPreviewList } from './PrivateAttachmentDraft';
 
+// ISO/Date -> formatea hora local es-AR (HH:mm) -> string de reloj del mensaje
 const formatTime = (value) => new Intl.DateTimeFormat('es-AR', {
   hour: '2-digit',
   minute: '2-digit',
 }).format(new Date(value));
 
+// URL avatar -> antepone apiBaseUrl si es relativa o devuelve literal -> src imagen
 const resolveAssetUrl = (value) => {
   if (!value) return null;
   if (/^https?:\/\//i.test(value) || value.startsWith('data:')) return value;
@@ -15,9 +17,11 @@ const resolveAssetUrl = (value) => {
   return value;
 };
 
+// Nombre y apellido -> genera iniciales en mayúscula o 'U' -> fallback de avatar
 const getInitials = (firstName = '', lastName = '') =>
   `${firstName?.[0] || ''}${lastName?.[0] || ''}`.toUpperCase() || 'U';
 
+// Datos persona -> muestra avatar remoto o círculo con iniciales -> elemento JSX
 const AvatarBadge = ({ person, className = 'h-8 w-8', fallbackClassName = '' }) => {
   const avatarUrl = resolveAssetUrl(person?.avatarUrl);
   const label = `${person?.firstName || ''} ${person?.lastName || ''}`.trim() || 'Usuario';
@@ -39,6 +43,7 @@ const AvatarBadge = ({ person, className = 'h-8 w-8', fallbackClassName = '' }) 
   );
 };
 
+// Conversación activa -> renderiza hilo, adjuntos privados y formulario -> ventana JSX
 export const ChatWindow = ({
   selectedContact,
   selectedContactId,

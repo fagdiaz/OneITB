@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
+// Anchos página/contenedor -> calcula factor de escala acotado por tope -> número
 export const calculatePdfScale = (pageWidth, targetWidth, maximumScale = 2) => {
   if (!Number.isFinite(pageWidth) || pageWidth <= 0 || !Number.isFinite(targetWidth) || targetWidth <= 0) return 1;
   return Math.min(targetWidth / pageWidth, maximumScale);
 };
 
+// URL PDF -> observa intersección y renderiza página 1 en canvas vía pdfjs -> JSX
 export const PdfFirstPageThumbnail = ({ src, title, compact = false, fill = false }) => {
   const hostRef = useRef(null);
   const canvasRef = useRef(null);

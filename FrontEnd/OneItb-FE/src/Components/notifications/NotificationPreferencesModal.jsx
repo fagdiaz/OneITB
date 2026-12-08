@@ -9,6 +9,7 @@ const labels = {
   SOCIAL_COMMENT: 'Comentarios', SOCIAL_REACTION: 'Me gusta', PRIVATE_MESSAGE: 'Mensajes privados',
 };
 
+// Modal preferencias -> carga switches por tipo y gestiona foco/Escape -> portal JSX
 export const NotificationPreferencesModal = ({ isOpen, onClose }) => {
   const titleId = useId();
   const closeButtonRef = useRef(null);
@@ -45,6 +46,7 @@ export const NotificationPreferencesModal = ({ isOpen, onClose }) => {
 
   if (!isOpen) return null;
 
+  // Preferencia actual -> invierte isEnabled con updatePreference optimista -> caché
   const handleToggle = async (preference) => {
     const nextValue = !preference.isEnabled;
     setActionError(null);

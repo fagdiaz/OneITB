@@ -34,6 +34,7 @@ export const roleStyles = {
   },
 };
 
+// Rol institucional -> recupera paleta WCAG del mapa o fallback neutro -> estilos
 export const getRoleStyle = (role) =>
   roleStyles[role] ?? {
     name: 'text-slate-800 dark:text-slate-100',
@@ -41,6 +42,7 @@ export const getRoleStyle = (role) =>
     label: role || 'usuario',
   };
 
+// Usuario -> normaliza avatarUrl relativo con apiBaseUrl o devuelve absoluto -> src
 export const resolveAvatarUrl = (user) => {
   if (user?.avatarUrl) {
     if (/^https?:\/\//i.test(user.avatarUrl) || user.avatarUrl.startsWith('data:')) {
@@ -56,11 +58,13 @@ export const resolveAvatarUrl = (user) => {
 
 export const failedAvatarUrls = new Set();
 
+// Nombre y apellido -> extrae hasta dos iniciales en mayúscula o '?' -> fallback
 export const getInitials = (firstName, lastName) => {
   const parts = [firstName, lastName].filter(Boolean);
   return parts.map((part) => part[0]?.toUpperCase() ?? '').join('').slice(0, 2) || '?';
 };
 
+// Nombre completo -> toma iniciales de las dos primeras palabras o 'U' -> fallback
 export const getNameInitials = (name = 'U') =>
   name
     .split(' ')
@@ -69,6 +73,7 @@ export const getNameInitials = (name = 'U') =>
     .map((part) => part[0]?.toUpperCase())
     .join('') || 'U';
 
+// Usuario + tamaño -> renderiza avatar con caché de URLs rotas o iniciales -> JSX
 export const UserAvatar = ({ user, size = 'md' }) => {
   const avatarUrl = resolveAvatarUrl(user);
   const [failed, setFailed] = useState(() => Boolean(avatarUrl && failedAvatarUrls.has(avatarUrl)));
@@ -79,6 +84,7 @@ export const UserAvatar = ({ user, size = 'md' }) => {
     setFailed(Boolean(avatarUrl && failedAvatarUrls.has(avatarUrl)));
   }, [avatarUrl]);
 
+  // Error imagen -> registra URL en failedAvatarUrls y activa fallback -> estado UI
   const handleAvatarError = () => {
     if (avatarUrl) failedAvatarUrls.add(avatarUrl);
     setFailed(true);
@@ -107,6 +113,7 @@ export const UserAvatar = ({ user, size = 'md' }) => {
   );
 };
 
+// Contadores actividad -> evalúa umbrales de posts, comentarios y likes -> badges
 export const getParticipationBadges = (user) => {
   const badges = [];
   if ((user?.totalPosts ?? 0) >= 10) badges.push({ icon: 'fa-pen-nib', label: 'Publicador' });
@@ -115,6 +122,7 @@ export const getParticipationBadges = (user) => {
   return badges;
 };
 
+// Usuario -> proyecta insignias de participación cuando supera umbrales -> span JSX
 export const ParticipationBadges = ({ user }) => {
   const badges = getParticipationBadges(user);
   if (badges.length === 0) return null;

@@ -12,10 +12,12 @@ const fileStyles = {
   document: { icon: 'fa-file-lines', iconClass: 'bg-blue-50 text-blue-600', label: 'Documento' },
 };
 
+// URL archivo -> mantiene URL absoluta o antepone apiBaseUrl -> src multimedia
 export const resolveMediaUrl = (fileUrl) => fileUrl?.startsWith('http')
   ? fileUrl
   : `${apiBaseUrl}${fileUrl}`;
 
+// ID YouTube -> muestra miniatura segura y abre reproductor en modal -> fragmento JSX
 export const YouTubeEmbed = ({ videoId, compact = false, tile = false }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
@@ -64,6 +66,7 @@ export const YouTubeEmbed = ({ videoId, compact = false, tile = false }) => {
   );
 };
 
+// Descriptor adjunto -> renderiza imagen, video, PDF o tarjeta descargable -> visor
 export const MediaAttachment = ({
   attachment,
   fileUrl,

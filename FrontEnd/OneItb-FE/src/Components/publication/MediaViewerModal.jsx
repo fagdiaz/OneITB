@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
+// Índice + longitud -> envuelve navegación circular segura en galería -> índice
 const clampIndex = (index, length) => {
   if (length <= 0) return 0;
   return ((index % length) + length) % length;
 };
 
+// Recurso multimedia -> renderiza visor modal de imagen, video, YouTube o PDF -> JSX
 export const MediaViewerModal = ({
   isOpen,
   onClose,
@@ -35,6 +37,7 @@ export const MediaViewerModal = ({
     if (isOpen) setActiveIndex(clampIndex(initialIndex, normalizedGallery.length));
   }, [initialIndex, isOpen, normalizedGallery.length]);
 
+  // Delta teclado/clic -> desplaza índice circular de la galería -> estado activeIndex
   const moveGallery = useCallback((delta) => {
     if (normalizedGallery.length <= 1) return;
     setActiveIndex((current) => clampIndex(current + delta, normalizedGallery.length));

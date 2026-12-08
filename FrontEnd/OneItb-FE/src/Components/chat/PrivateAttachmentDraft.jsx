@@ -10,9 +10,11 @@ const ALLOWED_MIME_TYPES = new Set([
 const MAX_FILES = 4;
 const MAX_TOTAL_SIZE = 15 * 1024 * 1024;
 
+// Props borrador -> expone selector oculto de adjuntos PDF/imagen -> input + botón JSX
 export const PrivateAttachmentDraft = ({ draftFiles, setDraftFiles, onError, disabled }) => {
   const fileInputRef = useRef(null);
 
+  // Evento file input -> valida cantidad, MIME y límite 15 MB -> actualiza draftFiles
   const handleFiles = (e) => {
     const selected = Array.from(e.target.files || []);
     if (selected.length === 0) return;
@@ -73,6 +75,7 @@ export const PrivateAttachmentDraft = ({ draftFiles, setDraftFiles, onError, dis
   );
 };
 
+// Lista draftFiles -> muestra chips con tamaño y botón quitar -> vista previa JSX
 export const PrivateAttachmentPreviewList = ({ draftFiles, onRemove }) => {
   if (!draftFiles || draftFiles.length === 0) return null;
 

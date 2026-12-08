@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 
 const MENTION_PATTERN = /(@[\p{L}\p{N}._-]+)/gu;
 
+// Alias o mención -> quita '@' inicial y normaliza en minúsculas es-AR -> clave mapa
 const normalizeAlias = (value) => String(value || '').trim().replace(/^@/, '').toLocaleLowerCase('es-AR');
 
+// Texto + usuarios -> convierte menciones @alias reconocidas en <Link> de perfil -> JSX
 export const MentionText = ({ text = '', users = [], className = '' }) => {
   const usersByAlias = useMemo(() => {
     const aliases = new Map();

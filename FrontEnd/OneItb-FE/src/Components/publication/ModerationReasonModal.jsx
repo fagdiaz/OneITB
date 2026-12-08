@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 
+// Objetivo moderación -> exige motivo >=5 caracteres, foco y Escape -> diálogo JSX
 export const ModerationReasonModal = ({ target, submitting = false, error, onClose, onConfirm }) => {
   const [reason, setReason] = useState('');
   const titleId = useId();

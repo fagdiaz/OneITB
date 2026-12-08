@@ -4,14 +4,17 @@ import { Link } from 'react-router-dom';
 import { GET_INQUIRY_REACTION_USERS_PAGE } from '../../data/graphql/queries/inquiries';
 import { apiBaseUrl } from '../../utils/uploadFile';
 
+// URL avatar -> devuelve absoluta/data o antepone apiBaseUrl -> src imagen
 const resolveAvatar = (avatarUrl) => {
   if (!avatarUrl) return null;
   if (/^https?:\/\//i.test(avatarUrl) || avatarUrl.startsWith('data:')) return avatarUrl;
   return avatarUrl.startsWith('/') ? `${apiBaseUrl}${avatarUrl}` : avatarUrl;
 };
 
+// Usuario -> combina iniciales de nombre y apellido en mayúscula o '?' -> string
 const initials = (user) => `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}`.toUpperCase() || '?';
 
+// Datos usuario -> muestra avatar con fallback reactivo a iniciales -> elemento JSX
 const ReactionUserAvatar = ({ user }) => {
   const avatar = resolveAvatar(user.avatarUrl);
   const [failed, setFailed] = useState(false);
@@ -38,6 +41,7 @@ const ReactionUserAvatar = ({ user }) => {
   );
 };
 
+// ID publicación -> carga página de reacciones, foco/Escape y paginación -> modal
 export const ReactionUsersModal = ({ inquiryId, isOpen, onClose }) => {
   const titleId = useId();
   const previouslyFocusedElement = useRef(null);
@@ -71,6 +75,7 @@ export const ReactionUsersModal = ({ inquiryId, isOpen, onClose }) => {
 
   if (!isOpen) return null;
 
+  // Cursor nextCursor -> agrega siguiente página deduplicada vía fetchMore -> lista
   const loadMore = async () => {
     if (!page?.hasNextPage || !page.nextCursor || isLoadingMore) return;
     setIsLoadingMore(true);
