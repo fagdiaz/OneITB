@@ -4,11 +4,12 @@
 **Operational cut-off:** 2026-12-08
 **Project state:** academic Release Candidate on `release/2026-11-19-etapa-final-code-freeze`;
 functional scope 117/117, `CF-01` to `CF-06` and `DF-01` to `DF-07` certified, tag `v1.0.0-rc`
-published in `origin`, certified baseline `837/837` core + `11/11` SQL concurrency archived on
-`305fe2b` (`55156ca`), technical memory consolidated at `v3.2` (`882a797`, pending visual delta
-audit `MOD-06` for `v3.2`), guided/offline Windows installer added (`7ca8fb6`/`e3d1421`), with
-defense rehearsals (`DF-08`), physical logistics (`LG-01..05`), and external-provider production
-gates (`PR-01..04`, `PR-06..07`) still open.
+published in `origin`, certified baseline `837/837` core + `11/11` SQL concurrency recertified
+same-SHA on `c629460` (`Specs 230–243` merged fast-forward into `release/...` at `7e7a1f9`),
+technical memory `v3.2` (`84` págs.) + Paquete Maestro `v3.2` (`16` págs.) + Diapositivas (`14` págs.)
+visually audited 100 % (`MOD-06`, `114/114` PASS, `0` blocking, print-ready `LG-01`), guided/offline
+Windows installer added (`7ca8fb6`/`e3d1421`), with defense rehearsals (`DF-08`), physical logistics
+(`LG-01..05`), and external-provider production gates (`PR-01..04`, `PR-06..07`) still open.
 
 The defense originally planned for 2026-08-07 at 09:00 did not occur because the final
 documentation, code refinement/closure, and coordinated manual audit were not completed
@@ -111,9 +112,9 @@ regression check proportional to its risk.
 Work in this order:
 
 1. **Documentary and editorial consistency (`v3.2` & SpecKit):** keep canonical docs,
-   export manifests, SpecKit scripts/skills, and the `v3.2` visual delta audit (`MOD-06`)
-   strictly aligned with the repository state (historical `2026-08-07` preserved only as
-   antecedent; `CF-01`–`CF-06` and `DF-01`–`DF-07` already certified).
+   export manifests, and SpecKit scripts/skills aligned with the repository state (historical
+   `2026-08-07` preserved only as antecedent; `CF-01`–`CF-06`, `DF-01`–`DF-07`, `Specs 230–243`,
+   and `MOD-06 v3.2` `114/114` visual audit already certified).
 2. **Readiness for the official defense (Friday, 2026-12-11, 18:00–22:00):** timed
    20–30 minute rehearsals (`DF-08`), notebook/HDMI verification, verified pendrive/offline
    installer snapshot, and one color printed bound copy (`LG-01`–`LG-05`).

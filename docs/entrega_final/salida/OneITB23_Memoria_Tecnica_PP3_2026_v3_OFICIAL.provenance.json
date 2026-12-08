@@ -3,7 +3,7 @@
     "Version":  "3.2",
     "CutoffDate":  "Diciembre de 2026",
     "Mode":  "OFFICIAL",
-    "EditorialAuditStatus":  "PENDIENTE_ACTAS_VISUALES_MOD06",
+    "EditorialAuditStatus":  "APROBADO_CON_OBSERVACIONES_MOD06_V3_2",
     "GitBranch":  "release/2026-11-19-etapa-final-code-freeze",
     "GitHeadSha":  "7ca8fb6dffb02eb75dca135e6600b1a10d250113",
     "WorkingTreeClean":  false,

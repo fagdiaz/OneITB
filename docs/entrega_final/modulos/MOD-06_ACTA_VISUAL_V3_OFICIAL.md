@@ -1,13 +1,41 @@
-# Acta Formal de Auditoría Visual 100 % — `MOD-06` y `MOD-07` (`v3_OFICIAL`)
+# Acta Formal de Auditoría Visual 100 % — `MOD-06` y `MOD-07` (`v3_OFICIAL` · Edición `v3.2`)
 
-- **Fecha de emisión:** 2026-12-02 *(actualización delta `837` sobre SHA limpio `8952144` tras auditoría modular `A1–A3` y cierre `OBS-02`)*
-- **Rama y SHA limpio de compilación vigente:** `release/2026-11-19-etapa-final-code-freeze` · `8952144ca96f36ac2c5a8c32c32df80b3b1e9251` (`WorkingTreeClean: true`; cortes previos auditados en `5ea6b18`, `53f2dda` y `d715598`)
-- **Cobertura visual inspeccionada:** **101 / 101 base + 16 / 16 `R2` + 21 / 21 GraphQL + 9 / 9 delta `837`** (`73` págs. Memoria + `14` Diapositivas + `16` Paquete Maestro = **103 páginas vigentes**) mediante subagentes `research` aislados independientes (`Pool B`)
-- **Veredicto consolidado:** **PASS CON OBSERVACIONES MENORES** (`0` defectos bloqueantes)
+- **Fecha de emisión vigente (`v3.2`):** 2026-12-08 *(auditoría visual 100 % completa de la edición `v3.2` tras consolidación `882a797` y merge `fast-forward` a `release/2026-11-19-etapa-final-code-freeze` en `7e7a1f9`; antecedente histórico `v3.0` de 2026-12-02 preservado en §2–§4)*
+- **Rama y línea base vigente:** `release/2026-11-19-etapa-final-code-freeze` (`7e7a1f9`, recertificación same-SHA `c629460` `837/837` core + `11/11` SQL + `R2 APROBADO`; binarios `v3.2` compilados en `882a797` con huellas SHA-256 verificadas en disco)
+- **Cobertura visual vigente (`v3.2`):** **`114 / 114` páginas oficiales auditadas** (`84/84` Memoria Técnica `v3.2` + `16/16` Paquete Maestro `v3.2` inspeccionados el `2026-12-08` en 5 subagentes `research` aislados independientes `Pool B`, más `14/14` Diapositivas sin cambios desde `8952144`)
+- **Veredicto consolidado (`v3.2`):** **PASS CON OBSERVACIONES MENORES** (`0` defectos bloqueantes `P0`/`P1`, `0` páginas en blanco — **APTO PARA IMPRENTA `LG-01`**)
 
 ---
 
-## 1. Artefactos Oficiales Vigentes y Huellas SHA-256 (Cierre `A1–A3` + `OBS-02` — `8952144`)
+## 0. Artefactos Oficiales Vigentes y Recibos `v3.2` (`2026-12-08` — `114 / 114` Páginas)
+
+| Artefacto | Páginas | Hash SHA-256 verificado en disco | Cobertura visual `v3.2` | Veredicto |
+|---|---:|---|---:|---|
+| `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf` | `84` | `C0E19A7C2C71B461EE8D00873DE57690220E70C1B04FFD0095C699A51E5C689B` | **`84/84`** (4 lotes paralelos aislados) | **PASS CON OBS. MENORES** (`0` bloq., **APTO `LG-01`**) |
+| `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx` | `84` | `7F453146866AA213B780DB6A822F1E15FA58A17A87458AAE0ED83743A92A9886` | Fuente Word COM del PDF `v3.2` | **CONFORME** (`ComCleanupStatus: RELEASED_AND_GC_COLLECTED`) |
+| `docs/academic/defense/OneITB23-Paquete-maestro.pdf` | `16` | `8602A273637BD039E5B74FE0351DD0A760D176F4B95E5D84B7EFB384B294702D` | **`16/16`** (lote aislado dedicado) | **PASS CON OBS. MENORES** (`0` bloq.) |
+| `docs/academic/defense/OneITB23-Diapositivas.pdf` | `14` | `D19922722C38F3AC320B21E7C6225BA7C96FFE2D75A6BAAF5B025A8D41949D85` | **`14/14`** (sin cambios desde `8952144`) | **PASS CON OBS. MENOR** (`0` bloq.) |
+| `docs/academic/defense/OneITB23-Defensa.pptx` | `14` | `6561C7B26F95C67DA8A502A5C74531E8385C83F8B3FF7983ECAC07A2F8D57425` | Fuente PowerPoint COM | **CONFORME** (14 notas + 5 formas KPI S11/S14) |
+
+### Recibos de Subagentes Aislados `v3.2` (`2026-12-08`, renderizado WinRT `Windows.Data.Pdf.PdfDocument` a `1400 px`)
+
+| Lote | Subagente aislado (`conversationId`) | Rango | Cobertura | Elementos clave verificados | Veredicto |
+|---|---|---|---:|---|---|
+| **Memoria 1/4** | `6ac2cb3b-637a-47dd-bf08-4b33402a31f6` | `p. 01–21` | `21/21` | Portada `p. 01` (logos Beltrán + BA Educación + **logo OneITB**, coautores, mesa oficial **viernes 11/12/2026 18:00–22:00**, sin `07/08` como defendido), TOC automático `p. 02` sin errores Word, `Figuras 1–2`, `Tablas 1–3` (`48 RF`, `12 BR`, `12 RNF`), `0` pág. en blanco. | **PASS CON OBS. MENORES** |
+| **Memoria 2/4** | `b3d5ab8c-b924-4fb7-ae62-ff9702356d55` | `p. 22–42` | `21/21` | `Figuras 3–19` consecutivas: casos de uso (`p. 24–28`), secuencias (`p. 29–30`), DER Crow's Foot 39 entidades/67 FKs incl. `07c` actualizado (`p. 33–35`), clases `07d` (`p. 36`), `mockup-02-registro` compuesto actualizado (`p. 38`), **nueva `Figura 19` CV ATS A4** (`p. 42`, nítida, datos 100 % ficticios), `0` pág. en blanco. | **PASS CON OBS. MENORES** |
+| **Memoria 3/4** | `e82ca911-316a-4acb-924f-d0310f8aca22` | `p. 43–63` | `21/21` | `Figuras 20–27` (incl. `10-calendarizacion-gantt` actualizado `p. 54`), `Tablas 4–9` (`837/837` core = `417` xUnit + `420` Vitest en `72` suites + `11/11` SQL, `39` entidades / `67` FKs / `38` migraciones, encabezado repetido en `Tabla 8` `p. 58–59`), `GAP-FILE-01`/`INFRA-01`/`OPS-01` explícitos, `0` pág. en blanco. | **PASS CON OBS. MENORES** |
+| **Memoria 4/4** | `8cda6016-21af-40a2-b009-a51a62b75c9d` | `p. 64–84` | `21/21` | Manual de Usuario §6 (`p. 64–70`), Anexos §7 (`Tablas 10–11`, `p. 71–76`), **`Figuras 28–30` `DF-04` actualizadas** sin fechas obsoletas de agosto (`p. 77–79`), **`38/38` referencias APA 7** (`p. 81–84`, sangría francesa `1,27 cm`, orden alfabético estricto, cierre limpio en `p. 84`), `0` pág. en blanco. | **PASS CON OBS. MENORES** |
+| **Paquete Maestro** | `2187209d-098a-4688-a667-06100d8aa441` | `p. 01–16` | `16/16` | Portada `v3.2` con logos Beltrán + BA + OneITB, coautores, mesa oficial `11/12/2026 18:00–22:00`; 14 láminas + 23 bloques + 20 Q&A consistentes con `837/837` + `11/11` SQL, `39` entidades / `67` FKs / `38` migraciones y `117/117`; `0` tarjetas partidas, `0` pág. en blanco, `0` secretos/`file:///`. | **PASS CON OBS. MENORES** |
+
+### Observaciones Menores No Bloqueantes `v3.2` (`P2` — Cero Bloqueo de Imprenta)
+
+1. **Paginación editorial (`keep-with-next`):** espacios inferiores naturales antes de figuras o cambios de capítulo (`p. 06, 12, 15, 16, 18, 23, 32, 49, 53, 65, 70`), sin generar ninguna página en blanco (`0/84`).
+2. **Tipografía menor en Memoria:** guion partido `RF-`/`004D` en `Tabla 1` (`p. 19`); rótulos internos `Docente`/`Graduado` en cajas de `Figuras 4–5` (`p. 25–26`); leve roce de círculos numerados en mensajes reflexivos de secuencias (`p. 29–30`); numeral `420` monoespaciado en §7.8 (`p. 75`) y contraste de estilo `oxlint` vs `xUnit`/`Vitest` en §7.10 (`p. 80`).
+3. **Observaciones menores en Paquete Maestro (`v3.2`):** `p. 06` (Bloque 1) inicia el guion oral con `"Buen día."` — **ajustar oralmente a `"Buenas tardes / noches"`** acorde a la mesa turno noche (`18:00–22:00`); `p. 08` (Bloque 10) menciona `Startup.cs` mientras `Lámina 6` precisa `GraphQlTypeConfiguration.cs`; `p. 15` (`P17`) cita `Constitución v2.1.0` (vigente al compilar `03/12`, hoy `v2.2.0` tras §XI).
+
+---
+
+## 1. Antecedente Histórico — Edición Previa `v3.0` (`8952144` / `2026-12-02` — `73` Págs.)
 
 | Artefacto | Páginas | Hash SHA-256 verificado | Cobertura visual | Veredicto |
 |---|---:|---|---:|---|
