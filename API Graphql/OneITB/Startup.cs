@@ -69,6 +69,7 @@ namespace OneItb.GraphQL
         private const string FixedWindowRateLimitPolicy = "fixed-window-per-ip";
 
         // This method gets called by the runtime. Use this method to add services to the container.
+        // Configuración -> registra EF Core, GraphQL con límites, JWT y CORS -> IServiceCollection
         public void ConfigureServices(IServiceCollection services)
         {
             JwtTokenOptions jwtOptions = JwtTokenOptions.FromConfiguration(Configuration);
@@ -283,6 +284,7 @@ namespace OneItb.GraphQL
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
+        // Solicitud HTTP -> aplica CORS, RateLimiter, autenticación y autorización -> controladores y GraphQL
         public void Configure(
             IApplicationBuilder app,
             IWebHostEnvironment env,
@@ -358,6 +360,7 @@ namespace OneItb.GraphQL
             });
         }
 
+        // Build:Revision o versión del ensamblado -> sanea y limita a 120 caracteres -> X-OneITB-Build
         private static string ResolveBuildIdentity(IConfiguration configuration)
         {
             string? configuredRevision = configuration["Build:Revision"];
@@ -373,6 +376,7 @@ namespace OneItb.GraphQL
             return sanitized.Length <= 120 ? sanitized : sanitized.Substring(0, 120);
         }
 
+        // Configuración de Redis -> elige Redis si está configurado o memoria -> suscripciones GraphQL
         private void ConfigureSubscriptionProvider(IRequestExecutorBuilder graphQlBuilder, IServiceCollection services)
         {
             string? redisConnectionString = Configuration.GetConnectionString("Redis")
@@ -389,12 +393,14 @@ namespace OneItb.GraphQL
             graphQlBuilder.AddRedisSubscriptions(sp => sp.GetRequiredService<IConnectionMultiplexer>());
         }
 
+        // Configuración y entorno -> registra el inspector y el almacenamiento -> IServiceCollection
         private void ConfigureFileStorage(IServiceCollection services)
         {
             services.AddSingleton<IFileContentInspector, FileContentInspector>();
             services.AddOneItbFileStorage(Configuration, Environment);
         }
 
+        // Configuración y entorno -> elige SMTP o directorio de recogida -> IEmailSender
         private void ConfigureEmailSender(IServiceCollection services)
         {
             EmailDeliveryConfiguration delivery =
@@ -417,6 +423,7 @@ namespace OneItb.GraphQL
                 sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<SmtpEmailService>>()));
         }
 
+        // Clave JWT -> deriva clave de huella y elige Redis o memoria -> RateLimiter de Magic Link
         private void ConfigureMagicLinkRateLimiter(
             IServiceCollection services,
             JwtTokenOptions jwtOptions)
@@ -442,6 +449,7 @@ namespace OneItb.GraphQL
             services.AddSingleton<IMagicLinkRateLimiter, RedisMagicLinkRateLimiter>();
         }
 
+        // Clave JWT -> deriva clave y elige Redis o memoria -> RateLimiter de alta de empleador
         private void ConfigureEmployerRequestRateLimiter(
             IServiceCollection services,
             JwtTokenOptions jwtOptions)
@@ -473,6 +481,7 @@ namespace OneItb.GraphQL
                 RedisEmployerRequestRateLimiter>();
         }
 
+        // Clave JWT -> deriva clave de huella y elige Redis o memoria -> RateLimiter de alta pública
         private void ConfigurePublicRegistrationRateLimiter(
             IServiceCollection services,
             JwtTokenOptions jwtOptions)
@@ -504,6 +513,7 @@ namespace OneItb.GraphQL
                 RedisPublicRegistrationRateLimiter>();
         }
 
+        // Clave JWT -> deriva clave de huella y elige Redis o memoria -> RateLimiter de Microsoft Entra
         private void ConfigureMicrosoftEntraRateLimiter(
             IServiceCollection services,
             JwtTokenOptions jwtOptions)
@@ -533,6 +543,7 @@ namespace OneItb.GraphQL
                 RedisMicrosoftEntraRateLimiter>();
         }
 
+        // ReverseProxy -> valida IP y CIDR y limita el reenvío a un salto -> ForwardedHeadersOptions
         private void ConfigureForwardedHeaders(IServiceCollection services)
         {
             services.Configure<ForwardedHeadersOptions>(options =>

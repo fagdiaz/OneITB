@@ -30,6 +30,7 @@ namespace OneItb.GraphQL.Authentication
         {
         }
 
+        // Solicitud HTTP -> difiere autenticación si es WebSocket -> NoResult o Fail
         protected override Task<AuthenticateResult> HandleAuthenticateAsync()
         {
             return Task.FromResult(
@@ -45,6 +46,7 @@ namespace OneItb.GraphQL.Authentication
         public const string WebSocketTokenKey = "websocket-auth-token";
         private const string AuthorizationPayloadKey = "authorization";
 
+        // Inicio WebSocket -> valida JWT, identidad e IsActive -> ClaimsPrincipal en HttpContext.User
         public override async ValueTask<ConnectionStatus> OnConnectAsync(
             ISocketSession session,
             IOperationMessagePayload connectionInitMessage,

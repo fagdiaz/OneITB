@@ -96,6 +96,7 @@ namespace OneItb.Controllers
             return Upload(file, null, cancellationToken);
         }
 
+        // [Authorize] -> valida tamaño, tipo y firma -> URL o private_uploads (intenta borrar si falla BD)
         [HttpPost]
         [Consumes("multipart/form-data")]
         [RequestSizeLimit(MaxRequestSize)]
@@ -264,6 +265,7 @@ namespace OneItb.Controllers
             return new HashSet<string>(values, StringComparer.OrdinalIgnoreCase);
         }
 
+        // Fallo de almacenamiento -> devuelve 503 reintentable con correlación -> cliente
         private ObjectResult StorageUnavailable()
         {
             return StatusCode(
@@ -278,6 +280,7 @@ namespace OneItb.Controllers
                 });
         }
 
+        // HttpContext.Items -> toma el ID de correlación si tiene texto -> ID o TraceIdentifier
         private string GetCorrelationId()
         {
             return HttpContext.Items.TryGetValue(

@@ -12,6 +12,7 @@ namespace OneItb.GraphQL
 {
     public class Program
     {
+        // Argumentos -> construye el Host e intenta inicializar la base de datos -> host.Run()
         public static void Main(string[] args)
         {
             var host = CreateHostBuilder(args).Build();
@@ -48,6 +49,7 @@ namespace OneItb.GraphQL
             host.Run();
         }
 
+        // Argumentos -> configura logs de consola y depuración y registra Startup -> IHostBuilder
         public static IHostBuilder CreateHostBuilder(string[] args) =>
             Host.CreateDefaultBuilder(args)
                 .ConfigureLogging(logging =>
