@@ -28,9 +28,9 @@ Imaginá una oficina con un archivador lleno de fichas de personas:
 
 ### 1.4 Dónde ir a buscar la prueba en vivo
 - **Código:**
-  - `API Graphql/OneITB/GraphQL/GraphQlTypeConfiguration.cs` (líneas `25–26` filtros, `90` `BindFieldsExplicitly`, `127–144` `User.email` + `UserEmailByIdDataLoader`, `208–220` `totalReportsReceived`, `281–287` `Subject.AcademicResources` excluido).
-  - `API Graphql/OneITB/GraphQL/JobOfferFilters.cs` (líneas `8–38`).
-  - `API Graphql/OneITB/Infrastructure/GraphQLMetricsDataLoaders.cs` (líneas `7–35`, `UserEmailByIdDataLoader`).
+  - `API Graphql/OneITB/GraphQL/GraphQlTypeConfiguration.cs` (líneas `26–27` filtros, `93` `BindFieldsExplicitly`, `132–149` `User.email` + `UserEmailByIdDataLoader`, `216–228` `totalReportsReceived`, `291–297` `Subject.AcademicResources` excluido).
+  - `API Graphql/OneITB/GraphQL/JobOfferFilters.cs` (líneas `8–40`).
+  - `API Graphql/OneITB/Infrastructure/GraphQLMetricsDataLoaders.cs` (líneas `7–36`, `UserEmailByIdDataLoader`).
 - **Tests exactos (`API Graphql/Tests/Services.Tests/GraphQL/UserGraphQlPrivacyHardeningTests.cs`):**
   - `UserAndAccountSchema_ExcludesSensitiveNavigationsAndLockoutFields`
   - `JobOffers_RejectsRelationalFilterOracleOnEmployerAndApplications_AndAllowsWhitelistedFilters`
@@ -59,7 +59,7 @@ Pensá en un edificio con dos puertas:
 ### 2.4 Dónde ir a buscar la prueba en vivo
 - **Código:**
   - `API Graphql/OneITB/Controllers/MessageAttachmentsController.cs` (línea `14` `[Authorize]`, líneas `47–49` control emisor/receptor -> `403`, líneas `53–65` apertura segura + `Cache-Control` + `enableRangeProcessing: true`).
-  - `API Graphql/OneITB/Controllers/UploadController.cs` (líneas `150–210`, carpeta `private_uploads` fuera de `wwwroot` y limpieza si falla BD).
+  - `API Graphql/OneITB/Controllers/UploadController.cs` (líneas `153–216`, carpeta `private_uploads` fuera de `wwwroot` y limpieza si falla BD).
 - **Tests exactos (`API Graphql/Tests/Services.Tests/Messaging/PrivateMessageAttachmentTests.cs`):**
   - `DownloadAttachment_ParticipantCanDownload_NonParticipantIsForbidden` (línea `223`)
   - `SendPrivateMessage_UploadOfAnotherUser_ThrowsArgumentException` (línea `80`)
@@ -85,8 +85,8 @@ Imaginá una entrada de cine digital de un solo uso que te mandan por mail:
 
 ### 3.4 Dónde ir a buscar la prueba en vivo
 - **Código:**
-  - `API Graphql/Services/Auth/EmployerAuthService.cs` (línea `174` `ExecuteUpdateAsync` atómico, líneas `230–255` 32 bytes + SHA-256 + fragmento `#token`).
-  - `API Graphql/OneITB/Infrastructure/EmployerOnboardingDeliveryProcessor.cs` (líneas `33–115`, lease, reintentos y recuperación terminal `A2-04`).
+  - `API Graphql/Services/Auth/EmployerAuthService.cs` (línea `182` `ExecuteUpdateAsync` atómico, líneas `239–256` 32 bytes + SHA-256 + fragmento `#token`).
+  - `API Graphql/OneITB/Infrastructure/EmployerOnboardingDeliveryProcessor.cs` (líneas `31–157`, lease, reintentos y recuperación terminal `A2-04`).
 - **Tests exactos:**
   - `API Graphql/Tests/Services.Tests/Auth/EmployerAuthServiceTests.cs`: `LoginWithMagicLink_IssuesJwtAndConsumesLinkOnce` (línea `21`), `RequestMagicLink_DeliversCredentialAndPersistsOnlyItsDigest` (línea `82`).
   - `API Graphql/Tests/Services.Tests/EmployerOnboarding/EmployerOnboardingDeliveryProcessorTests.cs`: `ProcessNext_MarksRequestAndOutboxDelivered` (línea `14`), `ProcessNext_TransitionsExpiredLeaseWithExhaustedAttemptsToFailed_A204` (línea `61`).
@@ -111,8 +111,8 @@ Imaginá dos docentes corrigiendo la misma planilla de papel al mismo tiempo:
 
 ### 4.4 Dónde ir a buscar la prueba en vivo
 - **Código:**
-  - `API Graphql/Services/Academic/AcademicService.cs` (líneas `576–660`, `SaveSectionGradeAsync` + `ExpectedVersion`).
-  - `API Graphql/OneITB/GraphQL/GraphQlTypeConfiguration.cs` (líneas `340–355`, `SectionGrade.version` en Base64).
+  - `API Graphql/Services/Academic/AcademicService.cs` (líneas `592–688`, `SaveSectionGradeAsync` + `ExpectedVersion`).
+  - `API Graphql/OneITB/GraphQL/GraphQlTypeConfiguration.cs` (líneas `348–366`, `SectionGrade.version` en Base64).
 - **Tests exactos:**
   - Regresión core (`API Graphql/Tests/Services.Tests/Academic/AcademicSectionGradeTests.cs`): `SaveSectionGradeAsync_AC_A_UpdatingExistingGradeWithoutExpectedVersionThrowsConcurrencyConflict` (línea `203`) y `SaveSectionGradeAsync_AC_A_StaleVersionThrowsConcurrencyConflict` (línea `164`).
   - Concurrencia SQL Server 2022 (`API Graphql/Tests/Services.Tests/Hardening/Gob12/SectionGradeSqlRaceTests.cs`): `SameVersionBothValidated_BarrierBeforeSave_RowVersionRejectsLateWriter` (línea `139`).
@@ -137,7 +137,7 @@ Acá hay dos confusiones muy comunes en la vida real que el sistema separa tajan
 
 ### 5.4 Dónde ir a buscar la prueba en vivo
 - **Código:**
-  - `API Graphql/Services/Academic/AcademicService.cs` (líneas `483–615` doble control `SectionInstructor` + `UserCareer` y exclusión de `Moderador`; líneas `733–795` validación de `EnrollmentStanding` en emisión y consulta).
+  - `API Graphql/Services/Academic/AcademicService.cs` (líneas `484–623` doble control `SectionInstructor` + `UserCareer` y exclusión de `Moderador`; líneas `728–815` validación de `EnrollmentStanding` en emisión y consulta).
 - **Tests exactos (`API Graphql/Tests/Services.Tests/Academic/AcademicSectionGradeTests.cs`):**
   - `SaveSectionGradeAsync_AC_A_AssignedProfessorCannotGradeAnotherSection` (línea `34`)
   - `ProfessorWithRevokedUserCareer_IsDeniedSectionRosterAndGradeWrite_A301` (línea `375`)
@@ -166,7 +166,7 @@ Imaginá la biblioteca y el libro de actas del instituto:
 
 ### 6.4 Dónde ir a buscar la prueba en vivo
 - **Código:**
-  - `API Graphql/OneITB/Infrastructure/GraphQLMetricsDataLoaders.cs` (líneas `58`, `85`, `139`, `165`).
+  - `API Graphql/OneITB/Infrastructure/GraphQLMetricsDataLoaders.cs` (líneas `60`, `88`, `116`, `144`, `170`, `200`).
   - `API Graphql/Data/OneItbContext.cs` (configuración de las 67 FKs con `DeleteBehavior.Restrict`).
 - **Tests exactos:**
   - `API Graphql/Tests/Services.Tests/GraphQL/UserGraphQlPrivacyHardeningTests.cs`: `ModerationReportCounters_AreMaskedToZeroForStudents_AndVisibleForModeratorAndAdmin` y `CommentReportCount_IsMaskedToZeroForStudents_AndVisibleForModeratorAndAdmin_Obs02`.
@@ -191,7 +191,7 @@ Dos cerraduras independientes, pensadas para no confiar jamás en lo que dice la
 
 ### 7.4 Dónde ir a buscar la prueba en vivo
 - **Código:**
-  - `API Graphql/OneITB/GraphQL/GraphQlTypeConfiguration.cs` (líneas `422–445`, `CanViewAccountOrEmail` y `CanViewProfileFields`).
+  - `API Graphql/OneITB/GraphQL/GraphQlTypeConfiguration.cs` (líneas `437–461`, `CanViewAccountOrEmail` y `CanViewProfileFields`).
 - **Tests exactos:**
   - `API Graphql/Tests/Services.Tests/GraphQL/PublicProfilePrivacyGraphQLTests.cs`: `PublicProfile_MasksSensitiveFields_WhenViewerOnlyFollowsPrivateProfile` (línea `132`) y `QuerySchema_DoesNotExposeLegacyUnmaskedUserById` (línea `17`).
   - `API Graphql/Tests/Services.Tests/GraphQL/UserGraphQlPrivacyHardeningTests.cs`: `InquiriesPage_MasksPrivateAuthorEmailAccountAndProfileFields_ForPeerStudent` y `InquiriesPage_HidesEmailAccountAndMutedUntil_EvenWhenAuthorProfileIsPublic`.
@@ -254,7 +254,7 @@ Imaginá que construís un auto de competición y pasa todas las pruebas de tall
 
 ---
 
-## Pregunta 10 — Gobernanza Multi-Agente (Constitución `v2.1.0`, 3 Pools y Control Humano)
+## Pregunta 10 — Gobernanza Multi-Agente (Constitución `v2.2.0` / `v2.1.0`, 3 Pools y Control Humano)
 
 ### 10.1 Pregunta del jurado
 > *«Usaron múltiples agentes de IA durante el cierre. ¿Cómo garantizan que no fue una IA aprobándose a sí misma, y dónde queda su criterio técnico como desarrollador?»*
@@ -266,7 +266,7 @@ Imaginá una obra de construcción con tres roles bien separados:
 - **El dueño de la obra (el alumno):** Ninguna IA puede aprobar el proyecto, salir del Code Freeze ni publicar en GitHub por su cuenta. Además, la palabra de una IA **nunca** reemplaza una prueba real ejecutada: cada hallazgo tiene que probarse con un test automatizado real que cualquiera puede volver a correr en esta computadora.
 
 ### 10.3 Respuesta para decir en la mesa (45–60 seg)
-> «La Constitución `v2.1.0` prohíbe explícitamente la autorratificación y separa deberes en tres pools independientes: integración local en `Pool B` (Gemini 4), auditoría externa `read-only` en `Pool A` (Codex `6.2 Astra`) y respaldo independiente *cross-family* en `Pool C` (Anthropic Claude). Los auditores no tienen permisos de escritura y dejan actas fechadas con rango de commits y hashes verificados —por ejemplo, en este cierre `6.2 Astra` bloqueó una primera pasada por 6 hallazgos documentales y detectó hallazgos reales en `AcademicService` que convertimos en regresiones automatizadas. Aun así, ningún dictamen de IA certifica el software: lo que certifica es el código, el preflight ejecutable sobre árbol limpio y la decisión técnica humana de aceptar cada cambio y riesgo.»
+> «La Constitución `v2.2.0` (evolución sobre `v2.1.0` con Principio XI de claridad del flujo) prohíbe explícitamente la autorratificación y separa deberes en tres pools independientes: integración local en `Pool B` (Gemini 4), auditoría externa `read-only` en `Pool A` (Codex `6.2 Astra`) y respaldo independiente *cross-family* en `Pool C` (Anthropic Claude). Los auditores no tienen permisos de escritura y dejan actas fechadas con rango de commits y hashes verificados —por ejemplo, en este cierre `6.2 Astra` bloqueó una primera pasada por 6 hallazgos documentales y detectó hallazgos reales en `AcademicService` que convertimos en regresiones automatizadas. Aun así, ningún dictamen de IA certifica el software: lo que certifica es el código, el preflight ejecutable sobre árbol limpio y la decisión técnica humana de aceptar cada cambio y riesgo.»
 
 ### 10.4 Dónde ir a buscar la prueba en vivo
 - **Documentos y actas:**
