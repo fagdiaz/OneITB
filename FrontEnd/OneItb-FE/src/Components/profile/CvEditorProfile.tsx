@@ -37,6 +37,7 @@ import {
 } from './profileEditorState';
 import { synchronizeAcademicEnrollmentCache } from '../onboarding/academicEnrollmentCache';
 
+// Estado de privacidad -> dispara evento global oneitb:toast -> notificacion visual
 const emitProfilePrivacyToast = (isPublic: boolean) => {
   window.dispatchEvent(
     new CustomEvent('oneitb:toast', {
@@ -50,9 +51,11 @@ const emitProfilePrivacyToast = (isPublic: boolean) => {
   );
 };
 
+// Lista de campos -> comprueba si existe algun texto no vacio -> boolean
 const hasAnyValue = (values: Array<string | undefined>): boolean =>
   values.some((value) => Boolean(value?.trim()));
 
+// Ruta de avatar -> resuelve URL absoluta, data URL o prefijo API -> URL o undefined
 const resolveAssetUrl = (value?: string | null): string | undefined => {
   if (!value) return undefined;
   if (value.startsWith('data:') || /^https?:\/\//i.test(value)) return value;
@@ -60,6 +63,7 @@ const resolveAssetUrl = (value?: string | null): string | undefined => {
   return undefined;
 };
 
+// URL o usuario social -> normaliza enlace externo segun proveedor -> URL HTTPS o vacio
 const normalizeExternalUrl = (value?: string | null, provider?: 'linkedin' | 'instagram' | 'facebook'): string => {
   const raw = value?.trim();
   if (!raw) return '';
@@ -76,6 +80,7 @@ const normalizeExternalUrl = (value?: string | null, provider?: 'linkedin' | 'in
   return `https://${cleaned}`;
 };
 
+// Secciones CV -> filtra entradas vacias y mapea payload GraphQL -> input UpdateProfile
 const buildCvInput = (sections: CvSections) => ({
   cvExperiences: sections.experience
     .filter((item) => hasAnyValue([item.company, item.role, item.startDate, item.endDate, item.location, item.description]))
@@ -126,6 +131,7 @@ const buildCvInput = (sections: CvSections) => ({
     })),
 });
 
+// Sesion activa -> gestiona edicion integral de perfil, avatar y CV ATS -> pantalla editor
 export const CvEditorProfile = () => {
   const { auth, token, sessionVersion } = useAuth();
   const navigate = useNavigate();
@@ -201,6 +207,7 @@ export const CvEditorProfile = () => {
     && sessionProfile,
   );
 
+  // Cambio en formulario -> marca borrador sucio y limpia errores -> estado dirty
   const markDirty = () => {
     dirtyRef.current = true;
     setEditorPhase('dirty');
@@ -278,6 +285,7 @@ export const CvEditorProfile = () => {
     sessionProfile,
   ]);
 
+  // Input perfil -> actualiza campo del formulario y marca borrador -> profileForm
   const handleProfileChange = (
     event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
@@ -286,6 +294,7 @@ export const CvEditorProfile = () => {
     setProfileForm((current) => ({ ...current, [name]: value }));
   };
 
+  // Switch privacidad -> alterna toggle optimista, muta GraphQL y revierte en error -> cache
   const handlePrivacyChange = async () => {
     if (savingPrivacy || savingProfile) return;
     const nextPrivacy = !profileForm.isPublicProfile;
@@ -327,6 +336,7 @@ export const CvEditorProfile = () => {
     }
   };
 
+  // Input archivo -> valida imagen y la lee como DataURL -> abre AvatarEditorModal
   const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -366,6 +376,7 @@ export const CvEditorProfile = () => {
     event.target.value = '';
   };
 
+  // Cierre modal -> descarta fuente temporal si no hay subida activa -> modal cerrado
   const handleAvatarEditorClose = () => {
     if (uploadStatus === 'uploading') return;
     setAvatarEditorOpen(false);
@@ -373,6 +384,7 @@ export const CvEditorProfile = () => {
     setAvatarEditorFileName('');
   };
 
+  // Avatar editado -> sube archivo con AbortController y deja URL pendiente -> preview/error
   const handleAvatarEditorSave = async (editedFile: File) => {
     uploadAbortRef.current?.abort();
     const abortController = new AbortController();
@@ -425,6 +437,7 @@ export const CvEditorProfile = () => {
     }
   };
 
+  // Seleccion carrera -> aplica regla por rol y limpia error previo -> selectedCareerIds
   const handleToggleCareer = (careerId: number) => {
     markDirty();
     setCareerSelectionError('');
@@ -432,6 +445,7 @@ export const CvEditorProfile = () => {
     setSelectedCareerIds((current) => selectCareerForRole(role, current, careerId));
   };
 
+  // Subformulario CV -> actualiza la seccion editada y marca borrador -> cvSections
   const updateCvSection = <K extends keyof CvSections>(
     section: K,
     value: CvSections[K],
@@ -440,6 +454,7 @@ export const CvEditorProfile = () => {
     setCvSections((current) => ({ ...current, [section]: value }));
   };
 
+  // Borrador validado -> persiste perfil/privacidad, verifica refetch y sincroniza cache -> ruta
   const persistProfile = async () => {
     const currentProfile = sessionProfile;
     const userId = currentProfile?.id;
@@ -529,6 +544,7 @@ export const CvEditorProfile = () => {
     }
   };
 
+  // Boton guardar -> valida carreras, pide confirmacion a Estudiante o persiste -> modal/mutacion
   const handleSaveProfile = () => {
     const currentProfile = sessionProfile;
     if (!currentProfile || !editorIsReady) {
@@ -561,16 +577,19 @@ export const CvEditorProfile = () => {
     void persistProfile();
   };
 
+  // Confirmacion modal -> cierra dialogo de carrera y ejecuta persistencia -> persistProfile
   const confirmCareerAndSave = () => {
     setShowCareerConfirmation(false);
     void persistProfile();
   };
 
+  // Boton cancelar -> aborta subida en curso y regresa a ruta origen -> navegacion
   const handleCancel = () => {
     uploadAbortRef.current?.abort();
     navigate(returnPath);
   };
 
+  // Boton reintentar -> reinicia hidratacion y consulta perfil/carreras -> refetch paralelo
   const handleRetryLoad = async () => {
     dirtyRef.current = false;
     setEditorPhase('loading');

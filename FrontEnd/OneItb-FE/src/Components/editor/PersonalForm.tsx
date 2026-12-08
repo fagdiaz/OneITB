@@ -11,6 +11,7 @@ interface PersonalFormProps {
   onChangeSummary: (summary: string) => void;
 }
 
+// Props -> renderiza datos personales, foto y resumen del CV -> JSX del formulario
 export const PersonalForm: React.FC<PersonalFormProps> = ({
   personalInfo,
   summary,
@@ -19,6 +20,7 @@ export const PersonalForm: React.FC<PersonalFormProps> = ({
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Campo editado -> actualiza una clave de PersonalInfo -> callback onChangePersonalInfo
   const handleChange = (field: keyof PersonalInfo, value: string) => {
     onChangePersonalInfo({
       ...personalInfo,
@@ -26,6 +28,7 @@ export const PersonalForm: React.FC<PersonalFormProps> = ({
     });
   };
 
+  // Archivo local -> valida 2MB, genera preview y convierte a DataURL -> callback padre
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -54,6 +57,7 @@ export const PersonalForm: React.FC<PersonalFormProps> = ({
     reader.readAsDataURL(file);
   };
 
+  // Accion eliminar -> limpia profileImage y resetea el input file -> estado del formulario
   const handleRemoveImage = () => {
     onChangePersonalInfo({
       ...personalInfo,

@@ -26,14 +26,18 @@ const THEME_CLASSES: Record<
   mutedOlive:{ heading: 'text-emerald-950', rule: 'border-emerald-800',printClass: 'resume-theme-muted-olive'},
 };
 
+// Cadena opcional -> recorta espacios extremos con fallback vacio -> texto limpio
 const text = (value?: string | null): string => value?.trim() ?? '';
 
+// Lista de items -> descarta entradas marcadas como hidden -> items visibles en PDF
 const visible = <T extends { hidden?: boolean }>(items: T[] = []): T[] =>
   items.filter((item) => !item.hidden);
 
+// Arreglo de textos -> verifica si al menos uno tiene contenido -> boolean
 const hasAnyText = (values: Array<string | undefined | null>): boolean =>
   values.some((value) => Boolean(text(value)));
 
+// URL cruda -> valida protocolo http/https agregando esquema si falta -> URL segura o null
 const normalizeWebUrl = (value?: string | null): string | null => {
   const raw = text(value);
   if (!raw) return null;
@@ -47,9 +51,11 @@ const normalizeWebUrl = (value?: string | null): string | null => {
   }
 };
 
+// Fechas inicio/fin -> une extremos no vacios con guion -> rango formateado
 const dateRange = (start?: string, end?: string): string =>
   [text(start), text(end)].filter(Boolean).join(' - ');
 
+// Props de seccion -> renderiza bloque semantico ATS con encabezado -> JSX section
 const Section = ({
   id,
   title,
@@ -72,6 +78,7 @@ const Section = ({
   </section>
 );
 
+// Dato de contacto -> renderiza item de lista con enlace opcional -> JSX li
 const ContactLink = ({ label, value, href }: { label: string; value: string; href?: string | null }) => (
   <li className="cv-ats-contact-item">
     <strong>{label}:</strong>{' '}
@@ -85,6 +92,7 @@ const ContactLink = ({ label, value, href }: { label: string; value: string; hre
   </li>
 );
 
+// CVData y tema -> compone documento A4 ATS filtrando secciones vacias -> JSX imprimible
 export const CVATSPrintTemplate = React.forwardRef<HTMLElement, CVATSPrintTemplateProps>(
   ({ data, activeTheme = 'graphite', className = '' }, ref) => {
     const { heading, rule, printClass } = THEME_CLASSES[activeTheme];

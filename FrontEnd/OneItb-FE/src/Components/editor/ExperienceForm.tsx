@@ -9,10 +9,12 @@ interface ExperienceFormProps {
   onChangeExperience: (experience: WorkExperience[]) => void;
 }
 
+// Props -> renderiza y administra items de experiencia laboral del CV -> JSX del formulario
 export const ExperienceForm: React.FC<ExperienceFormProps> = ({
   experience,
   onChangeExperience
 }) => {
+  // Boton Agregar -> agrega un bloque WorkExperience vacio -> callback padre
   const handleAddItem = () => {
     const newItem: WorkExperience = {
       id: `exp-${Date.now()}`,
@@ -27,10 +29,12 @@ export const ExperienceForm: React.FC<ExperienceFormProps> = ({
     onChangeExperience([...experience, newItem]);
   };
 
+  // Id de puesto -> filtra el registro eliminado -> callback onChangeExperience
   const handleRemoveItem = (id: string) => {
     onChangeExperience(experience.filter((item) => item.id !== id));
   };
 
+  // Id de puesto -> alterna visibilidad hidden para PDF -> callback onChangeExperience
   const handleToggleHide = (id: string) => {
     const updated = experience.map((item) => {
       if (item.id === id) {
@@ -41,6 +45,7 @@ export const ExperienceForm: React.FC<ExperienceFormProps> = ({
     onChangeExperience(updated);
   };
 
+  // Campo editado -> actualiza la propiedad del puesto seleccionado -> callback padre
   const handleChangeItem = (id: string, field: keyof WorkExperience, value: any) => {
     const updated = experience.map((item) => {
       if (item.id === id) {

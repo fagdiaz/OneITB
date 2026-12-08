@@ -27,6 +27,7 @@ const statusLabels: Record<string, string> = {
   FREE: 'Libres',
 };
 
+// URL o usuario social -> normaliza enlace externo segun proveedor -> URL HTTPS o null
 const normalizeExternalUrl = (value?: string | null, provider?: 'linkedin' | 'instagram' | 'facebook') => {
   const raw = value?.trim();
   if (!raw) return null;
@@ -43,6 +44,7 @@ const normalizeExternalUrl = (value?: string | null, provider?: 'linkedin' | 'in
   return `https://${cleaned}`;
 };
 
+// Fecha ISO -> formatea en es-AR o devuelve fallback sin actividad -> texto legible
 const formatDate = (value?: string | null) => {
   if (!value) return 'Sin actividad reciente';
   const parsed = new Date(value);
@@ -50,6 +52,7 @@ const formatDate = (value?: string | null) => {
   return new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: 'short', year: 'numeric' }).format(parsed);
 };
 
+// Nombre completo -> extrae hasta dos iniciales en mayuscula -> sigla de avatar
 const getInitials = (fullName: string) => {
   return fullName
     .split(' ')
@@ -59,6 +62,7 @@ const getInitials = (fullName: string) => {
     .join('');
 };
 
+// Ruta de asset -> resuelve URL absoluta, data URL o prefijo API -> URL o null
 const resolveAssetUrl = (value?: string | null): string | null => {
   if (!value) return null;
   if (/^https?:\/\//i.test(value) || value.startsWith('data:')) return value;
@@ -66,16 +70,19 @@ const resolveAssetUrl = (value?: string | null): string | null => {
   return value;
 };
 
+// Telefono crudo -> extrae digitos para construir enlace wa.me -> URL WhatsApp o null
 const getWhatsappUrl = (value?: string | null): string | null => {
   const digits = value?.replace(/\D/g, '');
   return digits ? `https://wa.me/${digits}` : null;
 };
 
+// Cantidad y etiquetas -> selecciona forma singular o plural -> texto concordado
 const pluralize = (count: number | null, singular: string, plural: string) => {
   if (count === null) return plural;
   return count === 1 ? singular : plural;
 };
 
+// Ruta perfil -> muestra CV publico/privado, progreso academico y vista ATS -> pantalla perfil
 export const UserProfile = () => {
   const { auth } = useAuth();
   const { id } = useParams();
@@ -248,6 +255,7 @@ export const UserProfile = () => {
   const careers = profile.careers ?? [];
   const roleClass = roleStyles[profile.role] ?? 'bg-slate-100 text-slate-700 ring-slate-200';
   const avatarUrl = resolveAssetUrl(profile.avatarUrl);
+  // Lista CV -> filtra ocultos y ordena por sortOrder ascendente -> items visibles
   const sortVisibleCvItems = (items?: any[]) =>
     [...(items ?? [])]
       .filter((item) => !item.hidden)
@@ -267,6 +275,7 @@ export const UserProfile = () => {
   const totalComments = profile.totalComments ?? 0;
   const communityContributions = totalPublications + totalComments;
   const whatsappHref = getWhatsappUrl(profile.phone);
+  // Link edicion -> restablece scroll superior antes de navegar al editor -> ventana
   const handleEditProfileNavigation = () => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   };

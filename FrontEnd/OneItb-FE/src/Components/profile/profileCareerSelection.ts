@@ -1,9 +1,11 @@
 export const STUDENT_ROLE = 'Estudiante';
 
+// Lista de IDs -> filtra enteros positivos y deduplica -> arreglo normalizado
 const normalizedCareerIds = (values: number[]): number[] => (
   [...new Set(values.filter((id) => Number.isInteger(id) && id > 0))]
 );
 
+// Rol y carrera -> aplica seleccion unica para Estudiante o toggle -> IDs activos
 export const selectCareerForRole = (
   role: string | undefined,
   currentValues: number[],
@@ -17,6 +19,7 @@ export const selectCareerForRole = (
     : [...current, careerId];
 };
 
+// Rol y seleccion -> verifica reglas de carrera obligatoria -> mensaje de error o vacio
 export const validateCareerSelectionForRole = (
   role: string | undefined,
   values: number[],
@@ -31,6 +34,7 @@ export const validateCareerSelectionForRole = (
   return '';
 };
 
+// Selecciones previa y nueva -> compara conjuntos ordenados -> boolean de cambio
 export const hasCareerSelectionChanged = (
   previousValues: number[],
   nextValues: number[],

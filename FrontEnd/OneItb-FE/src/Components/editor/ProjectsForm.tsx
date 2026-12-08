@@ -9,10 +9,12 @@ interface ProjectsFormProps {
   onChangeProjects: (projects: Project[]) => void;
 }
 
+// Props -> renderiza y administra proyectos destacados del CV -> JSX del formulario
 export const ProjectsForm: React.FC<ProjectsFormProps> = ({
   projects,
   onChangeProjects
 }) => {
+  // Boton Agregar -> agrega un bloque Project vacio con id temporal -> callback padre
   const handleAddItem = () => {
     const newItem: Project = {
       id: `proj-${Date.now()}`,
@@ -27,10 +29,12 @@ export const ProjectsForm: React.FC<ProjectsFormProps> = ({
     onChangeProjects([...projects, newItem]);
   };
 
+  // Id de proyecto -> filtra el registro eliminado -> callback onChangeProjects
   const handleRemoveItem = (id: string) => {
     onChangeProjects(projects.filter((item) => item.id !== id));
   };
 
+  // Id de proyecto -> alterna visibilidad hidden para PDF -> callback onChangeProjects
   const handleToggleHide = (id: string) => {
     const updated = projects.map((item) => {
       if (item.id === id) {
@@ -41,6 +45,7 @@ export const ProjectsForm: React.FC<ProjectsFormProps> = ({
     onChangeProjects(updated);
   };
 
+  // Campo editado -> actualiza la propiedad del proyecto seleccionado -> callback padre
   const handleChangeItem = (id: string, field: keyof Project, value: any) => {
     const updated = projects.map((item) => {
       if (item.id === id) {

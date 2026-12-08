@@ -49,13 +49,16 @@ export const emptyCvSections: CvSections = {
   languages: [],
 };
 
+// Valor opcional -> sustituye null/undefined por cadena vacia -> string normalizado
 const normalizeText = (value?: string | null): string => value || '';
 
+// Lista de items -> clona y ordena ascendentemente por sortOrder -> copia ordenada
 const sortByOrder = <T extends { sortOrder?: number },>(items?: T[] | null): T[] =>
   [...(Array.isArray(items) ? items : [])].sort(
     (left, right) => (left.sortOrder ?? 0) - (right.sortOrder ?? 0),
   );
 
+// UserId y version -> construye clave unica de hidratacion de sesion -> string o null
 export const buildProfileSessionKey = (
   userId?: string | null,
   sessionVersion?: number | string | null,
@@ -64,6 +67,7 @@ export const buildProfileSessionKey = (
   return `${String(userId)}:${String(sessionVersion ?? 0)}`;
 };
 
+// UserId activo y perfil -> verifica correspondencia de identidad -> perfil o null
 export const getMatchingProfile = <T extends { id?: string | null }>(
   activeUserId: string | null | undefined,
   profile: T | null | undefined,
@@ -75,6 +79,7 @@ export const getMatchingProfile = <T extends { id?: string | null }>(
     : null
 );
 
+// Perfil GraphQL -> normaliza formulario, carreras y secciones CV -> snapshot inicial
 export const createProfileEditorSnapshot = (profile: any): ProfileEditorSnapshot => {
   if (!profile?.id) {
     throw new Error('PROFILE_NOT_READY');

@@ -14,10 +14,14 @@ const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 3;
 const BASE_ZOOM = 2;
 
+// Valor delta -> limita el porcentaje CSS del filtro a >= 0 -> numero seguro
 const clampFilterValue = (value, base = 100) => Math.max(0, base + Number(value || 0));
+// Zoom crudo -> acota el multiplicador entre MIN_ZOOM y MAX_ZOOM -> zoom normalizado
 const normalizeZoom = (value) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Number(value) || 1));
+// Zoom usuario -> aplica escala base BASE_ZOOM al zoom acotado -> factor efectivo
 const getEffectiveZoom = (value) => BASE_ZOOM * normalizeZoom(value);
 
+// Ajustes activos -> compone cadena CSS filter de preset y color -> string para canvas
 const buildCanvasFilter = ({ preset, brightness, contrast, saturation }) => {
   const parts = [];
   if (preset?.filter) parts.push(preset.filter);
@@ -27,6 +31,7 @@ const buildCanvasFilter = ({ preset, brightness, contrast, saturation }) => {
   return parts.join(' ');
 };
 
+// Imagen y angulo -> proyecta caja envolvente rotada -> objeto { width, height }
 const getRotatedBounds = (image, degrees) => {
   const radians = ((degrees % 180) * Math.PI) / 180;
   const cos = Math.abs(Math.cos(radians));
@@ -38,6 +43,7 @@ const getRotatedBounds = (image, degrees) => {
   };
 };
 
+// Props de rango -> renderiza control deslizante etiquetado -> JSX input range
 const SliderControl = ({ label, min, max, step = 1, value, onChange }) => (
   <label className="grid gap-1.5">
     <span className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-300">
@@ -58,6 +64,7 @@ const SliderControl = ({ label, min, max, step = 1, value, onChange }) => (
   </label>
 );
 
+// Props modal -> edita recorte, filtros y exporta avatar en canvas -> dialogo modal
 export const AvatarEditorModal = ({
   isOpen,
   imageSrc,
@@ -91,6 +98,7 @@ export const AvatarEditorModal = ({
     [presetId],
   );
 
+  // Accion reset o nueva imagen -> restaura controles de edicion -> estado inicial
   const resetControls = useCallback(() => {
     setActiveTab('crop');
     setZoom(1);
@@ -107,11 +115,13 @@ export const AvatarEditorModal = ({
     setLoadError(false);
   }, []);
 
+  // Imagen y rotacion -> calcula escala minima para cubrir el lienzo -> factor cover
   const getCoverScale = useCallback((image, candidateRotation) => {
     const bounds = getRotatedBounds(image, candidateRotation);
     return Math.max(CANVAS_SIZE / bounds.width, CANVAS_SIZE / bounds.height);
   }, []);
 
+  // Zoom candidato -> calcula dimensiones renderizadas de la imagen -> { width, height }
   const getRenderedBounds = useCallback((candidateZoom = zoom) => {
     const image = imageRef.current;
     if (!image) {
@@ -128,6 +138,7 @@ export const AvatarEditorModal = ({
     };
   }, [fineRotation, getCoverScale, rotation, zoom]);
 
+  // Offset y zoom -> restringe desplazamiento dentro del lienzo -> coordenadas acotadas
   const clampOffset = useCallback((candidateOffset, candidateZoom = zoom) => {
     const bounds = getRenderedBounds(candidateZoom);
     const maxX = Math.max(0, (bounds.width - CANVAS_SIZE) / 2);
@@ -139,6 +150,7 @@ export const AvatarEditorModal = ({
     };
   }, [getRenderedBounds, zoom]);
 
+  // Estado visual -> renderiza imagen, filtros, tinte y vineta -> canvas 2D actualizado
   const drawCanvas = useCallback(() => {
     const canvas = canvasRef.current;
     const image = imageRef.current;
@@ -281,11 +293,13 @@ export const AvatarEditorModal = ({
 
   if (!isOpen) return null;
 
+  // Preview DOM -> calcula proporcion entre canvas logico y ancho visible -> factor escala
   const getCanvasScale = () => {
     const rect = previewFrameRef.current?.getBoundingClientRect();
     return rect?.width ? CANVAS_SIZE / rect.width : 1;
   };
 
+  // Evento pointerdown -> captura puntero e inicia arrastre -> dragStateRef
   const handlePointerDown = (event) => {
     if (saving || loadError) return;
     event.preventDefault();
@@ -299,6 +313,7 @@ export const AvatarEditorModal = ({
     };
   };
 
+  // Evento pointermove -> aplica delta escalado y acotado -> nuevo offset de recorte
   const handlePointerMove = (event) => {
     const dragState = dragStateRef.current;
     if (!dragState || dragState.pointerId !== event.pointerId) return;
@@ -311,6 +326,7 @@ export const AvatarEditorModal = ({
     }));
   };
 
+  // Fin o cancelacion de puntero -> libera captura y cierra arrastre -> dragStateRef null
   const handlePointerEnd = (event) => {
     if (dragStateRef.current?.pointerId !== event.pointerId) return;
     if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
@@ -319,12 +335,14 @@ export const AvatarEditorModal = ({
     dragStateRef.current = null;
   };
 
+  // Control zoom -> normaliza factor y re-acota el desplazamiento -> estado zoom/offset
   const handleZoomChange = (value) => {
     const nextZoom = normalizeZoom(value);
     setZoom(nextZoom);
     setOffset((current) => clampOffset(current, nextZoom));
   };
 
+  // Boton guardar -> exporta canvas JPEG verificando generacion activa -> callback onSave
   const handleSave = () => {
     const canvas = canvasRef.current;
     if (!canvas || saving) return;

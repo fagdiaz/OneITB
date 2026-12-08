@@ -9,10 +9,12 @@ interface EducationFormProps {
   onChangeEducation: (education: Education[]) => void;
 }
 
+// Props -> renderiza y administra items de formacion academica del CV -> JSX del formulario
 export const EducationForm: React.FC<EducationFormProps> = ({
   education,
   onChangeEducation
 }) => {
+  // Boton Agregar -> agrega un bloque Education vacio con id temporal -> callback padre
   const handleAddItem = () => {
     const newItem: Education = {
       id: `edu-${Date.now()}`,
@@ -27,10 +29,12 @@ export const EducationForm: React.FC<EducationFormProps> = ({
     onChangeEducation([...education, newItem]);
   };
 
+  // Id de estudio -> filtra el registro eliminado -> callback onChangeEducation
   const handleRemoveItem = (id: string) => {
     onChangeEducation(education.filter((item) => item.id !== id));
   };
 
+  // Id de estudio -> alterna visibilidad hidden para PDF -> callback onChangeEducation
   const handleToggleHide = (id: string) => {
     const updated = education.map((item) => {
       if (item.id === id) {
@@ -41,6 +45,7 @@ export const EducationForm: React.FC<EducationFormProps> = ({
     onChangeEducation(updated);
   };
 
+  // Campo editado -> actualiza la propiedad del estudio seleccionado -> callback padre
   const handleChangeItem = (id: string, field: keyof Education, value: any) => {
     const updated = education.map((item) => {
       if (item.id === id) {

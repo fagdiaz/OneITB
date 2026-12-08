@@ -10,6 +10,7 @@ interface SkillsLanguagesFormProps {
   onChangeLanguages: (languages: Language[]) => void;
 }
 
+// Props -> renderiza editores de habilidades e idiomas del CV -> JSX de secciones
 export const SkillsLanguagesForm: React.FC<SkillsLanguagesFormProps> = ({
   skills,
   onChangeSkills,
@@ -19,6 +20,7 @@ export const SkillsLanguagesForm: React.FC<SkillsLanguagesFormProps> = ({
   const [newSkillText, setNewSkillText] = useState('');
 
   // Skills Handlers
+  // Texto nuevo -> valida no vacio/duplicado y agrega Skill -> onChangeSkills y limpia input
   const handleAddSkill = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const trimmed = newSkillText.trim();
@@ -39,10 +41,12 @@ export const SkillsLanguagesForm: React.FC<SkillsLanguagesFormProps> = ({
     setNewSkillText('');
   };
 
+  // Id de skill -> filtra la habilidad eliminada -> callback onChangeSkills
   const handleRemoveSkill = (id: string) => {
     onChangeSkills(skills.filter(s => s.id !== id));
   };
 
+  // Id de skill -> alterna bandera hidden para PDF -> callback onChangeSkills
   const handleToggleSkillHide = (id: string) => {
     const updated = skills.map((s) => {
       if (s.id === id) {
@@ -54,6 +58,7 @@ export const SkillsLanguagesForm: React.FC<SkillsLanguagesFormProps> = ({
   };
 
   // Languages Handlers
+  // Boton Agregar -> agrega un bloque Language vacio -> callback onChangeLanguages
   const handleAddLanguage = () => {
     const newLang: Language = {
       id: `lang-${Date.now()}`,
@@ -64,10 +69,12 @@ export const SkillsLanguagesForm: React.FC<SkillsLanguagesFormProps> = ({
     onChangeLanguages([...languages, newLang]);
   };
 
+  // Id de idioma -> filtra el registro eliminado -> callback onChangeLanguages
   const handleRemoveLanguage = (id: string) => {
     onChangeLanguages(languages.filter(l => l.id !== id));
   };
 
+  // Id de idioma -> alterna bandera hidden para PDF -> callback onChangeLanguages
   const handleToggleLanguageHide = (id: string) => {
     const updated = languages.map((l) => {
       if (l.id === id) {
@@ -78,6 +85,7 @@ export const SkillsLanguagesForm: React.FC<SkillsLanguagesFormProps> = ({
     onChangeLanguages(updated);
   };
 
+  // Campo editado -> actualiza nombre o nivel del idioma -> callback onChangeLanguages
   const handleChangeLanguage = (id: string, field: keyof Language, value: any) => {
     const updated = languages.map((lang) => {
       if (lang.id === id) {
