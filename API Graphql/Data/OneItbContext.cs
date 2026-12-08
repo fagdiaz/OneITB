@@ -49,6 +49,7 @@ namespace OneItb.Data
         public DbSet<EnrollmentStanding> EnrollmentStandings { get; set; } = null!;
         public DbSet<RegularStudentCertificate> RegularStudentCertificates { get; set; } = null!;
 
+        // Entidades de dominio -> define tablas, claves, relaciones e índices -> modelo de EF Core
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);

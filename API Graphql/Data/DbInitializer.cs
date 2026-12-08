@@ -15,6 +15,7 @@ namespace OneItb.Data
         public static readonly Guid ModeratorId = EnterpriseDemoSeeder.Moderator1Id;
         public static readonly Guid EmployerId = EnterpriseDemoSeeder.Employer1Id;
 
+        // Arranque -> migra y exige EnableDemoData, clave válida y HashPassword -> invoca SeedAsync
         public static void Initialize(OneItbContext context, DbSeedOptions? options = null)
         {
             context.Database.Migrate();
@@ -36,6 +37,7 @@ namespace OneItb.Data
                 .GetResult();
         }
 
+        // Contraseña demo -> recorta y exige entre 8 y 64 caracteres -> valor apto para SeedAsync
         private static string NormalizeDemoPassword(string? password)
         {
             if (string.IsNullOrWhiteSpace(password))

@@ -86,6 +86,7 @@ namespace OneItb.Entities.Models
 
         public virtual User User { get; set; } = default!;
 
+        // email validado -> recorta espacios y convierte a minúsculas invariantes -> valor para _email
         private static string NormalizeDisplayEmail(string email)
         {
             return email.Trim().ToLowerInvariant();

@@ -59,6 +59,7 @@ namespace OneItb.Data
             new("empleador2@itbeltran.com.ar", "Empleador", "Innovacion", "Empleador", "Consultora que publica oportunidades para estudiantes y egresados.", Array.Empty<string>())
         };
 
+        // Contexto y hash -> fija participación del moderador en chat y siembra por etapas -> datos demo
         public static async Task SeedAsync(
             OneItbContext context,
             string demoPassword,
@@ -138,6 +139,7 @@ namespace OneItb.Data
             await SaveAndClearAsync(context, cancellationToken);
         }
 
+        // Careers -> coteja por código o nombre y crea o actualiza -> carreras demo activas
         private static async Task SeedCareersAsync(OneItbContext context, CancellationToken cancellationToken)
         {
             string[] codes = Careers.Select(career => career.Code).ToArray();
@@ -166,6 +168,7 @@ namespace OneItb.Data
             }
         }
 
+        // Subjects -> exige la carrera y crea o actualiza por código -> materias demo activas
         private static async Task SeedSubjectsAsync(OneItbContext context, CancellationToken cancellationToken)
         {
             string[] careerCodes = Careers.Select(seed => seed.Code).ToArray();
@@ -205,6 +208,7 @@ namespace OneItb.Data
             }
         }
 
+        // Users y hash demo -> crea cuentas faltantes y habilita MagicLink para empleadores -> Accounts
         private static async Task SeedAccountsAsync(
             OneItbContext context,
             string passwordHash,
@@ -239,6 +243,7 @@ namespace OneItb.Data
             }
         }
 
+        // Solicitudes demo -> evita duplicados y agrega outbox si existe approvedId y falta -> onboarding
         private static async Task SeedEmployerRequestsAsync(
             OneItbContext context,
             CancellationToken cancellationToken)
@@ -356,6 +361,7 @@ namespace OneItb.Data
             }
         }
 
+        // Users -> crea o actualiza y completa Biography, LinkedIn y Phone nulos -> perfiles demo activos
         private static async Task SeedUsersAsync(OneItbContext context, CancellationToken cancellationToken)
         {
             Guid[] userIds = Users.Select(user => UserId(user.Email)).ToArray();
@@ -394,6 +400,7 @@ namespace OneItb.Data
             }
         }
 
+        // Usuarios y códigos de carrera -> resuelve carreras y agrega vínculos faltantes -> UserCareers
         private static async Task SeedUserCareersAsync(OneItbContext context, CancellationToken cancellationToken)
         {
             string[] careerCodes = Careers.Select(seed => seed.Code).ToArray();
@@ -436,6 +443,7 @@ namespace OneItb.Data
             }
         }
 
+        // Códigos de materia -> resuelve ambos Id y agrega los vínculos faltantes -> correlatividades
         private static async Task SeedSubjectPrerequisitesAsync(
             OneItbContext context,
             CancellationToken cancellationToken)
@@ -483,6 +491,7 @@ namespace OneItb.Data
             }
         }
 
+        // Materias demo -> asigna recursos faltantes al primer docente de la carrera -> AcademicResources
         private static async Task SeedAcademicResourcesAsync(
             OneItbContext context,
             CancellationToken cancellationToken)
@@ -542,6 +551,7 @@ namespace OneItb.Data
             }
         }
 
+        // Estudiantes y egresados -> asigna estado por rol y orden de materia -> registros faltantes
         private static async Task SeedAcademicProgressAsync(
             OneItbContext context,
             CancellationToken cancellationToken)
@@ -616,6 +626,7 @@ namespace OneItb.Data
             }
         }
 
+        // Perfiles demo elegibles -> completa solo las secciones vacías por usuario -> datos de CV
         private static async Task SeedCvDataAsync(
             OneItbContext context,
             CancellationToken cancellationToken)
@@ -734,6 +745,7 @@ namespace OneItb.Data
             }
         }
 
+        // Usuarios y tipos de aviso -> agrega combinaciones faltantes -> NotificationPreferences
         private static async Task SeedNotificationPreferencesAsync(
             OneItbContext context,
             CancellationToken cancellationToken)
@@ -769,6 +781,7 @@ namespace OneItb.Data
             }
         }
 
+        // Usuarios con carrera -> elige otro docente de su carrera -> seguimientos faltantes
         private static async Task SeedUserInteractionsAsync(
             OneItbContext context,
             CancellationToken cancellationToken)
@@ -815,6 +828,7 @@ namespace OneItb.Data
             }
         }
 
+        // Usuarios elegibles y sus carreras -> agrega publicaciones faltantes por materia registrada -> muro
         private static async Task SeedInquiriesAsync(OneItbContext context, CancellationToken cancellationToken)
         {
             string[] subjectCodes = Subjects.Select(seed => seed.Code).ToArray();
@@ -861,6 +875,7 @@ namespace OneItb.Data
             }
         }
 
+        // Id de publicaciones demo -> toma los dos primeros y agrega denuncias faltantes -> reportes
         private static async Task SeedCommunityReportsAsync(
             OneItbContext context,
             CancellationToken cancellationToken)
@@ -908,6 +923,7 @@ namespace OneItb.Data
             }
         }
 
+        // Empleadores demo -> agrega hasta dos ofertas por empleador según los Id faltantes -> JobOffers
         private static async Task SeedJobOffersAsync(OneItbContext context, CancellationToken cancellationToken)
         {
             Guid[] offerIds = ManagedJobOfferIds().ToArray();
@@ -944,6 +960,7 @@ namespace OneItb.Data
             }
         }
 
+        // Ofertas activas y postulantes demo -> distribuye por turno y omite duplicados -> JobApplications
         private static async Task SeedJobApplicationsAsync(OneItbContext context, CancellationToken cancellationToken)
         {
             Guid[] applicationIds = ManagedJobApplicationIds().ToArray();
@@ -1004,6 +1021,7 @@ namespace OneItb.Data
             }
         }
 
+        // Usuarios y publicaciones demo -> toma hasta dos propias y dos ajenas -> comentarios raíz faltantes
         private static async Task SeedCommentsAsync(OneItbContext context, CancellationToken cancellationToken)
         {
             Guid[] managedInquiryIds = ManagedInquiryIds().ToArray();
@@ -1038,6 +1056,7 @@ namespace OneItb.Data
             }
         }
 
+        // Usuarios y comentarios raíz -> toma hasta dos comentarios ajenos por usuario -> respuestas nuevas
         private static async Task SeedRepliesAsync(OneItbContext context, CancellationToken cancellationToken)
         {
             Guid[] managedInquiryIds = ManagedInquiryIds().ToArray();
@@ -1083,6 +1102,7 @@ namespace OneItb.Data
             }
         }
 
+        // Publicaciones demo -> elige hasta cuatro usuarios distintos del autor -> reacciones nuevas
         private static async Task SeedReactionsAsync(OneItbContext context, CancellationToken cancellationToken)
         {
             Guid[] managedInquiryIds = ManagedInquiryIds().ToArray();
@@ -1122,6 +1142,7 @@ namespace OneItb.Data
             }
         }
 
+        // Usuarios del chat -> elige dos pares por usuario y alterna el remitente -> mensajes faltantes
         private static async Task SeedMessagesAsync(OneItbContext context, CancellationToken cancellationToken, bool includeModerator = false)
         {
             Guid[] messageIds = ManagedMessageIds(includeModerator).ToArray();
@@ -1160,6 +1181,7 @@ namespace OneItb.Data
             }
         }
 
+        // Actividad demo -> elige destinatarios por evento y agrega avisos faltantes -> Notifications
         private static async Task SeedNotificationsAsync(OneItbContext context, CancellationToken cancellationToken, bool includeModerator = false)
         {
             var notifications = new List<Notification>();
@@ -1303,6 +1325,7 @@ namespace OneItb.Data
             context.Notifications.AddRange(notifications.Where(notification => !existingIds.Contains(notification.Id)));
         }
 
+        // Usuario, publicación y scope -> agrega el comentario raíz si falta su Id -> Comments
         private static void AddRootCommentIfMissing(
             OneItbContext context,
             HashSet<Guid> existingIds,
@@ -1327,6 +1350,7 @@ namespace OneItb.Data
             });
         }
 
+        // Correo y publicaciones -> toma hasta dos propias y dos ajenas -> Id de comentarios raíz
         private static IReadOnlyList<Guid> BuildRootCommentIds(string email, IReadOnlyList<Inquiry> inquiries)
         {
             Guid userId = UserId(email);
@@ -1341,6 +1365,7 @@ namespace OneItb.Data
                 .ToArray();
         }
 
+        // Usuarios y materias -> excluye administradores y empleadores -> Id de publicaciones por materia
         private static IEnumerable<Guid> ManagedInquiryIds()
         {
             return Users
@@ -1352,6 +1377,7 @@ namespace OneItb.Data
                             .Select(index => StableGuid($"enterprise-inquiry:{user.Email}:{subject.Code}:{index}")))));
         }
 
+        // Users -> genera dos Id de oferta por cada empleador demo -> ofertas gestionadas
         private static IEnumerable<Guid> ManagedJobOfferIds()
         {
             return Users
@@ -1360,6 +1386,7 @@ namespace OneItb.Data
                     .Select(index => StableGuid($"enterprise-job:{user.Email}:{index}")));
         }
 
+        // Postulantes y ofertas demo -> asigna una oferta por turno a cada postulante -> Id de postulaciones
         private static IEnumerable<Guid> ManagedJobApplicationIds()
         {
             Guid[] offerIds = ManagedJobOfferIds().ToArray();
@@ -1373,6 +1400,7 @@ namespace OneItb.Data
             }
         }
 
+        // Ofertas y usuarios demo -> selecciona estudiantes y egresados -> Id para consultar pares existentes
         private static (Guid[] OfferIds, Guid[] ApplicantIds) BuildManagedJobApplicationPairs()
         {
             Guid[] offerIds = ManagedJobOfferIds().ToArray();
@@ -1389,6 +1417,7 @@ namespace OneItb.Data
             return $"{offerId:N}:{applicantId:N}";
         }
 
+        // Usuarios del chat -> toma los dos siguientes y genera diez Id por par -> mensajes gestionados
         private static IEnumerable<Guid> ManagedMessageIds(bool includeModerator = false)
         {
             EnterpriseUser[] messagingUsers = MessagingUsers(includeModerator);
@@ -1407,6 +1436,7 @@ namespace OneItb.Data
             }
         }
 
+        // Users e includeModerator -> filtra al moderador si la opción está desactivada -> usuarios del chat
         private static EnterpriseUser[] MessagingUsers(bool includeModerator = false)
         {
             if (includeModerator)
@@ -1421,6 +1451,7 @@ namespace OneItb.Data
                 .ToArray();
         }
 
+        // Materia e índice -> elige entre material y consulta -> título de la publicación
         private static string BuildInquiryTitle(string subjectName, int index)
         {
             return index == 1
@@ -1428,6 +1459,7 @@ namespace OneItb.Data
                 : $"Consulta aplicada sobre {subjectName}";
         }
 
+        // Código de materia -> elige su enlace o aplica el institucional por defecto -> URL del recurso
         private static string AcademicResourceUrl(string subjectCode)
         {
             return subjectCode switch
@@ -1442,6 +1474,7 @@ namespace OneItb.Data
             };
         }
 
+        // Autor, materia e índice -> elige entre guía y consulta -> cuerpo de la publicación
         private static string BuildInquiryContent(EnterpriseUser user, string subjectName, int index)
         {
             return index == 1
@@ -1449,6 +1482,7 @@ namespace OneItb.Data
                 : $"Abrimos este hilo para resolver dudas de {subjectName}, comparar enfoques y dejar recursos utiles para la cursada.";
         }
 
+        // Participantes e índice -> selecciona una frase y adjunta los nombres -> texto del mensaje
         private static string BuildMessageContent(EnterpriseUser owner, EnterpriseUser partner, int messageIndex)
         {
             string[] messages =
@@ -1468,12 +1502,14 @@ namespace OneItb.Data
             return $"{messages[messageIndex]} ({owner.FirstName} / {partner.FirstName})";
         }
 
+        // Correo -> reduce su hash a un sufijo de cuatro cifras -> teléfono demo
         private static string BuildPhone(string email)
         {
             int suffix = Math.Abs(email.GetHashCode()) % 9000 + 1000;
             return $"+5491100{suffix}";
         }
 
+        // Cambios de la etapa -> guarda y luego limpia el ChangeTracker -> contexto para la siguiente etapa
         private static async Task SaveAndClearAsync(OneItbContext context, CancellationToken cancellationToken)
         {
             await context.SaveChangesAsync(cancellationToken);
@@ -1482,6 +1518,7 @@ namespace OneItb.Data
 
         private static Guid UserId(string email) => StableGuid($"enterprise-user:{email}");
 
+        // Clave de datos demo -> aplica SHA256 con prefijo y toma 16 bytes -> Guid estable
         private static Guid StableGuid(string value)
         {
             byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes($"oneitb23:{value}"));

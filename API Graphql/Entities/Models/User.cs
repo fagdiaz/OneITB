@@ -74,6 +74,7 @@ namespace OneItb.Entities.Models
         public virtual ICollection<UserCvSkill> CvSkills { get; set; } = new List<UserCvSkill>();
         public virtual ICollection<UserCvLanguage> CvLanguages { get; set; } = new List<UserCvLanguage>();
 
+        // value -> recorta y aplica ToTitleCase con es-AR sobre minúsculas -> nombre o apellido
         private static string NormalizeToTitleCase(string value)
         {
             TextInfo textInfo = new CultureInfo("es-AR", false).TextInfo;
