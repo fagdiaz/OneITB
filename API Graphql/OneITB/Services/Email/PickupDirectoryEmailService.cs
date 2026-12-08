@@ -14,6 +14,7 @@ namespace OneItb.GraphQL.Services.Email
         private readonly string _pickupDirectory;
         private readonly ILogger<PickupDirectoryEmailService> _logger;
 
+        // pickupDirectory -> rechaza valores en blanco y resuelve la ruta absoluta -> _pickupDirectory
         public PickupDirectoryEmailService(
             string pickupDirectory,
             ILogger<PickupDirectoryEmailService> logger)
@@ -25,6 +26,7 @@ namespace OneItb.GraphQL.Services.Email
             _logger = logger;
         }
 
+        // recipient, subject y body -> valida cabeceras y exige cuerpo -> archivo .eml en UTF-8
         public async Task SendAsync(
             string recipient,
             string subject,
@@ -63,6 +65,7 @@ namespace OneItb.GraphQL.Services.Email
                 safeSubject);
         }
 
+        // value -> rechaza valores en blanco o con CR/LF y recorta el resto -> valor de cabecera
         private static string SanitizeHeader(string value, string parameterName)
         {
             if (string.IsNullOrWhiteSpace(value) ||

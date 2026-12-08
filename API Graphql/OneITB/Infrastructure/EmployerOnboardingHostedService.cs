@@ -16,6 +16,7 @@ namespace OneItb.GraphQL.Infrastructure
             _logger = logger;
         }
 
+        // EmployerOnboardingOptions -> ejecuta ciclos periódicos si Enabled está activo -> outbox
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             if (!_options.Enabled)
@@ -42,6 +43,7 @@ namespace OneItb.GraphQL.Infrastructure
             }
         }
 
+        // ProcessNextAsync -> corta ante false o excepción propagada -> hasta 20 llamadas por ciclo
         private async Task DrainAvailableWorkAsync(CancellationToken cancellationToken)
         {
             const int maxMessagesPerCycle = 20;

@@ -18,6 +18,7 @@ namespace OneItb.GraphQL.Infrastructure
             _logger = logger;
         }
 
+        // HttpContext -> publica el ID y registra la duración en finally -> Items, respuesta y log
         public async Task InvokeAsync(HttpContext context)
         {
             string correlationId = ResolveCorrelationId(context);
@@ -47,6 +48,7 @@ namespace OneItb.GraphQL.Infrastructure
             }
         }
 
+        // HeaderName -> prioriza el valor válido, luego TraceId y luego un Guid -> ID de correlación
         private static string ResolveCorrelationId(HttpContext context)
         {
             string? incoming = context.Request.Headers[HeaderName].FirstOrDefault();
@@ -58,6 +60,7 @@ namespace OneItb.GraphQL.Infrastructure
             return Activity.Current?.TraceId.ToString() ?? Guid.NewGuid().ToString("N");
         }
 
+        // valor -> descarta nulos y blancos y valida longitud y caracteres tras Trim -> bool
         private static bool IsSafeCorrelationId(string? value)
         {
             if (string.IsNullOrWhiteSpace(value))

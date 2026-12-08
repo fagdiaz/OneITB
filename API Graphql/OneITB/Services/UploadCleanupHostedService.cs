@@ -30,6 +30,7 @@ namespace OneItb.GraphQL.Infrastructure
             _logger = logger;
         }
 
+        // LoadOptions -> ejecuta si Enabled, por tick y al inicio si RunOnStartup -> RunCleanupAsync
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             UploadCleanupOptions options = LoadOptions();
@@ -55,6 +56,7 @@ namespace OneItb.GraphQL.Infrastructure
             }
         }
 
+        // UploadCleanupOptions -> acota RetentionHours a 1-720 h y limpia uploads -> CleanupAsync
         private async Task RunCleanupAsync(UploadCleanupOptions options, CancellationToken cancellationToken)
         {
             try
@@ -84,6 +86,7 @@ namespace OneItb.GraphQL.Infrastructure
             }
         }
 
+        // IConfiguration -> enlaza la sección UploadCleanup -> nueva instancia de UploadCleanupOptions
         private UploadCleanupOptions LoadOptions()
         {
             UploadCleanupOptions options = new();

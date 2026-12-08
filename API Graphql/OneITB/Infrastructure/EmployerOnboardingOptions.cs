@@ -8,6 +8,7 @@ namespace OneItb.GraphQL.Infrastructure
         int MaxAttempts,
         TimeSpan BaseRetryDelay)
     {
+        // IConfiguration -> lee con valores por defecto y acota números -> EmployerOnboardingOptions
         public static EmployerOnboardingOptions FromConfiguration(
             IConfiguration configuration)
         {

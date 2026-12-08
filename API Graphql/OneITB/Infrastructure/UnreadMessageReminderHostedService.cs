@@ -21,6 +21,7 @@ namespace OneItb.GraphQL.Infrastructure
             _logger = logger;
         }
 
+        // Ajustes -> ejecuta ciclos periódicos si el servicio está habilitado -> RunCycleSafelyAsync
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             try
@@ -56,6 +57,7 @@ namespace OneItb.GraphQL.Infrastructure
             }
         }
 
+        // Messages -> filtra no leídos por fecha y agrupa por receptor activo y emisor -> recordatorios
         private async Task RunCycleSafelyAsync(CancellationToken cancellationToken)
         {
             try

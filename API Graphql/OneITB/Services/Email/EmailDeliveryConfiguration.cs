@@ -12,6 +12,7 @@ namespace OneItb.GraphQL.Services.Email
     {
         public bool UsesSmtp => Smtp is not null;
 
+        // Ajustes -> exige SMTP completo en Production o ante SMTP parcial -> SMTP o pickup validado
         public static EmailDeliveryConfiguration FromConfiguration(
             IConfiguration configuration,
             IHostEnvironment environment)
@@ -72,6 +73,7 @@ namespace OneItb.GraphQL.Services.Email
             return new EmailDeliveryConfiguration(null, pickupDirectory);
         }
 
+        // value -> devuelve null si falta o está en blanco y recorta el resto -> valor normalizado
         private static string? Normalize(string? value)
         {
             return string.IsNullOrWhiteSpace(value) ? null : value.Trim();

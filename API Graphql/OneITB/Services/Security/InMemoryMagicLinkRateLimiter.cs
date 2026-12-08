@@ -9,6 +9,7 @@ namespace OneItb.GraphQL.Services.Security
         private readonly object _sync = new();
         private int _operationCount;
 
+        // options y fingerprintKey -> valida options y crea la fábrica de claves -> _keyFactory
         public InMemoryMagicLinkRateLimiter(
             MagicLinkRateLimitOptions options,
             TimeProvider timeProvider,
@@ -28,6 +29,7 @@ namespace OneItb.GraphQL.Services.Security
         {
         }
 
+        // clientSource y email -> comprueba cancelación y aplica límites de solicitud -> TryAcquire
         public Task<MagicLinkRateLimitDecision> TryAcquireRequestAsync(
             string clientSource,
             string email,
@@ -39,6 +41,7 @@ namespace OneItb.GraphQL.Services.Security
                 (_keyFactory.RequestIdentity(email), _options.RequestIdentityLimit)));
         }
 
+        // clientSource y credential -> comprueba cancelación y aplica límites de canje -> TryAcquire
         public Task<MagicLinkRateLimitDecision> TryAcquireRedemptionAsync(
             string clientSource,
             string credential,
@@ -50,6 +53,7 @@ namespace OneItb.GraphQL.Services.Security
                 (_keyFactory.RedemptionCredential(credential), _options.RedemptionCredentialLimit)));
         }
 
+        // Claves y límites -> comprueba capacidad y cupo de ambas claves -> MagicLinkRateLimitDecision
         private MagicLinkRateLimitDecision TryAcquire(
             (string Key, int Limit) first,
             (string Key, int Limit) second)
@@ -85,6 +89,7 @@ namespace OneItb.GraphQL.Services.Security
             }
         }
 
+        // key, now y windowEnd -> conserva el contador vigente o crea uno con windowEnd -> WindowCounter
         private WindowCounter GetCurrentCounter(
             string key,
             DateTimeOffset now,
@@ -101,6 +106,7 @@ namespace OneItb.GraphQL.Services.Security
             return counter;
         }
 
+        // now -> elimina claves con ExpiresAt menor o igual a now -> _counters
         private void RemoveExpired(DateTimeOffset now)
         {
             string[] expiredKeys = _counters

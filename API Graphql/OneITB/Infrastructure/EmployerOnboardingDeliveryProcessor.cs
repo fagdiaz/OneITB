@@ -27,6 +27,7 @@ namespace OneItb.GraphQL.Infrastructure
             _logger = logger;
         }
 
+        // Outbox -> procesa un mensaje o marca Failed por lease vencido e intentos agotados -> EF Core
         public async Task<bool> ProcessNextAsync(
             CancellationToken cancellationToken = default)
         {
@@ -155,6 +156,7 @@ namespace OneItb.GraphQL.Infrastructure
             return true;
         }
 
+        // attempts y BaseRetryDelay -> calcula la espera exponencial con tope de 12 h -> TimeSpan
         private TimeSpan ComputeRetryDelay(int attempts)
         {
             double multiplier = Math.Pow(2, Math.Clamp(attempts - 1, 0, 8));

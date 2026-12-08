@@ -20,6 +20,7 @@ namespace OneItb.GraphQL.Services.Security
         TimeSpan Window,
         int MaxTrackedKeys)
     {
+        // configuration -> usa valores predeterminados si faltan y valida -> options
         public static EmployerRequestRateLimitOptions FromConfiguration(
             IConfiguration configuration)
         {
@@ -36,6 +37,7 @@ namespace OneItb.GraphQL.Services.Security
             return options;
         }
 
+        // IpLimit, IdentityLimit, Window y MaxTrackedKeys -> rechaza valores inválidos -> excepción
         public void Validate()
         {
             if (IpLimit <= 0 || IdentityLimit <= 0)
@@ -49,6 +51,7 @@ namespace OneItb.GraphQL.Services.Security
 
     public sealed class EmployerRequestRateLimitFingerprintKey
     {
+        // value -> rechaza null o menos de 32 bytes y copia el arreglo -> Value
         public EmployerRequestRateLimitFingerprintKey(byte[] value)
         {
             if (value is null || value.Length < 32)
@@ -69,18 +72,21 @@ namespace OneItb.GraphQL.Services.Security
             _key = key.Value;
         }
 
+        // source -> usa la IP normalizada o unknown si no puede interpretarla -> Build
         public string Ip(string source) => Build(
             "ip",
             IPAddress.TryParse(source?.Trim(), out IPAddress? address)
                 ? address.ToString()
                 : "unknown");
 
+        // identity -> usa invalid ante null, vacío, blancos o longitud > 600, o normaliza -> Build
         public string Identity(string identity) => Build(
             "identity",
             string.IsNullOrWhiteSpace(identity) || identity.Length > 600
                 ? "invalid"
                 : identity.Trim().ToLowerInvariant());
 
+        // dimension y value -> calcula HMACSHA256 y antepone el prefijo -> clave de límite
         private string Build(string dimension, string value)
         {
             byte[] digest = HMACSHA256.HashData(
@@ -99,6 +105,7 @@ namespace OneItb.GraphQL.Services.Security
         private readonly object _sync = new();
         private int _operationCount;
 
+        // options y fingerprintKey -> valida options y crea la fábrica de claves -> _keyFactory
         public InMemoryEmployerRequestRateLimiter(
             EmployerRequestRateLimitOptions options,
             TimeProvider timeProvider,
@@ -110,6 +117,7 @@ namespace OneItb.GraphQL.Services.Security
             _keyFactory = new EmployerRequestRateLimitKeyFactory(fingerprintKey);
         }
 
+        // IP e identidad -> comprueba capacidad y límites de ambas claves -> MagicLinkRateLimitDecision
         public Task<MagicLinkRateLimitDecision> TryAcquireAsync(
             string clientSource,
             string normalizedIdentity,
@@ -158,6 +166,7 @@ namespace OneItb.GraphQL.Services.Security
             }
         }
 
+        // key y now -> reutiliza el contador vigente o crea uno con nueva ventana -> WindowCounter
         private WindowCounter GetCounter(string key, DateTimeOffset now)
         {
             if (_counters.TryGetValue(key, out WindowCounter? current) &&
@@ -199,6 +208,7 @@ namespace OneItb.GraphQL.Services.Security
         private readonly EmployerRequestRateLimitKeyFactory _keyFactory;
         private readonly ILogger<RedisEmployerRequestRateLimiter> _logger;
 
+        // multiplexer, options y key -> obtiene IDatabase, valida y crea la fábrica -> limitador Redis
         public RedisEmployerRequestRateLimiter(
             IConnectionMultiplexer multiplexer,
             EmployerRequestRateLimitOptions options,
@@ -212,6 +222,7 @@ namespace OneItb.GraphQL.Services.Security
             _logger = logger;
         }
 
+        // Claves -> evalúa cupos; RedisException o TimeoutException da ProviderUnavailable -> decisión
         public async Task<MagicLinkRateLimitDecision> TryAcquireAsync(
             string clientSource,
             string normalizedIdentity,

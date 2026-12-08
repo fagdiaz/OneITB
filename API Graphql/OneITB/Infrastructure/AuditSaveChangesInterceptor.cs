@@ -42,6 +42,7 @@ namespace OneItb.GraphQL.Infrastructure
             _httpContextAccessor = httpContextAccessor;
         }
 
+        // eventData.Context -> agrega auditoría antes de delegar -> base.SavingChanges
         public override InterceptionResult<int> SavingChanges(
             DbContextEventData eventData,
             InterceptionResult<int> result)
@@ -50,6 +51,7 @@ namespace OneItb.GraphQL.Infrastructure
             return base.SavingChanges(eventData, result);
         }
 
+        // eventData.Context -> agrega auditoría antes de delegar -> base.SavingChangesAsync
         public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
             DbContextEventData eventData,
             InterceptionResult<int> result,
@@ -59,6 +61,7 @@ namespace OneItb.GraphQL.Infrastructure
             return base.SavingChangesAsync(eventData, result, cancellationToken);
         }
 
+        // DbContext -> detecta cambios si existe y agrega registros no nulos -> DbSet<AuditLog>
         private void AddAuditEntries(DbContext? context)
         {
             if (context is null)
@@ -77,6 +80,7 @@ namespace OneItb.GraphQL.Infrastructure
                 context.Set<AuditLog>().AddRange(auditLogs);
         }
 
+        // EntityEntry -> excluye AuditLog y filtra por estado y AuditedEntities -> bool
         private static bool ShouldAudit(EntityEntry entry)
         {
             if (entry.Entity is AuditLog)
@@ -88,6 +92,7 @@ namespace OneItb.GraphQL.Infrastructure
             return AuditedEntities.Contains(entry.Metadata.ClrType.Name);
         }
 
+        // EntityEntry -> selecciona valores según el estado y exige al menos uno -> AuditLog o null
         private AuditLog? CreateAuditLog(EntityEntry entry)
         {
             Dictionary<string, object?>? oldValues = entry.State is EntityState.Added
@@ -115,6 +120,7 @@ namespace OneItb.GraphQL.Infrastructure
             };
         }
 
+        // EntityEntry -> omite propiedades sensibles y, en Modified, las no modificadas -> diccionario
         private static Dictionary<string, object?> ReadValues(EntityEntry entry, bool useOriginalValues)
         {
             var values = new Dictionary<string, object?>(StringComparer.Ordinal);
@@ -137,6 +143,7 @@ namespace OneItb.GraphQL.Infrastructure
             return values;
         }
 
+        // clave primaria -> usa CurrentValue u OriginalValue si el primero es null -> texto o vacío
         private static string ResolveEntityId(EntityEntry entry)
         {
             IReadOnlyList<Microsoft.EntityFrameworkCore.Metadata.IProperty>? keyProperties = entry.Metadata
@@ -155,12 +162,14 @@ namespace OneItb.GraphQL.Infrastructure
                 }));
         }
 
+        // ClaimTypes.NameIdentifier -> convierte si Guid.TryParse tiene éxito -> Guid o null
         private Guid? ResolveActorUserId()
         {
             string? value = _httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier);
             return Guid.TryParse(value, out Guid userId) ? userId : null;
         }
 
+        // HttpContext -> lee Items o el encabezado de respuesta si falta la clave -> ID o null
         private string? ResolveCorrelationId()
         {
             if (_httpContextAccessor.HttpContext?.Items.TryGetValue(CorrelationIdMiddleware.HeaderName, out object? value) == true)

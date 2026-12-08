@@ -17,6 +17,7 @@ namespace OneItb.GraphQL.Infrastructure
             _dbContextFactory = dbContextFactory;
         }
 
+        // keys -> consulta Accounts sin seguimiento -> diccionario de Email o null por Id
         protected override async Task<IReadOnlyDictionary<Guid, string?>> LoadBatchAsync(
             IReadOnlyList<Guid> keys,
             CancellationToken cancellationToken)
@@ -47,6 +48,7 @@ namespace OneItb.GraphQL.Infrastructure
             _dbContextFactory = dbContextFactory;
         }
 
+        // keys -> cuenta Inquiries por UserId sin filtros globales -> conteo por usuario
         protected override Task<IReadOnlyDictionary<Guid, int>> LoadBatchAsync(
             IReadOnlyList<Guid> keys,
             CancellationToken cancellationToken)
@@ -74,6 +76,7 @@ namespace OneItb.GraphQL.Infrastructure
             _dbContextFactory = dbContextFactory;
         }
 
+        // keys -> cuenta Comments por UserId sin filtros globales -> conteo por usuario
         protected override Task<IReadOnlyDictionary<Guid, int>> LoadBatchAsync(
             IReadOnlyList<Guid> keys,
             CancellationToken cancellationToken)
@@ -101,6 +104,7 @@ namespace OneItb.GraphQL.Infrastructure
             _dbContextFactory = dbContextFactory;
         }
 
+        // keys -> cuenta Reactions por Inquiry.UserId sin filtros globales -> conteo por usuario
         protected override Task<IReadOnlyDictionary<Guid, int>> LoadBatchAsync(
             IReadOnlyList<Guid> keys,
             CancellationToken cancellationToken)
@@ -128,6 +132,7 @@ namespace OneItb.GraphQL.Infrastructure
             _dbContextFactory = dbContextFactory;
         }
 
+        // keys -> cuenta CommunityReports por Inquiry.UserId sin filtros globales -> conteo por usuario
         protected override Task<IReadOnlyDictionary<Guid, int>> LoadBatchAsync(
             IReadOnlyList<Guid> keys,
             CancellationToken cancellationToken)
@@ -155,6 +160,7 @@ namespace OneItb.GraphQL.Infrastructure
             _dbContextFactory = dbContextFactory;
         }
 
+        // keys -> agrupa CommunityReports con CommentId nulo -> conteo por InquiryId o cero
         protected override async Task<IReadOnlyDictionary<Guid, int>> LoadBatchAsync(
             IReadOnlyList<Guid> keys,
             CancellationToken cancellationToken)
@@ -184,6 +190,7 @@ namespace OneItb.GraphQL.Infrastructure
             _dbContextFactory = dbContextFactory;
         }
 
+        // keys -> agrupa CommunityReports con CommentId presente -> conteo por CommentId o cero
         protected override async Task<IReadOnlyDictionary<Guid, int>> LoadBatchAsync(
             IReadOnlyList<Guid> keys,
             CancellationToken cancellationToken)
@@ -202,6 +209,7 @@ namespace OneItb.GraphQL.Infrastructure
 
     internal static class MetricBatchLoader
     {
+        // keys y keySelector -> agrupa y cuenta los userId solicitados -> conteo por usuario o cero
         public static async Task<IReadOnlyDictionary<Guid, int>> LoadByUserAsync(
             IDbContextFactory<OneItbContext> dbContextFactory,
             IReadOnlyList<Guid> keys,

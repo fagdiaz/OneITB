@@ -20,6 +20,7 @@ namespace OneItb.GraphQL.Services.Security
         TimeSpan Window,
         int MaxTrackedKeys)
     {
+        // Configuración -> aplica valores por defecto si faltan y valida -> opciones de registro
         public static PublicRegistrationRateLimitOptions FromConfiguration(
             IConfiguration configuration)
         {
@@ -36,6 +37,7 @@ namespace OneItb.GraphQL.Services.Security
             return options;
         }
 
+        // Límites, ventana y capacidad -> rechaza valores fuera de rango -> InvalidOperationException
         public void Validate()
         {
             if (IpLimit <= 0 || IdentityLimit <= 0)
@@ -49,6 +51,7 @@ namespace OneItb.GraphQL.Services.Security
 
     public sealed class PublicRegistrationRateLimitFingerprintKey
     {
+        // value -> rechaza entradas nulas o de menos de 32 bytes y copia el arreglo válido -> Value
         public PublicRegistrationRateLimitFingerprintKey(byte[] value)
         {
             if (value is null || value.Length < 32)
@@ -69,18 +72,21 @@ namespace OneItb.GraphQL.Services.Security
             _key = key.Value;
         }
 
+        // source -> recorta la entrada y usa la IP interpretada o unknown -> clave de IP
         public string Ip(string source) => Build(
             "ip",
             IPAddress.TryParse(source?.Trim(), out IPAddress? address)
                 ? address.ToString()
                 : "unknown");
 
+        // email -> usa invalid si está en blanco o pasa de 254 caracteres -> clave de identidad
         public string Identity(string email) => Build(
             "identity",
             string.IsNullOrWhiteSpace(email) || email.Length > 254
                 ? "invalid"
                 : email.Trim().ToLowerInvariant());
 
+        // dimension y value -> aplica HMACSHA256 y pasa a hex minúsculo -> clave con prefijo
         private string Build(string dimension, string value)
         {
             byte[] digest = HMACSHA256.HashData(
@@ -100,6 +106,7 @@ namespace OneItb.GraphQL.Services.Security
         private readonly object _sync = new();
         private int _operationCount;
 
+        // Configuración -> valida options y crea la fábrica de claves -> limitador en memoria
         public InMemoryPublicRegistrationRateLimiter(
             PublicRegistrationRateLimitOptions options,
             TimeProvider timeProvider,
@@ -111,6 +118,7 @@ namespace OneItb.GraphQL.Services.Security
             _keyFactory = new PublicRegistrationRateLimitKeyFactory(fingerprintKey);
         }
 
+        // IP e identidad -> evalúa capacidad y ambos límites -> MagicLinkRateLimitDecision
         public Task<MagicLinkRateLimitDecision> TryAcquireAsync(
             string clientSource,
             string normalizedEmail,
@@ -159,6 +167,7 @@ namespace OneItb.GraphQL.Services.Security
             }
         }
 
+        // key y now -> reutiliza el contador vigente o abre una ventana nueva -> WindowCounter
         private WindowCounter GetCounter(string key, DateTimeOffset now)
         {
             if (_counters.TryGetValue(key, out WindowCounter? current) &&
@@ -201,6 +210,7 @@ namespace OneItb.GraphQL.Services.Security
         private readonly PublicRegistrationRateLimitKeyFactory _keyFactory;
         private readonly ILogger<RedisPublicRegistrationRateLimiter> _logger;
 
+        // multiplexer y options -> obtiene la base Redis y valida opciones -> limitador de registro
         public RedisPublicRegistrationRateLimiter(
             IConnectionMultiplexer multiplexer,
             PublicRegistrationRateLimitOptions options,
@@ -214,6 +224,7 @@ namespace OneItb.GraphQL.Services.Security
             _logger = logger;
         }
 
+        // Claves -> evalúa cupos; RedisException o TimeoutException da ProviderUnavailable -> decisión
         public async Task<MagicLinkRateLimitDecision> TryAcquireAsync(
             string clientSource,
             string normalizedEmail,

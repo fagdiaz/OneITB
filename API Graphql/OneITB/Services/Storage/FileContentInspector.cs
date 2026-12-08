@@ -15,6 +15,7 @@ namespace OneItb.GraphQL.Services.Storage
             encoderShouldEmitUTF8Identifier: false,
             throwOnInvalidBytes: true);
 
+        // IFormFile -> copia el stream si no admite seek y deriva por extensión -> FileInspectionResult
         public async Task<FileInspectionResult> InspectAsync(
             IFormFile file,
             string extension,
@@ -86,6 +87,7 @@ namespace OneItb.GraphQL.Services.Storage
             }
         }
 
+        // stream PDF -> exige %PDF- al inicio y busca %%EOF en la cola -> Pdf o error de firma
         private static async Task<FileInspectionResult> InspectPdfAsync(
             Stream stream,
             CancellationToken cancellationToken)
@@ -99,6 +101,7 @@ namespace OneItb.GraphQL.Services.Storage
                 : FileInspectionResult.Invalid("FILE_SIGNATURE_MISMATCH");
         }
 
+        // stream PNG -> exige firma inicial y busca IEND con su CRC en la cola -> Png o error de firma
         private static async Task<FileInspectionResult> InspectPngAsync(
             Stream stream,
             CancellationToken cancellationToken)
@@ -112,6 +115,7 @@ namespace OneItb.GraphQL.Services.Storage
                 : FileInspectionResult.Invalid("FILE_SIGNATURE_MISMATCH");
         }
 
+        // stream JPEG -> exige FF D8 FF al inicio y FF D9 al final -> Jpeg o error de firma
         private static async Task<FileInspectionResult> InspectJpegAsync(
             Stream stream,
             CancellationToken cancellationToken)
@@ -128,6 +132,7 @@ namespace OneItb.GraphQL.Services.Storage
                 : FileInspectionResult.Invalid("FILE_SIGNATURE_MISMATCH");
         }
 
+        // stream GIF -> exige GIF87a o GIF89a al inicio y 0x3B al final -> Gif o error de firma
         private static async Task<FileInspectionResult> InspectGifAsync(
             Stream stream,
             CancellationToken cancellationToken)
@@ -141,6 +146,7 @@ namespace OneItb.GraphQL.Services.Storage
                 : FileInspectionResult.Invalid("FILE_SIGNATURE_MISMATCH");
         }
 
+        // stream -> exige RIFF/WEBP y compara la suma uint declaredLength + 8 con Length -> WebP o error
         private static async Task<FileInspectionResult> InspectWebPAsync(
             Stream stream,
             CancellationToken cancellationToken)
@@ -160,6 +166,7 @@ namespace OneItb.GraphQL.Services.Storage
                 : FileInspectionResult.Invalid("FILE_STRUCTURE_MISMATCH");
         }
 
+        // stream Office clásico -> exige firma OLE en los primeros 8 bytes -> LegacyOffice o error
         private static async Task<FileInspectionResult> InspectLegacyOfficeAsync(
             Stream stream,
             CancellationToken cancellationToken)
@@ -171,6 +178,7 @@ namespace OneItb.GraphQL.Services.Storage
                 : FileInspectionResult.Invalid("FILE_SIGNATURE_MISMATCH");
         }
 
+        // stream ZIP -> comprueba firma, rutas, límites y entradas requeridas -> formato o error
         private static FileInspectionResult InspectZipPackage(
             Stream stream,
             DetectedFileFormat expectedFormat,
@@ -217,6 +225,7 @@ namespace OneItb.GraphQL.Services.Storage
             return FileInspectionResult.Valid(expectedFormat);
         }
 
+        // muestra -> exige UTF-8 y contenido sin NUL ni controles prohibidos -> PlainText o error
         private static async Task<FileInspectionResult> InspectPlainTextAsync(
             Stream stream,
             CancellationToken cancellationToken)
@@ -234,6 +243,7 @@ namespace OneItb.GraphQL.Services.Storage
                 : FileInspectionResult.Valid(DetectedFileFormat.PlainText);
         }
 
+        // stream MP4 -> exige ftyp en offset 4 y tamaño de caja entre 12 y Length -> Mp4 o error
         private static async Task<FileInspectionResult> InspectMp4Async(
             Stream stream,
             CancellationToken cancellationToken)
@@ -249,6 +259,7 @@ namespace OneItb.GraphQL.Services.Storage
                 : FileInspectionResult.Invalid("FILE_STRUCTURE_MISMATCH");
         }
 
+        // stream WebM -> exige 8 bytes como mínimo y firma EBML inicial -> WebM o error de firma
         private static async Task<FileInspectionResult> InspectWebMAsync(
             Stream stream,
             CancellationToken cancellationToken)
@@ -260,6 +271,7 @@ namespace OneItb.GraphQL.Services.Storage
                 : FileInspectionResult.Invalid("FILE_SIGNATURE_MISMATCH");
         }
 
+        // stream -> lee desde el inicio hasta maxBytes y recorta si lee menos -> byte[]
         private static async Task<byte[]> ReadPrefixAsync(
             Stream stream,
             int maxBytes,
@@ -282,6 +294,7 @@ namespace OneItb.GraphQL.Services.Storage
             return read == result.Length ? result : result[..read];
         }
 
+        // stream -> lee hasta maxBytes desde el tramo final y recorta si lee menos -> byte[]
         private static async Task<byte[]> ReadTailAsync(
             Stream stream,
             int maxBytes,
@@ -305,6 +318,7 @@ namespace OneItb.GraphQL.Services.Storage
             return read == result.Length ? result : result[..read];
         }
 
+        // stream -> exige CanSeek para consultar Length -> longitud o InvalidDataException
         private static long GetLength(Stream stream)
         {
             if (!stream.CanSeek)
@@ -317,6 +331,7 @@ namespace OneItb.GraphQL.Services.Storage
             return source.IndexOf(value);
         }
 
+        // bytes -> combina los primeros 4 bytes en orden big-endian -> uint
         private static uint ReadBigEndianUInt32(ReadOnlySpan<byte> bytes)
         {
             return ((uint)bytes[0] << 24) |
@@ -325,6 +340,7 @@ namespace OneItb.GraphQL.Services.Storage
                    bytes[3];
         }
 
+        // entryName -> detecta vacío, solo blancos, ruta con raíz o segmento .. -> indicador de riesgo
         private static bool IsUnsafeArchivePath(string entryName)
         {
             if (string.IsNullOrWhiteSpace(entryName) ||

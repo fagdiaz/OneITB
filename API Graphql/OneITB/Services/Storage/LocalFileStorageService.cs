@@ -17,6 +17,7 @@ namespace OneItb.GraphQL.Services.Storage
             _logger = logger;
         }
 
+        // IFormFile -> crea un archivo nuevo con GUID y extensión -> /uploads/{storedFileName}
         public async Task<string> SaveAsync(IFormFile file, string extension, CancellationToken cancellationToken = default)
         {
             string webRoot = _environment.WebRootPath

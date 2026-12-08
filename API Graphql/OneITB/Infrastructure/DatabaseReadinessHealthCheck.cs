@@ -17,6 +17,7 @@ namespace OneItb.GraphQL.Infrastructure
             _logger = logger;
         }
 
+        // OneItbContext -> comprueba la conexión y clasifica el resultado -> Healthy o Unhealthy
         public async Task<HealthCheckResult> CheckHealthAsync(
             HealthCheckContext context,
             CancellationToken cancellationToken = default)

@@ -25,6 +25,7 @@ namespace OneItb.GraphQL.Services.Security
         private readonly MagicLinkRateLimitKeyFactory _keyFactory;
         private readonly ILogger<RedisMagicLinkRateLimiter> _logger;
 
+        // Conexión Redis y options -> obtiene la base y valida opciones -> limitador de Magic Link
         public RedisMagicLinkRateLimiter(
             IConnectionMultiplexer connectionMultiplexer,
             MagicLinkRateLimitOptions options,
@@ -38,6 +39,7 @@ namespace OneItb.GraphQL.Services.Security
             _logger = logger;
         }
 
+        // clientSource y email -> selecciona claves y límites de solicitud -> TryAcquireAsync
         public Task<MagicLinkRateLimitDecision> TryAcquireRequestAsync(
             string clientSource,
             string email,
@@ -51,6 +53,7 @@ namespace OneItb.GraphQL.Services.Security
                 cancellationToken);
         }
 
+        // clientSource y credential -> selecciona claves y límites de canje -> TryAcquireAsync
         public Task<MagicLinkRateLimitDecision> TryAcquireRedemptionAsync(
             string clientSource,
             string credential,
@@ -64,6 +67,7 @@ namespace OneItb.GraphQL.Services.Security
                 cancellationToken);
         }
 
+        // Claves -> evalúa cupos; RedisException o TimeoutException da ProviderUnavailable -> decisión
         private async Task<MagicLinkRateLimitDecision> TryAcquireAsync(
             string firstKey,
             int firstLimit,

@@ -10,6 +10,7 @@ namespace OneItb.GraphQL.Services.Security
         TimeSpan Window,
         int MaxTrackedKeys)
     {
+        // IConfiguration -> lee valores con predeterminados y valida -> MagicLinkRateLimitOptions
         public static MagicLinkRateLimitOptions FromConfiguration(IConfiguration configuration)
         {
             ArgumentNullException.ThrowIfNull(configuration);
@@ -25,6 +26,7 @@ namespace OneItb.GraphQL.Services.Security
             return options;
         }
 
+        // opciones -> rechaza límites, Window o MaxTrackedKeys inválidos -> InvalidOperationException
         public void Validate()
         {
             if (RequestIpLimit <= 0 ||
@@ -52,6 +54,7 @@ namespace OneItb.GraphQL.Services.Security
 
     public sealed class MagicLinkRateLimitFingerprintKey
     {
+        // value -> exige al menos 32 bytes y copia el arreglo -> Value
         public MagicLinkRateLimitFingerprintKey(byte[] value)
         {
             ArgumentNullException.ThrowIfNull(value);

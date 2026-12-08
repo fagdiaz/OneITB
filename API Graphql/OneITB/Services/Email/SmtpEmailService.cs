@@ -22,6 +22,7 @@ namespace OneItb.GraphQL.Services.Email
             _logger = logger;
         }
 
+        // recipient -> rechaza null, vacío o blancos y envía el correo -> SmtpClient
         public async Task SendAsync(
             string recipient,
             string subject,

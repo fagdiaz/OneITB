@@ -14,6 +14,7 @@ namespace OneItb.GraphQL.Services.Security
         public TimeSpan Window { get; init; } = TimeSpan.FromMinutes(15);
         public int MaxTrackedKeys { get; init; } = 100_000;
 
+        // IConfiguration -> lee con predeterminados y valida -> MicrosoftEntraRateLimitOptions
         public static MicrosoftEntraRateLimitOptions FromConfiguration(
             IConfiguration configuration)
         {
@@ -36,6 +37,7 @@ namespace OneItb.GraphQL.Services.Security
             return options;
         }
 
+        // opciones -> rechaza límites, Window o MaxTrackedKeys inválidos -> InvalidOperationException
         public void Validate()
         {
             if (ClientLimit is < 1 or > 10_000)
@@ -49,6 +51,7 @@ namespace OneItb.GraphQL.Services.Security
         }
     }
 
+    // Value -> exige al menos 32 bytes y copia el arreglo -> clave de huella Entra
     public sealed record MicrosoftEntraRateLimitFingerprintKey(byte[] Value)
     {
         public byte[] Value { get; } = Value is { Length: >= 32 }
@@ -68,12 +71,15 @@ namespace OneItb.GraphQL.Services.Security
             _key = fingerprintKey.Value;
         }
 
+        // clientSource -> normaliza y aplica Fingerprint -> clave oneitb:entra:client
         public string Client(string clientSource) =>
             $"oneitb:entra:client:{Fingerprint(Normalize(clientSource))}";
 
+        // tenantId y subjectId -> normaliza y une con "|" para Fingerprint -> clave de identidad Entra
         public string Identity(string tenantId, string subjectId) =>
             $"oneitb:entra:identity:{Fingerprint($"{Normalize(tenantId)}|{Normalize(subjectId)}")}";
 
+        // value -> calcula HMACSHA256 con _key y convierte a hexadecimal -> huella en minúsculas
         private string Fingerprint(string value)
         {
             byte[] digest = HMACSHA256.HashData(
@@ -82,6 +88,7 @@ namespace OneItb.GraphQL.Services.Security
             return Convert.ToHexString(digest).ToLowerInvariant();
         }
 
+        // value -> sustituye null por vacío, recorta y pasa a minúsculas -> texto normalizado
         private static string Normalize(string value) =>
             (value ?? string.Empty).Trim().ToLowerInvariant();
     }
@@ -95,6 +102,7 @@ namespace OneItb.GraphQL.Services.Security
         private readonly object _sync = new();
         private int _operationCount;
 
+        // options y dependencias -> valida options y crea _keyFactory -> limitador en memoria
         public InMemoryMicrosoftEntraRateLimiter(
             MicrosoftEntraRateLimitOptions options,
             TimeProvider timeProvider,
@@ -106,6 +114,7 @@ namespace OneItb.GraphQL.Services.Security
             _keyFactory = new MicrosoftEntraRateLimitKeyFactory(fingerprintKey);
         }
 
+        // clientSource -> comprueba cancelación y genera clave -> TryAcquire con ClientLimit
         public Task<MicrosoftEntraRateLimitDecision> TryAcquireClientAsync(
             string clientSource,
             CancellationToken cancellationToken = default)
@@ -116,6 +125,7 @@ namespace OneItb.GraphQL.Services.Security
                 _options.ClientLimit));
         }
 
+        // tenantId y subjectId -> comprueba cancelación y genera clave -> TryAcquire con IdentityLimit
         public Task<MicrosoftEntraRateLimitDecision> TryAcquireIdentityAsync(
             string tenantId,
             string subjectId,
@@ -127,6 +137,7 @@ namespace OneItb.GraphQL.Services.Security
                 _options.IdentityLimit));
         }
 
+        // key y limit -> decide según capacidad y conteo bajo lock -> MicrosoftEntraRateLimitDecision
         private MicrosoftEntraRateLimitDecision TryAcquire(string key, int limit)
         {
             DateTimeOffset now = _timeProvider.GetUtcNow();
@@ -152,6 +163,7 @@ namespace OneItb.GraphQL.Services.Security
             }
         }
 
+        // now y _counters -> elimina entradas con ExpiresAt <= now -> _counters
         private void RemoveExpired(DateTimeOffset now)
         {
             foreach (string key in _counters
@@ -192,6 +204,7 @@ namespace OneItb.GraphQL.Services.Security
         private readonly MicrosoftEntraRateLimitKeyFactory _keyFactory;
         private readonly ILogger<RedisMicrosoftEntraRateLimiter> _logger;
 
+        // conexión y options -> obtiene IDatabase, valida options y crea _keyFactory -> limitador Redis
         public RedisMicrosoftEntraRateLimiter(
             IConnectionMultiplexer connectionMultiplexer,
             MicrosoftEntraRateLimitOptions options,
@@ -205,6 +218,7 @@ namespace OneItb.GraphQL.Services.Security
             _logger = logger;
         }
 
+        // clientSource -> genera clave -> TryAcquireAsync con ClientLimit y cancellationToken
         public Task<MicrosoftEntraRateLimitDecision> TryAcquireClientAsync(
             string clientSource,
             CancellationToken cancellationToken = default) =>
@@ -213,6 +227,7 @@ namespace OneItb.GraphQL.Services.Security
                 _options.ClientLimit,
                 cancellationToken);
 
+        // tenantId y subjectId -> genera clave -> TryAcquireAsync con IdentityLimit y cancellationToken
         public Task<MicrosoftEntraRateLimitDecision> TryAcquireIdentityAsync(
             string tenantId,
             string subjectId,
@@ -222,6 +237,7 @@ namespace OneItb.GraphQL.Services.Security
                 _options.IdentityLimit,
                 cancellationToken);
 
+        // key -> evalúa AcquireScript y deniega ante RedisException o TimeoutException -> decisión
         private async Task<MicrosoftEntraRateLimitDecision> TryAcquireAsync(
             string key,
             int limit,

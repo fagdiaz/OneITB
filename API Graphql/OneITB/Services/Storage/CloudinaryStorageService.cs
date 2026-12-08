@@ -27,6 +27,7 @@ namespace OneItb.GraphQL.Services.Storage
             _logger = logger;
         }
 
+        // IFormFile -> envía carga firmada y exige secure_url HTTPS absoluto -> secure_url de la respuesta
         public async Task<string> SaveAsync(IFormFile file, string extension, CancellationToken cancellationToken = default)
         {
             CloudinaryCredentials credentials = ParseCredentials(_settings.Url);
@@ -126,6 +127,7 @@ namespace OneItb.GraphQL.Services.Storage
             }
         }
 
+        // url -> exige esquema cloudinary, host y separador en UserInfo -> CloudinaryCredentials
         private static CloudinaryCredentials ParseCredentials(string? url)
         {
             if (string.IsNullOrWhiteSpace(url) ||
@@ -149,12 +151,14 @@ namespace OneItb.GraphQL.Services.Storage
                 parsed.Host);
         }
 
+        // folder -> usa oneitb23 si está en blanco o recorta y unifica barras -> carpeta de carga
         private static string NormalizeFolder(string folder)
         {
             string normalized = string.IsNullOrWhiteSpace(folder) ? "oneitb23" : folder.Trim().Trim('/');
             return normalized.Replace('\\', '/');
         }
 
+        // payload y secret -> aplica SHA1 a su concatenación -> firma hexadecimal en minúsculas
         private static string Sign(string payload, string secret)
         {
             byte[] bytes = SHA1.HashData(Encoding.UTF8.GetBytes(payload + secret));

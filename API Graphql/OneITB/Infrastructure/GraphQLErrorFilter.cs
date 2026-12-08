@@ -12,6 +12,7 @@ namespace OneItb.GraphQL.Infrastructure
             _logger = logger;
         }
 
+        // IError -> registra y enmascara excepciones distintas de GraphQLException -> INTERNAL_ERROR
         public IError OnError(IError error)
         {
             if (error.Exception is null || error.Exception is GraphQLException)

@@ -11,6 +11,7 @@ namespace OneItb.GraphQL.Infrastructure
             _next = next;
         }
 
+        // HttpContext -> fija cuatro cabeceras de seguridad en Response -> siguiente middleware
         public async Task InvokeAsync(HttpContext context)
         {
             IHeaderDictionary headers = context.Response.Headers;

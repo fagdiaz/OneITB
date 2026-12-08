@@ -12,6 +12,7 @@ namespace OneItb.GraphQL.Services.Storage
 
     public static class FileStorageRegistration
     {
+        // Provider -> registra Local solo en Development o Cloudinary tras validarlo -> DI y modo
         public static FileStorageRuntimeInfo AddOneItbFileStorage(
             this IServiceCollection services,
             IConfiguration configuration,
@@ -70,6 +71,7 @@ namespace OneItb.GraphQL.Services.Storage
             return runtimeInfo;
         }
 
+        // Url -> exige URI cloudinary absoluta, host y credenciales con contenido -> excepción si falla
         private static void ValidateCloudinaryUrl(string? value)
         {
             if (!Uri.TryCreate(value, UriKind.Absolute, out Uri? parsed) ||
@@ -88,6 +90,7 @@ namespace OneItb.GraphQL.Services.Storage
             }
         }
 
+        // timeoutSeconds -> comprueba los límites de FileStorageOptions -> excepción si queda fuera
         private static void ValidateTimeout(int timeoutSeconds)
         {
             if (timeoutSeconds < FileStorageOptions.MinimumCloudinaryTimeoutSeconds ||
