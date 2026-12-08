@@ -12,6 +12,7 @@ const emptyForm = {
   prerequisiteIds: [],
 };
 
+// Tab materias -> administra catalogo, correlativas y estado -> panel admin
 export const SubjectManagement = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingSubject, setEditingSubject] = useState(null);
@@ -51,18 +52,21 @@ export const SubjectManagement = () => {
     subject.id !== editingSubject?.id
   );
 
+  // Cierre de modal -> limpia seleccion y formulario -> vista catalogo
   const closeForm = () => {
     setEditingSubject(null);
     setFormData(emptyForm);
     setIsModalOpen(false);
   };
 
+  // Boton nueva materia -> reinicia formulario y abre modal -> alta de materia
   const openCreate = () => {
     setEditingSubject(null);
     setFormData(emptyForm);
     setIsModalOpen(true);
   };
 
+  // Fila elegida -> precarga codigo, carrera y correlativas -> modal edicion
   const openEdit = (subject) => {
     setEditingSubject(subject);
     setFormData({
@@ -75,6 +79,7 @@ export const SubjectManagement = () => {
     setIsModalOpen(true);
   };
 
+  // Checkbox correlativa -> agrega o quita ID en formulario -> estado local
   const togglePrerequisite = (subjectId) => {
     const id = Number(subjectId);
     setFormData((current) => ({
@@ -85,6 +90,7 @@ export const SubjectManagement = () => {
     }));
   };
 
+  // Formulario materia -> crea o actualiza via GraphQL y recarga -> catalogo
   const submitSubject = async (event) => {
     event.preventDefault();
     const variables = {

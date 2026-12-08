@@ -3,6 +3,7 @@ import { useQuery, useMutation } from '@apollo/client';
 import { GET_COMMUNITY_REPORTS } from '../../data/graphql/queries/admin';
 import { UPDATE_REPORT_STATUS } from '../../data/graphql/mutations/moderation';
 
+// Tab moderacion -> separa reportes pendientes/historial y resuelve -> tabla
 export const ModerationManagement = () => {
   const { data, loading, error, refetch } = useQuery(GET_COMMUNITY_REPORTS, {
     fetchPolicy: 'cache-and-network'

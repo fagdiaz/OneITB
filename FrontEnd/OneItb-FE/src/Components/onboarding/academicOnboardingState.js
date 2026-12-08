@@ -2,6 +2,7 @@ export const ACADEMIC_ONBOARDING_PATH = '/onboarding/academic';
 export const DEFAULT_AUTHENTICATED_PATH = '/feed';
 export const STUDENT_ROLE = 'Estudiante';
 
+// Perfil me -> extrae IDs enteros unicos de userCareers -> arreglo de IDs
 export const extractCareerIds = (profile) => {
   const links = Array.isArray(profile?.userCareers)
     ? profile.userCareers
@@ -14,6 +15,7 @@ export const extractCareerIds = (profile) => {
   )];
 };
 
+// Arreglo crudo -> convierte y deduplica IDs positivos de carreras -> seleccion
 export const normalizeCareerSelection = (values) => (
   [...new Set(
     (Array.isArray(values) ? values : [])
@@ -22,6 +24,7 @@ export const normalizeCareerSelection = (values) => (
   )]
 );
 
+// Catalogo carreras -> filtra activas, deduplica y ordena A-Z es -> opciones
 export const normalizeActiveCareers = (values) => {
   const seen = new Set();
   return (Array.isArray(values) ? values : [])
@@ -39,18 +42,21 @@ export const normalizeActiveCareers = (values) => {
     ));
 };
 
+// Auth y perfil me -> compara IDs para descartar sesion previa -> booleano
 export const isCurrentSessionProfile = (auth, profile) => Boolean(
   auth?.id
   && profile?.id
   && String(auth.id) === String(profile.id),
 );
 
+// Auth y perfil -> exige onboarding si Estudiante no tiene 1 carrera -> booleano
 export const requiresAcademicOnboarding = (auth, profile) => (
   isCurrentSessionProfile(auth, profile)
   && profile.role === STUDENT_ROLE
   && extractCareerIds(profile).length !== 1
 );
 
+// Ruta state.from -> bloquea open-redirect y rutas auth -> ruta interna segura
 export const sanitizeOnboardingDestination = (value) => {
   if (
     typeof value !== 'string'
@@ -74,6 +80,7 @@ export const sanitizeOnboardingDestination = (value) => {
   return value;
 };
 
+// Error Apollo -> unifica graphQLErrors y errores de red -> arreglo plano
 const collectGraphQLErrors = (error) => [
   ...(Array.isArray(error?.graphQLErrors) ? error.graphQLErrors : []),
   ...(Array.isArray(error?.networkError?.result?.errors)
@@ -81,6 +88,7 @@ const collectGraphQLErrors = (error) => [
     : []),
 ];
 
+// Error GraphQL -> detecta desfase de schema en confirmStudentCareer -> booleano
 export const isAcademicOnboardingSchemaMismatch = (error) => (
   collectGraphQLErrors(error).some((item) => {
     const code = String(item?.extensions?.code || '').toUpperCase();
@@ -93,6 +101,7 @@ export const isAcademicOnboardingSchemaMismatch = (error) => (
   })
 );
 
+// Error Apollo -> traduce desfase de schema o concatena mensajes -> texto UI
 export const getGraphQLErrorMessage = (
   error,
   fallback = 'No se pudo completar la operación.',

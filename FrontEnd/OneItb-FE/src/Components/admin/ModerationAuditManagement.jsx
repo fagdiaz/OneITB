@@ -2,8 +2,10 @@ import React from 'react';
 import { useQuery } from '@apollo/client';
 import { GET_MODERATION_AUDITS } from '../../data/graphql/queries/admin';
 
+// UUID de auditoria -> recorta ultimos 6 caracteres -> etiqueta corta
 const shortId = (id) => `#${String(id ?? '').slice(-6).toUpperCase()}`;
 
+// Registro de auditoria -> resume entidad afectada -> texto de tabla
 const formatTarget = (audit) => {
   if (audit.targetUser) {
     return `${audit.targetUser.firstName} ${audit.targetUser.lastName} (${audit.targetUser.role})`;
@@ -14,6 +16,7 @@ const formatTarget = (audit) => {
   return 'Sin objetivo';
 };
 
+// Tab auditoria -> consulta historial reciente de moderacion -> tabla admin
 export const ModerationAuditManagement = () => {
   const { data, loading, error, refetch } = useQuery(GET_MODERATION_AUDITS, {
     variables: { first: 50 },

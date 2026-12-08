@@ -7,6 +7,7 @@ import { CVATSPrintTemplate } from '../resume/CVATSPrintTemplate';
 
 const actionClass = 'rounded-lg border px-3 py-2 text-sm font-semibold disabled:opacity-50';
 
+// Modal nativo dialog -> gestiona foco/Escape y renderiza contenido -> dialogo CV
 const CvDialog = ({ title, onClose, busy, children }) => {
   const ref = useRef(null);
   const titleId = useId();
@@ -34,7 +35,9 @@ const CvDialog = ({ title, onClose, busy, children }) => {
 };
 
 // The immutable snapshot carries display order, without mutable database row IDs.
+// Arreglo de snapshot -> asigna indices como IDs locales -> filas para impresion
 const entries = (items) => items.map((item, index) => ({ ...item, id: String(index) }));
+// Snapshot de CV -> adapta campos al contrato de plantilla ATS -> props de print
 const toPrintData = (cv) => ({
   personalInfo: { name: cv.name, title: cv.title, email: cv.email, phone: cv.phone,
     location: cv.careerNames.join(' / '), linkedin: cv.linkedIn, website: cv.website },
@@ -42,6 +45,7 @@ const toPrintData = (cv) => ({
   projects: entries(cv.projects), skills: entries(cv.skills), languages: entries(cv.languages),
 });
 
+// Oferta elegida -> previsualiza CV guardado y envia postulacion -> dialogo
 export const ApplyCvDialog = ({ offer, onClose, onConfirm, busy }) => {
   const { data, loading, error, refetch } = useQuery(MY_APPLICATION_CV_PREVIEW, {
     fetchPolicy: 'no-cache', notifyOnNetworkStatusChange: true,
@@ -49,6 +53,7 @@ export const ApplyCvDialog = ({ offer, onClose, onConfirm, busy }) => {
   const [failure, setFailure] = useState('');
   const [requiresReview, setRequiresReview] = useState(false);
   const preview = data?.myApplicationCvPreview;
+  // Confirmacion -> envia postulacion y detecta CV_VERSION_CHANGED -> feedback
   const submit = async () => {
     setFailure('');
     try {
@@ -58,6 +63,7 @@ export const ApplyCvDialog = ({ offer, onClose, onConfirm, busy }) => {
       if (err.graphQLErrors?.some(item => item.extensions?.code === 'CV_VERSION_CHANGED')) setRequiresReview(true);
     }
   };
+  // Boton actualizar -> recarga vista previa sin cache -> estado sincronizado
   const reload = async () => {
     try {
       await refetch();
@@ -90,6 +96,7 @@ export const ApplyCvDialog = ({ offer, onClose, onConfirm, busy }) => {
   );
 };
 
+// Postulacion -> carga snapshot del candidato, imprime y cambia estado -> modal
 export const CandidateCvDialog = ({ application, onClose, onUpdateStatus, updatingStatus }) => {
   const { data, loading, error, refetch } = useQuery(APPLICATION_CV, {
     variables: { applicationId: application.id }, fetchPolicy: 'no-cache', notifyOnNetworkStatusChange: true,

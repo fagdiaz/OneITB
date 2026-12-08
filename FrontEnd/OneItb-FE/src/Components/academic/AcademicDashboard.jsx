@@ -57,14 +57,17 @@ const emptyResourceForm = {
   version: '1',
 };
 
+// Rol de sesion -> valida gestion docente o administrativa -> booleano de permiso
 const isAcademicManagerRole = (role) => role === 'Administrador' || role === 'Profesor';
 
+// URL de recurso -> normaliza ruta relativa con apiBaseUrl -> href descargable
 const resolveFileHref = (fileUrl) => {
   if (!fileUrl) return null;
   if (/^https?:\/\//i.test(fileUrl)) return fileUrl;
   return `${apiBaseUrl}${fileUrl}`;
 };
 
+// Timestamp ISO -> formatea fecha y hora es-AR -> texto legible o fallback
 const formatDate = (value) => {
   if (!value) return 'Sin fecha';
   return new Intl.DateTimeFormat('es-AR', {
@@ -73,11 +76,13 @@ const formatDate = (value) => {
   }).format(new Date(value));
 };
 
+// Nota numerica -> formatea decimales es-AR -> texto de calificacion
 const formatScore = (score) => {
   if (score === null || score === undefined || score === '') return 'Sin nota';
   return Number(score).toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 };
 
+// Metadata de recurso -> deduce icono por extension o enlace -> clase FontAwesome
 const getResourceIcon = (resource) => {
   if (resource.fileUrl) {
     const url = resource.fileUrl.toLowerCase();
@@ -91,6 +96,7 @@ const getResourceIcon = (resource) => {
   return 'fa-file-lines';
 };
 
+// Ruta /academic -> gestiona recursos, notas, SIU y deep-links -> hub academico
 export const AcademicDashboard = () => {
   const { auth, token } = useAuth();
   const isManager = isAcademicManagerRole(auth.role);
@@ -198,6 +204,7 @@ export const AcademicDashboard = () => {
   const students = studentPage?.items ?? [];
   const studentsLoadingMore = studentsNetworkStatus === NetworkStatus.fetchMore;
 
+  // Selector paginado -> consulta siguiente cursor y deduplica -> lista de estudiantes
   const loadMoreStudents = async () => {
     if (!studentPage?.hasNextPage || !studentPage.nextCursor || studentsLoadingMore) return;
 
@@ -290,16 +297,19 @@ export const AcademicDashboard = () => {
     return myProgress.filter((item) => String(item.subject?.id) === String(selectedSubjectId));
   }, [myProgress, selectedSubjectId]);
 
+  // Cierre de modal -> limpia campos y archivo adjunto -> formulario vacio
   const resetResourceForm = () => {
     resetResourceFormState();
     setSelectedFile(null);
   };
 
+  // Boton nuevo recurso -> limpia feedback y abre dialogo -> modal de carga
   const openResourceModal = () => {
     setFeedback(null);
     setIsResourceModalOpen(true);
   };
 
+  // Cancelacion o exito -> cierra modal y reinicia estado -> vista de recursos
   const closeResourceModal = () => {
     setIsResourceModalOpen(false);
     resetResourceForm();
@@ -318,6 +328,7 @@ export const AcademicDashboard = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isResourceModalOpen, isUploading, addingResource]);
 
+  // Formulario recurso -> sube archivo, crea recurso y actualiza cache -> modal cerrado
   const submitResource = async (event) => {
     event.preventDefault();
     if (!selectedSubjectNumericId) {
@@ -382,6 +393,7 @@ export const AcademicDashboard = () => {
     }
   };
 
+  // Accion eliminar -> borra recurso en GraphQL y filtra cache -> lista actualizada
   const removeResource = async (resourceId) => {
     try {
       await deleteResource({
@@ -404,6 +416,7 @@ export const AcademicDashboard = () => {
     }
   };
 
+  // Formulario docente -> valida nota 0-10 y guarda progreso -> refetch de notas
   const submitProgress = async (event) => {
     event.preventDefault();
     if (!selectedSubjectNumericId || !progressForm.userId) {
@@ -437,6 +450,7 @@ export const AcademicDashboard = () => {
     }
   };
 
+  // Boton admin SIU -> ejecuta adaptador por materia y recarga -> resumen de sync
   const runSiuSync = async () => {
     if (!selectedSubjectNumericId) {
       setFeedback({ type: 'error', message: 'Selecciona una materia antes de sincronizar SIU.' });

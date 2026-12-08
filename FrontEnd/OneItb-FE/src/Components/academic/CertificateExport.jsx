@@ -7,11 +7,13 @@ const statusLabels = {
   FREE: 'Libre',
 };
 
+// Valor de celda -> escapa comillas dobles RFC 4180 -> campo CSV seguro
 const escapeCsvValue = (value) => {
   const text = value === null || value === undefined ? '' : String(value);
   return `"${text.replace(/"/g, '""')}"`;
 };
 
+// Texto dinamico -> escapa entidades HTML para impresion -> cadena segura
 const escapeHtml = (value) => {
   const text = value === null || value === undefined ? '' : String(value);
   return text
@@ -22,21 +24,25 @@ const escapeHtml = (value) => {
     .replace(/'/g, '&#039;');
 };
 
+// Timestamp ISO -> formatea fecha corta es-AR -> texto o fallback
 const formatDate = (value) => {
   if (!value) return 'Sin fecha';
   return new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium' }).format(new Date(value));
 };
 
+// Nota numerica -> formatea hasta dos decimales es-AR -> texto de nota
 const formatScore = (value) => {
   if (value === null || value === undefined) return 'Sin nota';
   return Number(value).toLocaleString('es-AR', { maximumFractionDigits: 2 });
 };
 
+// Progreso academico -> habilita descarga CSV e impresion A4 -> panel de constancias
 export const CertificateExport = ({ progress, loading, user }) => {
   const [printError, setPrintError] = React.useState('');
   const items = progress ?? [];
   const approvedCount = items.filter((item) => item.status === 'APPROVED').length;
 
+  // Boton CSV -> arma archivo UTF-8 BOM y dispara descarga -> archivo local
   const downloadCsv = () => {
     const header = ['Materia', 'Codigo', 'Carrera', 'Estado', 'Nota', 'Actualizado'];
     const rows = items.map((item) => [
@@ -62,6 +68,7 @@ export const CertificateExport = ({ progress, loading, user }) => {
     URL.revokeObjectURL(url);
   };
 
+  // Boton imprimir -> construye documento HTML A4 escapado -> ventana de impresion
   const printCertificate = () => {
     const issuedAt = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long' }).format(new Date());
     const rows = items.map((item) => `

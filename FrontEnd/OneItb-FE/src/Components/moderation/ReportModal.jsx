@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useMutation } from '@apollo/client';
 import { REPORT_INQUIRY, REPORT_COMMENT } from '../../data/graphql/mutations/moderation';
 
+// Modal de reporte -> captura motivo con cierre Escape y envia denuncia -> dialogo
 export const ReportModal = ({
   isOpen,
   onClose,
@@ -27,6 +28,7 @@ export const ReportModal = ({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, loading, onClose]);
 
+  // Envio formulario -> despacha reportComment o reportInquiry y cierra -> callback
   const handleSubmit = async (event) => {
     event.preventDefault();
     const trimmedReason = reason.trim();

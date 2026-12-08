@@ -9,8 +9,10 @@ const silenceOptions = [
   { label: '1 semana', hours: 168 },
 ];
 
+// Objeto usuario -> verifica rol Administrador protegido -> booleano de bloqueo
 const isAdmin = (user) => user?.role === 'Administrador';
 
+// Modal de usuario -> gestiona rol, estado y silenciamiento -> refresco de tabla
 export const EditUserModal = ({ user, onClose, onFeedback, onRefetch }) => {
   const [updateUserRole, { loading: updatingRole }] = useMutation(UPDATE_USER_ROLE);
   const [updateUserStatus, { loading: updatingStatus }] = useMutation(UPDATE_USER_STATUS);
@@ -30,6 +32,7 @@ export const EditUserModal = ({ user, onClose, onFeedback, onRefetch }) => {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isBusy, onClose]);
 
+  // Cambio de rol -> exige clave en promocion Admin y muta -> refresco y cierre
   const handleRoleChange = async () => {
     if (selectedRole === user.role) return;
     
@@ -59,6 +62,7 @@ export const EditUserModal = ({ user, onClose, onFeedback, onRefetch }) => {
     }
   };
 
+  // Boton estado -> alterna suspension de cuenta en GraphQL -> feedback y refetch
   const handleStatusToggle = async () => {
     try {
       const { data: result } = await updateUserStatus({
@@ -74,6 +78,7 @@ export const EditUserModal = ({ user, onClose, onFeedback, onRefetch }) => {
     }
   };
 
+  // Duracion elegida -> aplica silencio temporal al usuario -> feedback y refetch
   const handleSilence = async (hours) => {
     try {
       const { data: result } = await silenceUser({ variables: { userId: user.id, hours } });

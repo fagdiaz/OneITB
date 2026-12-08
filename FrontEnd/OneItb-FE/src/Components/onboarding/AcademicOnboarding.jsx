@@ -19,6 +19,7 @@ import {
 } from './academicOnboardingState';
 import { synchronizeAcademicEnrollmentCache } from './academicEnrollmentCache';
 
+// Estado de error -> muestra botones reintentar y cerrar sesion -> pantalla onboarding
 const RecoveryActions = ({
   isRetrying,
   onRetry,
@@ -43,6 +44,7 @@ const RecoveryActions = ({
   </div>
 );
 
+// Ruta /onboarding/academic -> valida perfil, elige carrera y sincroniza cache -> destino
 export const AcademicOnboarding = () => {
   const {
     auth,
@@ -102,11 +104,13 @@ export const AcademicOnboarding = () => {
   const profileIsCurrent = isCurrentSessionProfile(auth, profile);
   const queryError = profileQuery.error || careersQuery.error;
 
+  // Accion salir -> cierra sesion activa y redirige a /login -> salida segura
   const handleLogout = async () => {
     await logout();
     navigate('/login', { replace: true });
   };
 
+  // Accion reintentar -> recarga perfil y carreras en paralelo -> estado recuperado
   const handleRetry = async () => {
     setIsRetrying(true);
     setFormError('');
@@ -174,11 +178,13 @@ export const AcademicOnboarding = () => {
     );
   }
 
+  // Radio carrera -> limpia error previo y fija carrera elegida -> estado local
   const selectCareer = (careerId) => {
     setFormError('');
     setSelectedCareerId(careerId);
   };
 
+  // Envio formulario -> exige seleccion y abre modal de confirmacion -> dialogo
   const requestConfirmation = (event) => {
     event.preventDefault();
     if (isSubmitting) return;
@@ -191,6 +197,7 @@ export const AcademicOnboarding = () => {
     setShowConfirmation(true);
   };
 
+  // Modal confirmado -> muta carrera, verifica perfil, sincroniza cache y navega -> destino
   const confirmSelection = async () => {
     if (isSubmitting || !selectedCareer) return;
 

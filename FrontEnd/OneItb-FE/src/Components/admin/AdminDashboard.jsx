@@ -18,6 +18,7 @@ const tabs = [
   { id: 'employer-requests', label: 'Solicitudes de Empleadores', icon: 'fa-building-circle-check', component: EmployerRequestManagement },
 ];
 
+// Ruta /admin -> verifica rol Administrador y alterna tabs -> panel administrativo
 export const AdminDashboard = () => {
   const { auth } = useAuth();
   const [activeTab, setActiveTab] = useState('users');

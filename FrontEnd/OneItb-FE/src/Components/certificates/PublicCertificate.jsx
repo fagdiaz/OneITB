@@ -3,16 +3,19 @@ import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@apollo/client';
 import { GET_PUBLIC_CERTIFICATE } from '../../data/graphql/queries/certificates';
 
+// Timestamp ISO -> formatea fecha larga es-AR -> texto de emision
 const formatDate = (value) => {
   if (!value) return 'Sin fecha';
   return new Intl.DateTimeFormat('es-AR', { dateStyle: 'long' }).format(new Date(value));
 };
 
+// Nota numerica -> formatea decimales es-AR -> texto o sin calificacion
 const formatScore = (score) => {
   if (score === null || score === undefined) return 'Sin calificacion numerica';
   return Number(score).toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 };
 
+// Selector meta -> inserta o actualiza etiqueta en head -> nodo creado o null
 const upsertMeta = (selector, attributeName, attributeValue, content) => {
   let element = document.head.querySelector(selector);
   const created = !element;
@@ -25,6 +28,7 @@ const upsertMeta = (selector, attributeName, attributeValue, content) => {
   return created ? element : null;
 };
 
+// Ruta /certificados/:id -> valida credencial, ajusta OG y comparte -> pagina
 export const PublicCertificate = () => {
   const { id } = useParams();
   const { data, loading, error } = useQuery(GET_PUBLIC_CERTIFICATE, {

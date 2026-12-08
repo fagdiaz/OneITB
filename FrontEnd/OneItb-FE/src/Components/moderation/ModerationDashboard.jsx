@@ -8,6 +8,7 @@ const tabs = [
   { id: 'audit', label: 'Auditoria de Moderacion', icon: 'fa-clipboard-list', component: ModerationAuditManagement },
 ];
 
+// Ruta /moderation -> valida rol Moderador o Admin y alterna tabs -> panel
 export const ModerationDashboard = () => {
   const { auth } = useAuth();
   const [activeTab, setActiveTab] = useState('reports');

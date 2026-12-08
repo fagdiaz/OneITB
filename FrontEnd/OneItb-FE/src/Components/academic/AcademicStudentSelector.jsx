@@ -1,5 +1,6 @@
 import React from 'react';
 
+// Props de nomina paginada -> renderiza selector y boton cargar mas -> progreso docente
 export const AcademicStudentSelector = ({
   value,
   onChange,

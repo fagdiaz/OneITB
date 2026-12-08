@@ -28,8 +28,10 @@ const statusConfig = {
   },
 };
 
+// Estado recibido -> normaliza a mayusculas con fallback PENDING -> clave UI
 const normalizeStatus = (status) => String(status || 'PENDING').toUpperCase();
 
+// Timestamp ISO -> formatea fecha corta es-AR -> texto de publicacion
 const formatDate = (value) => {
   if (!value) return 'Sin fecha';
 
@@ -40,6 +42,7 @@ const formatDate = (value) => {
   }).format(new Date(value));
 };
 
+// Postulacion -> renderiza fila clickeable con estado -> lista de candidatos
 const ApplicationRow = ({ application, onOpen }) => {
   const config = statusConfig[normalizeStatus(application.status)] || statusConfig.PENDING;
   const applicant = application.applicant || {};
@@ -63,6 +66,7 @@ const ApplicationRow = ({ application, onOpen }) => {
   );
 };
 
+// Carga inicial -> renderiza placeholder animado de ofertas -> grilla ATS
 const AtsSkeleton = () => (
   <div className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-slate-900/60">
     <div className="animate-pulse space-y-4">
@@ -73,6 +77,7 @@ const AtsSkeleton = () => (
   </div>
 );
 
+// Ruta /empleos/mis-ofertas -> filtra candidatos, deep-link y estados -> ATS
 export const EmployerJobOffers = () => {
   const { auth } = useAuth();
   const isAuthorized = auth?.role === 'Empleador' || auth?.role === 'Administrador';
@@ -115,6 +120,7 @@ export const EmployerJobOffers = () => {
     [offers]
   );
 
+  // Accion modal -> muta estado de postulacion y sincroniza seleccion -> banner
   const handleUpdateStatus = async (applicationId, status) => {
     setFeedback(null);
 

@@ -22,6 +22,7 @@ const deliveryLabels = {
   FAILED: 'Fallido',
 };
 
+// Estado de solicitud o correo -> selecciona paleta de badge -> clases CSS
 const badgeClass = (value) => {
   if (value === 'APPROVED' || value === 'DELIVERED') return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-200';
   if (value === 'REJECTED' || value === 'FAILED') return 'bg-red-100 text-red-800 dark:bg-red-400/10 dark:text-red-200';
@@ -29,10 +30,12 @@ const badgeClass = (value) => {
   return 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200';
 };
 
+// Resultado de mutacion -> emite evento global oneitb:toast -> toast global
 const notify = (message, type = 'success') => {
   window.dispatchEvent(new CustomEvent('oneitb:toast', { detail: { message, type } }));
 };
 
+// Tab empleadores -> filtra solicitudes, aprueba/rechaza y reenvia -> panel admin
 export const EmployerRequestManagement = () => {
   const [status, setStatus] = useState('');
   const [offset, setOffset] = useState(0);
@@ -66,11 +69,13 @@ export const EmployerRequestManagement = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [action, actionLoading]);
 
+  // Filtro de estado -> reinicia offset y actualiza filtro -> nueva pagina
   const changeStatus = (event) => {
     setStatus(event.target.value);
     setOffset(0);
   };
 
+  // Modal confirmado -> ejecuta mutacion elegida, notifica y recarga -> lista
   const executeAction = async () => {
     if (!action || actionLoading) return;
     if (action.kind === 'reject' && !reason.trim()) return;
@@ -227,6 +232,7 @@ export const EmployerRequestManagement = () => {
   );
 };
 
+// Props de accion -> renderiza boton estilizado por tono -> fila de tabla
 const ActionButton = ({ label, icon, tone, onClick }) => {
   const tones = {
     emerald: 'border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-300/20 dark:text-emerald-200 dark:hover:bg-emerald-400/10',

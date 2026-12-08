@@ -3,8 +3,10 @@ import { useMutation } from '@apollo/client';
 import { TOGGLE_INQUIRY_STATUS } from '../../data/graphql/mutations/inquiries';
 import { useInquiryPage } from '../../hooks/useInquiryPage';
 
+// UUID de publicacion -> recorta ultimos 6 caracteres -> badge identificador
 export const shortId = (id) => `#${String(id ?? '').slice(-6).toUpperCase()}`;
 
+// Estado de consulta -> renderiza carga o alertas de error -> lista moderacion
 export const ModerationFeedback = ({ loading, loadingText, error, loadMoreError, hasItems }) => (
   <>
     {loading && <p className="text-sm text-slate-500">{loadingText}</p>}
@@ -17,6 +19,7 @@ export const ModerationFeedback = ({ loading, loadingText, error, loadMoreError,
   </>
 );
 
+// ID y conteo de reportes -> renderiza badges resumen -> tarjeta admin
 export const ModerationItemBadges = ({ id, reportCount = 0 }) => (
   <div className="mt-2 flex flex-wrap gap-2">
     <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-500">
@@ -28,6 +31,7 @@ export const ModerationItemBadges = ({ id, reportCount = 0 }) => (
   </div>
 );
 
+// Paginacion cursor -> muestra boton cargar mas o reintento -> pie de lista
 export const ModerationLoadMoreButton = ({
   hasNextPage,
   loadMore,
@@ -48,6 +52,7 @@ export const ModerationLoadMoreButton = ({
   );
 };
 
+// Elemento seleccionado -> abre modal con cierre Escape/backdrop -> detalle
 export const ModerationDetailModal = ({ isOpen, onClose, title, subtitle, headerTag, children }) => {
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -93,6 +98,7 @@ export const ModerationDetailModal = ({ isOpen, onClose, title, subtitle, header
   );
 };
 
+// Item moderable -> renderiza tarjeta clickeable y desactivacion -> muro admin
 export const ModerationArticleCard = ({
   id,
   reportCount,
@@ -127,6 +133,7 @@ export const ModerationArticleCard = ({
   </article>
 );
 
+// Tab publicaciones -> lista muro paginado con detalle y baja -> panel admin
 export const PublicationManagement = () => {
   const [selectedPost, setSelectedPost] = useState(null);
   const {
@@ -142,6 +149,7 @@ export const PublicationManagement = () => {
   } = useInquiryPage({ pageSize: 10 });
   const [toggleInquiryStatus, { loading: updating }] = useMutation(TOGGLE_INQUIRY_STATUS);
 
+  // Accion desactivar -> alterna estado de la publicacion y recarga -> tabla
   const toggleStatus = async (inquiryId) => {
     await toggleInquiryStatus({ variables: { inquiryId } });
     await refetch();

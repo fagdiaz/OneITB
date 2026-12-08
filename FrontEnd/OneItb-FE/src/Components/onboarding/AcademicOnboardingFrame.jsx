@@ -2,6 +2,7 @@ import React from 'react';
 import { useThemeOverride } from '../../context/ThemeContext';
 import { BrandLockup } from '../branding/BrandLockup';
 
+// Contenido onboarding -> fuerza tema claro y envuelve en tarjeta institucional -> vista
 export const AcademicOnboardingFrame = ({
   children,
   title,
@@ -38,6 +39,7 @@ export const AcademicOnboardingFrame = ({
   );
 };
 
+// Carga de sesion o perfil -> muestra spinner accesible de preparacion -> marco
 export const AcademicOnboardingLoading = () => (
   <AcademicOnboardingFrame
     title="Preparando tu espacio académico"

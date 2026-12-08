@@ -10,6 +10,7 @@ import {
   ModerationLoadMoreButton,
 } from './PublicationManagement';
 
+// Tab comentarios -> lista respuestas paginadas con detalle -> panel admin
 export const CommentManagement = () => {
   const [selectedComment, setSelectedComment] = useState(null);
   const {
@@ -34,6 +35,7 @@ export const CommentManagement = () => {
     }))
   );
 
+  // Accion desactivar -> alterna visibilidad del comentario y recarga -> lista admin
   const toggleStatus = async (commentId) => {
     await toggleCommentStatus({ variables: { commentId } });
     await refetch();

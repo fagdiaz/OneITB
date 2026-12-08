@@ -12,9 +12,12 @@ const initialForm = {
   location: '',
 };
 
+// Rol actual -> comprueba permiso Empleador o Administrador -> booleano
 const canPublishJobOffer = (role) => role === 'Empleador' || role === 'Administrador';
+// Rol actual -> comprueba permiso Estudiante o Egresado -> booleano
 const canApplyToJob = (role) => role === 'Estudiante' || role === 'Egresado';
 
+// Timestamp ISO -> formatea fecha corta es-AR -> texto o fallback
 const formatDate = (value) => {
   if (!value) return 'Fecha no disponible';
 
@@ -25,6 +28,7 @@ const formatDate = (value) => {
   }).format(new Date(value));
 };
 
+// Estado de postulacion -> traduce codigo a etiqueta en espanol -> badge
 const statusLabel = (status) => {
   const normalized = String(status || '').toUpperCase();
   if (normalized === 'REVIEWED') return 'Revisado';
@@ -32,6 +36,7 @@ const statusLabel = (status) => {
   return 'Postulado';
 };
 
+// Carga inicial -> renderiza placeholder animado de oferta -> tablero laboral
 const JobSkeleton = () => (
   <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-slate-900/60">
     <div className="animate-pulse space-y-4">
@@ -47,6 +52,7 @@ const JobSkeleton = () => (
   </div>
 );
 
+// Oferta y permisos -> muestra tarjeta con estado o accion postularse -> lista
 const JobCard = ({ offer, canApply, applyingOfferId, onApply, isTarget, targetRef }) => {
   const myApplication = offer?.applications?.[0] || null;
   const isApplying = applyingOfferId === offer.id;
@@ -131,6 +137,7 @@ const JobCard = ({ offer, canApply, applyingOfferId, onApply, isTarget, targetRe
   );
 };
 
+// Ruta /empleos -> integra ofertas, suscripcion WS, deep-link y postulacion CV -> tablero
 export const JobBoard = () => {
   const { auth } = useAuth();
   const [searchParams] = useSearchParams();
@@ -200,11 +207,13 @@ export const JobBoard = () => {
     if (handledTargetRef.current !== targetOfferId) handledTargetRef.current = null;
   }, [targetOfferId]);
 
+  // Input del modal -> sincroniza campos del formulario de nueva oferta -> estado
   const handleChange = (event) => {
     const { name, value } = event.target;
     setForm((current) => ({ ...current, [name]: value }));
   };
 
+  // Cierre o Escape -> bloquea si guarda y reinicia formulario -> modal cerrado
   const closeModal = () => {
     if (saving) return;
     setIsModalOpen(false);
@@ -227,6 +236,7 @@ export const JobBoard = () => {
     };
   }, [isModalOpen, saving]);
 
+  // Confirmacion CV -> envia postulacion y actualiza cache y liveOffers -> feedback
   const handleApply = async (jobOfferId, expectedCvVersion) => {
     setFeedback(null);
     setApplyingOfferId(jobOfferId);
@@ -273,6 +283,7 @@ export const JobBoard = () => {
     }
   };
 
+  // Formulario oferta -> crea vacante en GraphQL y actualiza cache -> modal cerrado
   const handleSubmit = async (event) => {
     event.preventDefault();
     setFeedback(null);

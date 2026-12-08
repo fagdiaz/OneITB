@@ -12,6 +12,7 @@ export const ACADEMIC_SCOPE_ROOT_FIELDS = Object.freeze([
   'academicStudents',
 ]);
 
+// Perfil actualizado -> invalida campos academicos en cache y reescribe me -> Apollo
 export const synchronizeAcademicEnrollmentCache = (apolloClient, profileData) => {
   if (!apolloClient?.cache) {
     throw new Error('APOLLO_CACHE_NOT_AVAILABLE');

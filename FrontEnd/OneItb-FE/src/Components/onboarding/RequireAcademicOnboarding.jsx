@@ -15,6 +15,7 @@ import {
 import { isMicrosoftRedirectFlowPending } from '../../auth/microsoftRedirectFlow';
 import { MICROSOFT_CALLBACK_PATH } from '../../auth/microsoftEntraConfig';
 
+// Guard privado -> verifica sesion, perfil me y carrera unica -> Outlet o Navigate
 export const RequireAcademicOnboarding = () => {
   const {
     auth,

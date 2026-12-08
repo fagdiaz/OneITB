@@ -14,8 +14,10 @@ const EMPTY_FORM = {
   website: '',
 };
 
+// Entrada de CUIT -> remueve no digitos y limita a 11 -> cadena numerica
 const normalizeTaxId = (value) => value.replace(/\D/g, '').slice(0, 11);
 
+// Estado del formulario -> valida empresa, email, telefono, CUIT y consentimiento -> error
 const validateForm = (form) => {
   if (form.companyName.trim().length < 2) return 'Ingresá el nombre de la empresa.';
   if (form.contactName.trim().length < 2) return 'Ingresá el nombre del contacto responsable.';
@@ -26,12 +28,14 @@ const validateForm = (form) => {
   return '';
 };
 
+// Ruta /empleos/solicitud -> captura alta empresarial con honeypot -> confirmacion
 export const EmployerRequestForm = () => {
   const [form, setForm] = useState(EMPTY_FORM);
   const [clientError, setClientError] = useState('');
   const [result, setResult] = useState(null);
   const [submitRequest, { loading, error }] = useMutation(SUBMIT_EMPLOYER_REQUEST);
 
+  // Evento de input/checkbox -> actualiza campo y limpia error cliente -> estado
   const updateField = (event) => {
     const { name, type, checked, value } = event.target;
     setForm((current) => ({
@@ -41,6 +45,7 @@ export const EmployerRequestForm = () => {
     setClientError('');
   };
 
+  // Envio formulario -> normaliza payload, ejecuta mutacion y reinicia -> resultado
   const handleSubmit = async (event) => {
     event.preventDefault();
     const validationError = validateForm(form);
@@ -187,6 +192,7 @@ export const EmployerRequestForm = () => {
   );
 };
 
+// Props de campo -> renderiza label e input requerido accesible -> formulario
 const Field = ({ label, name, type = 'text', ...props }) => (
   <label className="block text-sm font-bold" htmlFor={`employer-${name}`}>
     {label}

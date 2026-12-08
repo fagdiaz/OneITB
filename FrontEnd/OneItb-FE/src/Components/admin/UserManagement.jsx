@@ -4,12 +4,16 @@ import { Link } from 'react-router-dom';
 import { GET_ADMIN_USERS } from '../../data/graphql/queries/admin';
 import { EditUserModal } from './EditUserModal';
 
+// UUID de usuario -> recorta ultimos 6 caracteres -> etiqueta corta
 const shortId = (id) => `#${String(id ?? '').slice(-6).toUpperCase()}`;
 
+// Objeto usuario -> verifica rol Administrador protegido -> booleano
 const isAdmin = (user) => user?.role === 'Administrador';
 
+// Campo mutedUntil -> comprueba si silencio sigue vigente -> booleano
 const isMuted = (user) => Boolean(user?.mutedUntil && new Date(user.mutedUntil) > new Date());
 
+// Fecha fin silencio -> formatea dia y hora es-AR -> texto de badge
 const formatMutedUntil = (value) => {
   if (!value) return 'Sin silencio';
   return new Date(value).toLocaleString('es-AR', {
@@ -20,6 +24,7 @@ const formatMutedUntil = (value) => {
   });
 };
 
+// Tab usuarios -> lista cuentas, actividad y abre EditUserModal -> panel admin
 export const UserManagement = () => {
   const [feedback, setFeedback] = useState(null);
   const [editingUser, setEditingUser] = useState(null);
