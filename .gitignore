@@ -225,3 +225,7 @@ BACKUP_*.patch
 backups/
 *.bundle
 offline-kit/
+
+# Local one-click installer settings and runtime logs
+/.oneitb-workstation.json
+/.oneitb-workstation-logs/

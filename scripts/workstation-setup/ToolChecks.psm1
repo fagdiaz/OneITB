@@ -243,14 +243,14 @@ function Invoke-WingetPackageInstall {
         Write-Host "  -> $(if($Upgrade){'Actualizando'}else{'Instalando'}) $DisplayName ($PackageId) via winget..." -ForegroundColor Cyan
     }
 
-    & winget @argsList 2>&1 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+    & winget @argsList | Out-Host
     $ec = $LASTEXITCODE
 
     # AUD-04: If winget upgrade reports package ID not currently installed (-1978335212, e.g. jumping OpenJS.NodeJS.22 -> OpenJS.NodeJS.LTS), install the target package ID cleanly
     if ($Upgrade -and $ec -eq -1978335212) {
         Write-Host "  -> El paquete $PackageId corresponde a una rama distinta; ejecutando instalacion directa via winget..." -ForegroundColor Cyan
         $installArgs = @('install', '--id', $PackageId, '--exact', '--source', 'winget', '--accept-package-agreements', '--accept-source-agreements', '--silent')
-        & winget @installArgs 2>&1 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+        & winget @installArgs | Out-Host
         $ec = $LASTEXITCODE
     }
 
@@ -258,7 +258,7 @@ function Invoke-WingetPackageInstall {
     if ($ec -ne 0 -and $ec -ne -1978335189 -and $ec -ne 3010 -and $ec -ne 1641 -and (-not [string]::IsNullOrWhiteSpace($Version)) -and (-not $Upgrade)) {
         Write-Host "  [WARN] Version exacta $Version no disponible en winget para $PackageId; instalando compatible de esa rama..." -ForegroundColor Yellow
         $fallbackArgs = @('install', '--id', $PackageId, '--exact', '--source', 'winget', '--accept-package-agreements', '--accept-source-agreements', '--silent')
-        & winget @fallbackArgs 2>&1 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+        & winget @fallbackArgs | Out-Host
         $ec = $LASTEXITCODE
     }
 
@@ -403,9 +403,9 @@ function Install-MissingWorkstationTools {
                     if ($efOk) {
                         Write-Host "  -> Instalando dotnet-ef $efVer desde kit offline (origen aislado)..." -ForegroundColor Cyan
                         # AUD-05: Use --source + --no-http-cache to strictly isolate installation to local kit directory
-                        & dotnet tool install --global dotnet-ef --version $efVer --source $OfflineKit.ToolsDir --no-http-cache --ignore-failed-sources 2>&1 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+                        & dotnet tool install --global dotnet-ef --version $efVer --source $OfflineKit.ToolsDir --no-http-cache --ignore-failed-sources | Out-Host
                         if ($LASTEXITCODE -ne 0) {
-                            & dotnet tool update --global dotnet-ef --version $efVer --source $OfflineKit.ToolsDir --no-http-cache --ignore-failed-sources 2>&1 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+                            & dotnet tool update --global dotnet-ef --version $efVer --source $OfflineKit.ToolsDir --no-http-cache --ignore-failed-sources | Out-Host
                         }
                         if ($LASTEXITCODE -eq 0) {
                             $installed.Add("dotnet-ef $efVer")
@@ -423,9 +423,9 @@ function Install-MissingWorkstationTools {
             if ((-not $efInstalledOffline) -and (-not $efRejected)) {
                 if ($HardwareProfile.IsOnline) {
                     Write-Host "  -> Instalando herramienta global dotnet-ef $efVer..." -ForegroundColor Cyan
-                    & dotnet tool install --global dotnet-ef --version $efVer 2>&1 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+                    & dotnet tool install --global dotnet-ef --version $efVer | Out-Host
                     if ($LASTEXITCODE -ne 0) {
-                        & dotnet tool update --global dotnet-ef --version $efVer 2>&1 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+                        & dotnet tool update --global dotnet-ef --version $efVer | Out-Host
                     }
                     if ($LASTEXITCODE -eq 0) {
                         $installed.Add("dotnet-ef $efVer")
@@ -450,7 +450,7 @@ function Install-MissingWorkstationTools {
             }
             else {
                 Write-Host '  -> Habilitando subsistema WSL2 (requerido por Docker Desktop en Windows)...' -ForegroundColor Cyan
-                & wsl.exe --install --no-distribution 2>&1 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+                & wsl.exe --install --no-distribution | Out-Host
                 $wslExit = $LASTEXITCODE
                 if ($wslExit -eq 0 -or $wslExit -eq 3010) {
                     $installed.Add('WSL2')
@@ -495,6 +495,7 @@ function Install-MissingWorkstationTools {
 
 Export-ModuleMember -Function @(
     'Update-SessionPathFromRegistry',
+    'Invoke-WingetPackageInstall',
     'Test-NodeVersionSupported',
     'Get-DockerDesktopExecutablePath',
     'Get-WorkstationPrerequisites',

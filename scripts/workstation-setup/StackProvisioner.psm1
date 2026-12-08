@@ -107,6 +107,7 @@ function Initialize-LocalSecretsConfigured {
     param(
         [Parameter(Mandatory = $true)][string]$RepositoryRoot,
         [Parameter(Mandatory = $true)][pscustomobject]$Status,
+        [int]$SqlPort = 1433,
         [switch]$NonInteractive
     )
 
@@ -166,7 +167,7 @@ function Initialize-LocalSecretsConfigured {
             }
             # SEC-03: Use SqlConnectionStringBuilder so passwords with ';' or quotes are safely escaped
             $csb = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
-            $csb['Server'] = '127.0.0.1,1433'
+            $csb['Server'] = "127.0.0.1,$SqlPort"
             $csb['Database'] = 'OneItb'
             $csb['User Id'] = 'sa'
             $csb['Password'] = $saPassword
@@ -221,7 +222,7 @@ function Restore-ProjectDependencies {
     # 1. HTTPS development certificate
     if (-not $certTrusted) {
         Write-Host '  -> Verificando y confiando certificado HTTPS local de .NET...' -ForegroundColor Cyan
-        & dotnet dev-certs https --trust 2>&1 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+        & dotnet dev-certs https --trust | Out-Host
         if ($LASTEXITCODE -eq 0) {
             $certTrusted = $true
         }
@@ -239,7 +240,7 @@ function Restore-ProjectDependencies {
         Write-Host "  -> Restaurando backend desde cache precargado del kit offline ($kitNuget)..." -ForegroundColor Cyan
         $restoreArgs = @('restore', $backendProj, '--source', $kitNuget, '--ignore-failed-sources')
         if ($HardwareProfile.DotnetDisableParallelRestore) { $restoreArgs += '--disable-parallel' }
-        & dotnet @restoreArgs 2>&1 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+        & dotnet @restoreArgs | Out-Host
         if ($LASTEXITCODE -eq 0) {
             $backendRestored = $true
         }
@@ -256,7 +257,7 @@ function Restore-ProjectDependencies {
             $restoreArgs = @('restore', $backendProj)
             if ($HardwareProfile.DotnetDisableParallelRestore) { $restoreArgs += '--disable-parallel' }
             Write-Host ("  -> Ejecutando dotnet $($restoreArgs -join ' ')...") -ForegroundColor Cyan
-            & dotnet @restoreArgs 2>&1 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+            & dotnet @restoreArgs | Out-Host
             if ($LASTEXITCODE -ne 0) {
                 throw 'Fallo dotnet restore del backend.'
             }
@@ -271,7 +272,7 @@ function Restore-ProjectDependencies {
             Write-Host '  -> Modo offline: restaurando backend desde cache local de NuGet...' -ForegroundColor Cyan
             $restoreArgs = @('restore', $backendProj, '--source', $localNuget, '--ignore-failed-sources')
             if ($HardwareProfile.DotnetDisableParallelRestore) { $restoreArgs += '--disable-parallel' }
-            & dotnet @restoreArgs 2>&1 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+            & dotnet @restoreArgs | Out-Host
             if ($LASTEXITCODE -ne 0) {
                 throw 'Fallo restore offline de NuGet (faltan paquetes en cache local).'
             }
@@ -300,7 +301,7 @@ function Restore-ProjectDependencies {
             elseif ([string]::IsNullOrWhiteSpace($kitNpm)) {
                 Write-Host "  -> Instalando dependencias Frontend (npm ci --maxsockets=$($HardwareProfile.NpmMaxSockets))..." -ForegroundColor Cyan
             }
-            & npm.cmd @npmArgs 2>&1 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+            & npm.cmd @npmArgs | Out-Host
             if ($LASTEXITCODE -ne 0) {
                 throw 'Fallo npm ci en FrontEnd/OneItb-FE. Si esta sin internet, prepare el kit con scripts\Preparar-Kit-Offline.cmd.'
             }
@@ -324,6 +325,9 @@ function Start-DockerAndDatabase {
         [pscustomobject]$OfflineKit = $null,
         [pscustomobject]$Baseline = $null,
         [ValidateSet('CertifiedOffline', 'LatestOnline')][string]$InstallPolicy = 'CertifiedOffline',
+        [string[]]$ComposeArgs = @(),
+        [int]$SqlPort = 1433,
+        [switch]$VerifyLocalConnection,
         [switch]$NonInteractive,
         [int]$DockerWaitSeconds = 120,
         [int]$SqlWaitSeconds = 180
@@ -338,7 +342,7 @@ function Start-DockerAndDatabase {
     else {
         if (-not [string]::IsNullOrWhiteSpace($DockerDesktopPath) -and (Test-Path -LiteralPath $DockerDesktopPath)) {
             Write-Host '  -> Iniciando Docker Desktop en segundo plano y esperando al motor...' -ForegroundColor Cyan
-            Start-Process -FilePath $DockerDesktopPath | Out-Null
+            Start-Process -FilePath $DockerDesktopPath -WindowStyle Hidden | Out-Null
         }
         else {
             Write-Host '  -> Esperando que el motor Docker responda...' -ForegroundColor Cyan
@@ -372,55 +376,92 @@ function Start-DockerAndDatabase {
             throw 'Carga de imagen Docker cancelada o rechazada por verificacion de integridad.'
         }
         Write-Host "  -> Cargando imagen SQL Server 2022 desde kit offline ($($OfflineKit.DockerSqlTarPath))..." -ForegroundColor Cyan
-        & docker load -i $OfflineKit.DockerSqlTarPath 2>&1 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+        & docker load -i $OfflineKit.DockerSqlTarPath | Out-Host
         if ($LASTEXITCODE -ne 0) {
             throw "Fallo docker load desde '$($OfflineKit.DockerSqlTarPath)' (codigo $LASTEXITCODE)."
         }
         $hasLocalSqlImage = $true
     }
 
+    $startupProj = Join-Path $RepositoryRoot 'API Graphql\OneITB\GraphQL.csproj'
+    if ($VerifyLocalConnection) {
+        $lines = @(& dotnet user-secrets list --project $startupProj)
+        if ($LASTEXITCODE -ne 0) { throw 'No se pudo leer la conexion SQL del perfil local.' }
+        $prefix = 'ConnectionStrings:DefaultConnection = '
+        $line = $lines | Where-Object { $_.StartsWith($prefix) } | Select-Object -First 1
+        if (-not $line) { throw 'Falta ConnectionStrings:DefaultConnection en el perfil local.' }
+        try {
+            $connection = [System.Data.SqlClient.SqlConnectionStringBuilder]::new($line.Substring($prefix.Length))
+        }
+        catch {
+            throw 'La cadena de conexion SQL del perfil local es invalida.'
+        }
+        $validHosts = @("127.0.0.1,$SqlPort", "localhost,$SqlPort")
+        if ($SqlPort -eq 1433) { $validHosts += @('127.0.0.1', 'localhost') }
+        if ($connection['Server'] -notin $validHosts -or $connection['Database'] -ne 'OneItb') {
+            throw "La cadena SQL del perfil debe apuntar a la base OneItb en el puerto local $SqlPort."
+        }
+        $env:ConnectionStrings__DefaultConnection = $connection.ConnectionString
+    }
+
     # 3. Start SQL Server 2022 container (offline-aware: --pull never when offline or local certified image already loaded)
     Push-Location $RepositoryRoot
     try {
+        $existing = @(docker compose @ComposeArgs ps --all --quiet oneitb-sql)
+        if ($LASTEXITCODE -ne 0) { throw 'No se pudo consultar el proyecto Docker Compose.' }
+        foreach ($id in $existing) {
+            $labelsJson = & docker inspect --format='{{json .Config.Labels}}' $id
+            if ($LASTEXITCODE -ne 0) { throw 'No se pudieron leer las etiquetas del contenedor SQL.' }
+            $labels = $labelsJson | ConvertFrom-Json
+            $owner = $labels.'com.docker.compose.project.working_dir'
+            if ($owner -ne $RepositoryRoot) {
+                throw 'El contenedor de SQL pertenece a otra copia de OneITB23. Configure un perfil local separado.'
+            }
+        }
         if ((-not $HardwareProfile.IsOnline) -or ($InstallPolicy -eq 'CertifiedOffline' -and $hasLocalSqlImage)) {
             Write-Host '  -> Levantando SQL Server 2022 con imagen local (docker compose up -d --pull never)...' -ForegroundColor Cyan
-            & docker compose up -d --pull never 2>&1 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+            & docker compose @ComposeArgs up -d --pull never oneitb-sql | Out-Host
         }
         else {
             Write-Host '  -> Levantando contenedor SQL Server 2022 (docker compose up -d)...' -ForegroundColor Cyan
-            & docker compose up -d 2>&1 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+            & docker compose @ComposeArgs up -d oneitb-sql | Out-Host
         }
         if ($LASTEXITCODE -ne 0) {
-            throw 'Fallo docker compose up -d. Verifique .env, puerto 1433 libre e imagen local mcr.microsoft.com/mssql/server:2022-latest.'
+            throw "Fallo docker compose up. Verifique .env, puerto $SqlPort libre e imagen SQL Server."
+        }
+        $sqlContainer = & docker compose @ComposeArgs ps --quiet oneitb-sql
+        if ($LASTEXITCODE -ne 0 -or -not $sqlContainer) { throw 'Docker Compose no devolvio el contenedor SQL.' }
+        $publishedPort = & docker compose @ComposeArgs port oneitb-sql 1433
+        if ($LASTEXITCODE -ne 0 -or $publishedPort -notmatch ":$SqlPort$") {
+            throw "El contenedor SQL no publico el puerto local esperado ($SqlPort)."
         }
     }
     finally {
         Pop-Location
     }
 
-    # 3. Wait for oneitb23-sql healthcheck == healthy
+    # 4. Wait for the Compose project's SQL container.
     $sqlHealthy = $false
     $elapsed = 0
     while ($elapsed -lt $SqlWaitSeconds) {
-        $health = (& docker inspect --format='{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' oneitb23-sql 2>$null)
+        $health = (& docker inspect --format='{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' $sqlContainer 2>$null)
         if ($health -eq 'healthy') {
             $sqlHealthy = $true
             break
         }
         Start-Sleep -Seconds 3
         $elapsed += 3
-        Write-Progress -Activity 'Esperando SQL Server 2022 (oneitb23-sql)' -Status "Estado: $health ($elapsed/$SqlWaitSeconds s)..." -PercentComplete ([Math]::Min(100, [int](($elapsed * 100) / $SqlWaitSeconds)))
+        Write-Progress -Activity 'Esperando SQL Server 2022' -Status "Estado: $health ($elapsed/$SqlWaitSeconds s)..." -PercentComplete ([Math]::Min(100, [int](($elapsed * 100) / $SqlWaitSeconds)))
     }
-    Write-Progress -Activity 'Esperando SQL Server 2022 (oneitb23-sql)' -Completed
+    Write-Progress -Activity 'Esperando SQL Server 2022' -Completed
 
     if (-not $sqlHealthy) {
-        throw "El contenedor oneitb23-sql no alcanzo estado healthy en $SqlWaitSeconds segundos."
+        throw "El contenedor SQL no alcanzo estado healthy en $SqlWaitSeconds segundos."
     }
-    Write-Host '  [OK] SQL Server 2022 (oneitb23-sql) activo y saludable en 127.0.0.1:1433.' -ForegroundColor Green
+    Write-Host "  [OK] SQL Server 2022 activo y saludable en 127.0.0.1:$SqlPort." -ForegroundColor Green
 
-    # 4. Build Debug with bounded CPU count first so dotnet ef uses --no-build (HW-01 & OFF-01)
+    # 5. Build Debug with bounded CPU count first so dotnet ef uses --no-build (HW-01 & OFF-01)
     $dataProj = Join-Path $RepositoryRoot 'API Graphql\Data\Data.csproj'
-    $startupProj = Join-Path $RepositoryRoot 'API Graphql\OneITB\GraphQL.csproj'
     Write-Host "  -> Compilando artefacto de migraciones (-m:$($HardwareProfile.DotnetMaxCpuCount))..." -ForegroundColor Cyan
     & dotnet build $startupProj --no-restore "-m:$($HardwareProfile.DotnetMaxCpuCount)"
     if ($LASTEXITCODE -ne 0) {
@@ -428,7 +469,7 @@ function Start-DockerAndDatabase {
     }
 
     Write-Host '  -> Aplicando migraciones EF Core (dotnet ef database update --no-build)...' -ForegroundColor Cyan
-    & dotnet ef database update --no-build --project $dataProj --startup-project $startupProj
+    & dotnet ef database update --no-build --project $dataProj --startup-project $startupProj -- --environment Development
     if ($LASTEXITCODE -ne 0) {
         throw 'Fallo dotnet ef database update. Verifique ConnectionStrings:DefaultConnection en dotnet user-secrets.'
     }
@@ -470,13 +511,15 @@ function Wait-LocalHttpReady {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)][string]$Url,
-        [int]$TimeoutSeconds = 90
+        [int]$TimeoutSeconds = 90,
+        [System.Diagnostics.Process]$Process
     )
 
     # PS-01 & QA-01: Compatible with Windows PowerShell 5.1 (.NET Framework) and requires HTTP 2xx
     $uri = [Uri]$Url
     $elapsed = 0
     while ($elapsed -lt $TimeoutSeconds) {
+        if ($null -ne $Process -and $Process.HasExited) { return $false }
         $resp = $null
         try {
             $req = [System.Net.HttpWebRequest]::Create($uri)
@@ -508,11 +551,88 @@ function Wait-LocalHttpReady {
     return $false
 }
 
+function Assert-OneItbPortsAvailable {
+    $listeners = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
+    if ($listeners | Where-Object Port -In 44397,5000,5173) {
+        throw 'OneITB23 ya esta abierto u otro proceso ocupa sus puertos (44397, 5000 o 5173). Libere esos puertos antes de instalar o actualizar.'
+    }
+}
+
+function Start-OneClickApplication {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][string]$RepositoryRoot,
+        [switch]$NoBrowser
+    )
+
+    Assert-OneItbPortsAvailable
+    $backend = Join-Path $RepositoryRoot 'API Graphql\OneITB'
+    $frontend = Join-Path $RepositoryRoot 'FrontEnd\OneItb-FE'
+    $logs = Join-Path $RepositoryRoot '.oneitb-workstation-logs'
+    New-Item -ItemType Directory -Path $logs -Force | Out-Null
+    $env:ASPNETCORE_ENVIRONMENT = 'Development'
+    $api = $null
+    $web = $null
+    try {
+        $apiOptions = @{
+            FilePath = (Get-Command dotnet.exe).Source
+            WorkingDirectory = $backend
+            ArgumentList = @('bin\Release\net8.0\GraphQL.dll', '--urls', 'https://localhost:44397;http://localhost:5000')
+            RedirectStandardOutput = Join-Path $logs 'api.log'
+            RedirectStandardError = Join-Path $logs 'api-error.log'
+            WindowStyle = 'Hidden'
+            PassThru = $true
+        }
+        $api = Start-Process @apiOptions
+        if (-not (Wait-LocalHttpReady -Url 'https://localhost:44397/health/ready' -Process $api)) {
+            throw "La API o su conexion SQL no estan listas. Registros: $logs"
+        }
+
+        $webOptions = @{
+            FilePath = (Get-Command node.exe).Source
+            WorkingDirectory = $frontend
+            ArgumentList = @('node_modules\vite\bin\vite.js', '--host', 'localhost', '--port', '5173', '--strictPort')
+            RedirectStandardOutput = Join-Path $logs 'web.log'
+            RedirectStandardError = Join-Path $logs 'web-error.log'
+            WindowStyle = 'Hidden'
+            PassThru = $true
+        }
+        $web = Start-Process @webOptions
+        $webUrl = 'http://localhost:5173'
+        if (-not (Wait-LocalHttpReady -Url $webUrl -TimeoutSeconds 60 -Process $web)) {
+            throw "La web no esta lista. Registros: $logs"
+        }
+        $response = Invoke-RestMethod -Uri "$webUrl/graphql" -Method Post -ContentType 'application/json' -Body '{"query":"{ __typename }"}' -TimeoutSec 10
+        if ($response.data.__typename -ne 'Query') {
+            throw "GraphQL no respondio a traves del frontend. Registros: $logs"
+        }
+
+        Write-Host "  [OK] OneITB23 listo en $webUrl (web, GraphQL y SQL verificados)." -ForegroundColor Green
+        if (-not $NoBrowser) {
+            try { Start-Process $webUrl }
+            catch { Write-Warning "Abra la aplicacion en $webUrl." }
+        }
+        try { [void](Read-Host 'Presione Enter para detener la web y la API') }
+        catch [System.Management.Automation.Host.HostException] {
+            # A caller without an input console can still verify startup.
+        }
+    }
+    finally {
+        foreach ($process in @($web, $api)) {
+            if ($null -ne $process -and -not $process.HasExited) {
+                Stop-Process -Id $process.Id -ErrorAction SilentlyContinue
+                [void]$process.WaitForExit(10000)
+            }
+        }
+    }
+}
+
 function Start-FullApplicationStack {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)][string]$RepositoryRoot,
-        [Parameter(Mandatory = $true)][pscustomobject]$HardwareProfile
+        [Parameter(Mandatory = $true)][pscustomobject]$HardwareProfile,
+        [int]$SqlPort = 1433
     )
 
     $backendDir = Join-Path $RepositoryRoot 'API Graphql\OneITB'
@@ -578,7 +698,7 @@ function Start-FullApplicationStack {
         Write-Host '  OneITB23 en ejecucion:' -ForegroundColor White
         Write-Host '    - Aplicacion Web : http://localhost:5173' -ForegroundColor Cyan
         Write-Host '    - API GraphQL    : https://localhost:44397/graphql' -ForegroundColor Cyan
-        Write-Host '    - SQL Server     : 127.0.0.1:1433 (contenedor oneitb23-sql)' -ForegroundColor Cyan
+        Write-Host "    - SQL Server     : 127.0.0.1:$SqlPort" -ForegroundColor Cyan
         Write-Host '  Para detener el sistema, cierre las dos ventanas de consola abiertas.' -ForegroundColor DarkGray
         Write-Host '========================================================================' -ForegroundColor Green
     }
@@ -606,5 +726,7 @@ Export-ModuleMember -Function @(
     'Start-DockerAndDatabase',
     'Invoke-FinalVerificationBuild',
     'Wait-LocalHttpReady',
+    'Assert-OneItbPortsAvailable',
+    'Start-OneClickApplication',
     'Start-FullApplicationStack'
 )

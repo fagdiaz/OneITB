@@ -3,15 +3,16 @@ title OneITB23 - Instalador y Puesta en Marcha
 setlocal
 
 set "SCRIPT_DIR=%~dp0"
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%setup-workstation.ps1" -InstallMissing %*
+if "%~1"=="" (
+    powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -STA -File "%SCRIPT_DIR%start-workstation.ps1"
+) else (
+    powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%setup-workstation.ps1" -InstallMissing %*
+)
 set "EXIT_CODE=%ERRORLEVEL%"
 
 if not "%EXIT_CODE%"=="0" (
     echo.
     echo [OneITB23] El proceso finalizo con codigo %EXIT_CODE%.
-    pause
-) else (
-    echo.
     pause
 )
 

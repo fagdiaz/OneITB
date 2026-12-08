@@ -16,6 +16,8 @@
 [CmdletBinding()]
 param(
     [switch]$CheckOnly,
+    [switch]$OneClick,
+    [switch]$NoBrowser,
     [switch]$InstallMissing,
     [switch]$Resume,
     [switch]$StartApp,
@@ -43,7 +45,7 @@ Import-Module (Join-Path $modulesDir 'ToolChecks.psm1') -Force
 Import-Module (Join-Path $modulesDir 'RebootResume.psm1') -Force
 Import-Module (Join-Path $modulesDir 'StackProvisioner.psm1') -Force
 
-# If launched with no explicit mode switch, default to interactive install flow (1-click friendly)
+# Direct invocations without a mode keep the interactive installer.
 if (-not $CheckOnly -and -not $InstallMissing -and -not $Resume) {
     $InstallMissing = $true
 }
@@ -64,6 +66,7 @@ if ($Resume) {
         if ($resumeState.SkipBuild) { $SkipBuild = $true }
         if ($resumeState.OfflineMode) { $OfflineMode = $true }
         if ($resumeState.StartApp) { $StartApp = $true }
+        if ($resumeState.OneClick) { $OneClick = $true }
         if (-not [string]::IsNullOrWhiteSpace($resumeState.InstallPolicy)) {
             $installPolicy = $resumeState.InstallPolicy
         }
@@ -79,6 +82,35 @@ if ([string]::IsNullOrWhiteSpace($RepositoryRoot)) {
     $RepositoryRoot = Split-Path -Parent $scriptDir
 }
 $RepositoryRoot = (Resolve-Path -LiteralPath $RepositoryRoot).Path
+
+if ($OneClick) {
+    $NonInteractive = $true
+    $StartApp = $true
+    $SkipOnlineUpdateCheck = $true
+}
+
+$sqlPort = 1433
+$composeProfileArgs = @()
+$profilePath = Join-Path $RepositoryRoot '.oneitb-workstation.json'
+if (Test-Path -LiteralPath $profilePath -PathType Leaf) {
+    $profile = Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json
+    if ($profile.Directory -notmatch '^\.[A-Za-z0-9-]+$' -or
+        $profile.ComposeProject -notmatch '^[a-z0-9][a-z0-9_-]*$' -or
+        $profile.SqlPort -isnot [int] -or $profile.SqlPort -lt 1024 -or $profile.SqlPort -gt 65535 -or
+        $profile.PreserveUploads -isnot [bool]) {
+        throw 'Configuracion invalida en .oneitb-workstation.json.'
+    }
+    $profileDir = Join-Path $RepositoryRoot $profile.Directory
+    $override = Join-Path $profileDir 'compose.yml'
+    if (-not (Test-Path -LiteralPath $override -PathType Leaf)) {
+        throw "Falta el archivo Compose del perfil local: $override"
+    }
+    $env:APPDATA = Join-Path $profileDir 'appdata'
+    if ($profile.PreserveUploads) { $env:UploadCleanup__Enabled = 'false' }
+    $sqlPort = $profile.SqlPort
+    $composeProfileArgs = @('-p', $profile.ComposeProject, '--env-file', (Join-Path $RepositoryRoot '.env'),
+        '-f', (Join-Path $RepositoryRoot 'docker-compose.yml'), '-f', $override)
+}
 
 try {
     if ($Host.UI -and $Host.UI.RawUI) {
@@ -210,6 +242,8 @@ if ($CheckOnly) {
 # ========================================================================
 # STAGE 3: Offline-First Policy, Tool Installation & Reboot Orchestration
 # ========================================================================
+if ($OneClick) { Assert-OneItbPortsAvailable }
+
 Write-StageHeader -Step 3 -Total $totalStages -Title 'Politica de Versiones, Instalacion y Control de Reinicio'
 
 $installedNow = @()
@@ -307,6 +341,7 @@ if ($rebootRequired) {
             -SkipBuild:$SkipBuild `
             -OfflineMode:$OfflineMode `
             -StartApp:$StartApp `
+            -OneClick:$OneClick `
             -InstallPolicy $installPolicy `
             -OfflineKitPath $persistedKitPath `
             -ResumeAttempts $resumeAttempts | Out-Null
@@ -339,6 +374,7 @@ if ($rebootRequired) {
                 -SkipBuild:$SkipBuild `
                 -OfflineMode:$OfflineMode `
                 -StartApp:$StartApp `
+                -OneClick:$OneClick `
                 -InstallPolicy $installPolicy `
                 -OfflineKitPath $persistedKitPath `
                 -ResumeAttempts $resumeAttempts | Out-Null
@@ -353,7 +389,7 @@ if ($rebootRequired) {
 # STAGE 4: Local Secrets & Project Dependencies (Adaptive & Offline-First)
 # ========================================================================
 Write-StageHeader -Step 4 -Total $totalStages -Title 'Secretos Locales y Dependencias del Proyecto'
-Initialize-LocalSecretsConfigured -RepositoryRoot $RepositoryRoot -Status $status -NonInteractive:$NonInteractive
+Initialize-LocalSecretsConfigured -RepositoryRoot $RepositoryRoot -Status $status -SqlPort $sqlPort -NonInteractive:$NonInteractive
 $depsRes = Restore-ProjectDependencies `
     -RepositoryRoot $RepositoryRoot `
     -HardwareProfile $hw `
@@ -374,6 +410,9 @@ if (-not $SkipDocker) {
         -OfflineKit $offlineKit `
         -Baseline $baseline `
         -InstallPolicy $installPolicy `
+        -ComposeArgs $composeProfileArgs `
+        -SqlPort $sqlPort `
+        -VerifyLocalConnection:($OneClick -or $composeProfileArgs.Count -gt 0) `
         -NonInteractive:$NonInteractive
     $dbReady = $true
 }
@@ -428,10 +467,16 @@ else {
 }
 
 if ($shouldLaunch) {
-    $launchRes = Start-FullApplicationStack -RepositoryRoot $RepositoryRoot -HardwareProfile $hw
-    if (-not $launchRes.AllReady) {
-        exit 3
+    if ($OneClick) {
+        Start-OneClickApplication -RepositoryRoot $RepositoryRoot -NoBrowser:$NoBrowser
     }
+    else {
+        $launchRes = Start-FullApplicationStack -RepositoryRoot $RepositoryRoot -HardwareProfile $hw -SqlPort $sqlPort
+        if (-not $launchRes.AllReady) { exit 3 }
+    }
+}
+elseif ($composeProfileArgs.Count -gt 0) {
+    Write-Host '  Para iniciar OneITB23 con su perfil local, abra scripts\Instalar-OneITB23.cmd.' -ForegroundColor Cyan
 }
 else {
     Write-Host '  Entendido. Para iniciarlo manualmente desde PowerShell ejecute:' -ForegroundColor Cyan

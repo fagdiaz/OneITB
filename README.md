@@ -106,6 +106,25 @@ Puertos canónicos:
 
 ## Inicio local seguro
 
+En Windows, hacé doble clic en `scripts/Instalar-OneITB23.cmd`. Elegí descargar
+o actualizar con Git, o preparar el proyecto que ya tenés. El selector pide
+la carpeta exacta y muestra cómo quedará antes de que confirmes.
+
+- Para actualizar, elegí la raíz de la copia Git. Se usa la rama remota
+  vinculada y solo se permite un avance rápido sobre una copia limpia.
+- Para descargar, elegí una carpeta vacía. Los archivos quedarán directamente
+  dentro de esa carpeta.
+- Para configurar, elegí la raíz de la copia local.
+
+Luego se comprueban las herramientas, se restauran las dependencias,
+se prepara SQL Server y se inicia la aplicación. El instalador abre
+[http://localhost:5173](http://localhost:5173) cuando la web, GraphQL y SQL
+responden. Presioná Enter en la consola para detener la web y la API.
+
+Si Windows requiere un reinicio para completar la instalación de herramientas,
+el instalador continúa al volver a iniciar sesión. Para revisar el entorno
+sin instalar, ejecutá `scripts\Instalar-OneITB23.cmd -CheckOnly`.
+
 La instalación completa, creación de secretos, recuperación de base y resolución de
 problemas están documentadas en el
 [Runbook de desarrollo](docs/audit/RUNBOOK_DEV.md). El flujo resumido es:

@@ -163,6 +163,7 @@ function Get-OneItbSetupState {
             SkipBuild             = Get-ValidatedBoolProperty -Obj $parsed -Name 'SkipBuild' -DefaultValue $false
             OfflineMode           = Get-ValidatedBoolProperty -Obj $parsed -Name 'OfflineMode' -DefaultValue $false
             StartApp              = Get-ValidatedBoolProperty -Obj $parsed -Name 'StartApp' -DefaultValue $false
+            OneClick              = Get-ValidatedBoolProperty -Obj $parsed -Name 'OneClick' -DefaultValue $false
             InstallPolicy         = $installPolicy
             OfflineKitPath        = $offlineKitPath
             ResumeAttempts        = Get-ValidatedNonNegativeIntProperty -Obj $parsed -Name 'ResumeAttempts' -DefaultValue 0
@@ -227,6 +228,7 @@ function Register-OneItbResumeOnBoot {
         [switch]$SkipBuild,
         [switch]$OfflineMode,
         [switch]$StartApp,
+        [switch]$OneClick,
         [ValidateSet('CertifiedOffline', 'LatestOnline')][string]$InstallPolicy = 'CertifiedOffline',
         [string]$OfflineKitPath = '',
         [int]$ResumeAttempts = 0
@@ -246,6 +248,7 @@ function Register-OneItbResumeOnBoot {
         SkipBuild             = [bool]$SkipBuild
         OfflineMode           = [bool]$OfflineMode
         StartApp              = [bool]$StartApp
+        OneClick              = [bool]$OneClick
         InstallPolicy         = $InstallPolicy
         OfflineKitPath        = $OfflineKitPath
         ResumeAttempts        = $ResumeAttempts
