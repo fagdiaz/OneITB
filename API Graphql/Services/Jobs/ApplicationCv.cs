@@ -19,11 +19,13 @@ public sealed record ApplicationCv(int SchemaVersion, string Name, string Title,
     ApplicationExperience[] Experience, ApplicationEducation[] Education, ApplicationProject[] Projects,
     ApplicationSkill[] Skills, ApplicationSkill[] Languages)
 {
+    // ApplicationCv -> busca texto en Summary y campos profesionales -> indica si hay contenido
     internal bool HasProfessionalContent() => !string.IsNullOrWhiteSpace(Summary)
         || Experience.Any(x => HasText(x.Role, x.Company, x.Description))
         || Education.Any(x => HasText(x.Institution, x.Degree, x.Description))
         || Projects.Any(x => HasText(x.Name, x.Role, x.Url, x.Description))
         || Skills.Concat(Languages).Any(x => HasText(x.Name, x.Level));
 
+    // values -> descarta nulos, vacíos y valores de solo espacios -> indica si hay texto
     private static bool HasText(params string?[] values) => values.Any(value => !string.IsNullOrWhiteSpace(value));
 }

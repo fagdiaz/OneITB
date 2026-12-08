@@ -27,6 +27,7 @@ public sealed record InstitutionalEnrollmentResult(
     DateTimeOffset ObservedAtUtc,
     string Message)
 {
+    // Resultado -> exige Confirmed, fuente Institutional y CareerCode con texto -> IsAuthoritative
     public bool IsAuthoritative =>
         Status == InstitutionalEnrollmentStatus.Confirmed
         && Source == InstitutionalEnrollmentSource.Institutional
@@ -41,6 +42,7 @@ public sealed class InstitutionalEnrollmentOptions
 
     public string Mode { get; }
 
+    // mode -> recorta y compara sin distinguir mayúsculas -> Unavailable o SelfDeclared por defecto
     public InstitutionalEnrollmentOptions(string? mode)
     {
         string normalizedMode = mode?.Trim() ?? string.Empty;
@@ -65,6 +67,7 @@ internal static class StudentCareerSelectionPolicy
 {
     public const string StudentRole = "Estudiante";
 
+    // Rol e IDs -> ordena IDs positivos únicos y exige 1 a Estudiante y al menos 1 a otros -> selección
     public static int[] NormalizeAndValidate(string? role, IEnumerable<int>? careerIds)
     {
         int[] normalizedIds = careerIds?

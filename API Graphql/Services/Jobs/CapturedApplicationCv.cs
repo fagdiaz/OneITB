@@ -7,6 +7,7 @@ namespace Services.Jobs;
 // Input is the saved applicant aggregate, including Account, careers and all five CV collections.
 public sealed record CapturedApplicationCv(string Json, string Version)
 {
+    // User -> serializa el CV sin entradas ocultas y calcula SHA-256 del JSON -> CapturedApplicationCv
     public static CapturedApplicationCv From(User applicant)
     {
         var experience = applicant.CvExperiences.Where(x => !x.IsHidden)
@@ -42,15 +43,18 @@ public sealed record CapturedApplicationCv(string Json, string Version)
             Convert.ToHexString(SHA256.HashData(bytes)));
     }
 
+    // json -> deserializa y rechaza un resultado nulo -> ApplicationCv
     public static ApplicationCv Read(string json) =>
         JsonSerializer.Deserialize<ApplicationCv>(json, JsonOptions)
         ?? throw new JsonException("La captura de CV no es válida.");
 
+    // json -> calcula SHA-256 sobre los bytes UTF-8 -> versión hexadecimal
     public static string VersionOf(string json) =>
         Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(json)));
 
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
+    // value -> admite solo URI absolutas HTTP(S) sin UserInfo -> URL absoluta o null
     private static string? SafeWebUrl(string? value) =>
         Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
         (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp) &&

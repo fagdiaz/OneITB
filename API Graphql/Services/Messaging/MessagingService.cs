@@ -30,6 +30,7 @@ namespace Services.Messaging
             _logger = logger;
         }
 
+        // currentUserId -> lista contactos activos y cuenta no leídos entrantes -> MessagingContact
         public IQueryable<MessagingContact> GetContacts(Guid currentUserId)
         {
             EnsureActiveUser(currentUserId);
@@ -71,6 +72,7 @@ namespace Services.Messaging
                 });
         }
 
+        // currentUserId -> filtra contactos activos con mensajes intercambiados -> ActiveConversationDto
         public IQueryable<ActiveConversationDto> GetActiveConversations(Guid currentUserId)
         {
             EnsureActiveUser(currentUserId);
@@ -99,6 +101,7 @@ namespace Services.Messaging
                 .ThenBy(dto => dto.Contact.Id);
         }
 
+        // searchTerm -> busca texto en mensajes enviados o recibidos por currentUserId -> Message
         public IQueryable<Message> SearchMyMessages(Guid currentUserId, string searchTerm)
         {
             EnsureActiveUser(currentUserId);
@@ -116,6 +119,7 @@ namespace Services.Messaging
                 .ThenByDescending(m => m.Id);
         }
 
+        // currentUserId y otherUserId -> valida el par activo y filtra sus mensajes -> hilo con adjuntos
         public IQueryable<Message> GetConversation(Guid currentUserId, Guid otherUserId)
         {
             EnsureParticipantPair(currentUserId, otherUserId);
@@ -130,6 +134,7 @@ namespace Services.Messaging
                 .ThenByDescending(message => message.Id);
         }
 
+        // content -> valida texto y dos usuarios activos distintos -> Message sin leer
         public async Task<Message> SendMessageAsync(
             Guid senderId,
             Guid receiverId,
@@ -173,6 +178,7 @@ namespace Services.Messaging
             return message;
         }
 
+        // Mensaje privado -> valida cargas propias y deduplica por SenderId y ClientMessageId -> Message
         public async Task<Message> SendPrivateMessageAsync(
             Guid senderId,
             Guid receiverId,
@@ -404,6 +410,7 @@ namespace Services.Messaging
             }
         }
 
+        // Par de usuarios -> marca solo mensajes entrantes no leídos -> MarkConversationReadPayload
         public async Task<MarkConversationReadPayload> MarkConversationReadAsync(
             Guid currentUserId,
             Guid otherUserId,
@@ -423,6 +430,7 @@ namespace Services.Messaging
             return new MarkConversationReadPayload(otherUserId, markedCount);
         }
 
+        // currentUserId y otherUserId -> exige dos usuarios activos distintos -> consulta del hilo
         private void EnsureParticipantPair(Guid currentUserId, Guid otherUserId)
         {
             if (currentUserId == otherUserId)
@@ -437,6 +445,7 @@ namespace Services.Messaging
                 throw new ArgumentException("El usuario destinatario no existe o está inactivo.");
         }
 
+        // IDs de usuarios -> exige dos cuentas activas distintas en una consulta -> envío y marcado
         private async Task EnsureParticipantPairAsync(
             Guid currentUserId,
             Guid otherUserId,
@@ -459,6 +468,7 @@ namespace Services.Messaging
                 throw new ArgumentException("El usuario destinatario no existe o está inactivo.");
         }
 
+        // userId -> exige que el usuario exista y esté activo -> consultas de mensajería
         private void EnsureActiveUser(Guid userId)
         {
             bool userIsActive = _context.Users

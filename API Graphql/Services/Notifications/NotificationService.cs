@@ -23,6 +23,7 @@ namespace Services.Notifications
             _logger = logger;
         }
 
+        // Usuario activo -> acota y ordena por UpdatedAt o CreatedAt -> página de Notification
         public async Task<IReadOnlyList<Notification>> GetNotificationsAsync(
             Guid userId,
             int first,
@@ -39,6 +40,7 @@ namespace Services.Notifications
                 .ToListAsync(cancellationToken);
         }
 
+        // Usuario activo -> cuenta sus notificaciones sin leer -> total de no leídas
         public async Task<int> GetUnreadCountAsync(
             Guid userId,
             CancellationToken cancellationToken = default)
@@ -51,6 +53,7 @@ namespace Services.Notifications
                     cancellationToken);
         }
 
+        // Usuario activo -> crea y habilita los tipos faltantes -> preferencias ordenadas por tipo
         public async Task<IReadOnlyList<NotificationPreference>> GetPreferencesAsync(
             Guid userId,
             CancellationToken cancellationToken = default)
@@ -84,6 +87,7 @@ namespace Services.Notifications
             return existing.OrderBy(preference => preference.Type).ToList();
         }
 
+        // Usuario activo y tipo -> crea o actualiza según exista -> preferencia persistida
         public async Task<NotificationPreference> UpdatePreferenceAsync(
             Guid userId,
             NotificationType type,
@@ -115,6 +119,7 @@ namespace Services.Notifications
             return preference;
         }
 
+        // userId activo y notificationId -> marca como leída si es propia y no leída -> Notification
         public async Task<Notification> MarkReadAsync(
             Guid userId,
             Guid notificationId,
@@ -140,6 +145,7 @@ namespace Services.Notifications
                     cancellationToken);
         }
 
+        // Usuario activo -> marca todas sus notificaciones pendientes como leídas -> total actualizado
         public async Task<int> MarkAllReadAsync(
             Guid userId,
             CancellationToken cancellationToken = default)
@@ -157,6 +163,7 @@ namespace Services.Notifications
             return unread.Count;
         }
 
+        // Destinatarios elegibles -> guarda e intenta publicar cada aviso -> tópico de cada usuario
         public async Task<IReadOnlyList<Notification>> CreateNotificationsAsync(
             IReadOnlyCollection<Guid> userIds,
             NotificationType type,
@@ -202,6 +209,7 @@ namespace Services.Notifications
             return persisted;
         }
 
+        // userIds y tipo -> deduplica IDs y filtra por actividad y preferencias -> avisos nuevos
         internal static async Task<IReadOnlyList<Notification>> PrepareNotificationsAsync(
             OneItbContext context, IReadOnlyCollection<Guid> userIds, NotificationType type,
             string message, string? actionUrl, CancellationToken cancellationToken)
@@ -253,6 +261,7 @@ namespace Services.Notifications
 
         }
 
+        // notificationId persistido -> carga el aviso y registra fallos -> tópico del usuario
         public async Task PublishCommittedAsync(Guid notificationId, CancellationToken cancellationToken)
         {
             try
@@ -270,6 +279,7 @@ namespace Services.Notifications
             }
         }
 
+        // userId y GroupKey -> acumula si el usuario activo admite el tipo -> aviso agrupado sin leer
         public async Task<Notification?> UpsertGroupedNotificationAsync(
             Guid userId,
             NotificationType type,
@@ -375,6 +385,7 @@ namespace Services.Notifications
             throw new InvalidOperationException("No se pudo actualizar la notificacion agrupada por concurrencia.");
         }
 
+        // Mensajes sin leer -> respeta preferencias y deduplica por fecha -> recordatorio por GroupKey
         public async Task<Notification?> UpsertUnreadMessageReminderAsync(
             Guid userId,
             int unreadCount,
@@ -475,6 +486,7 @@ namespace Services.Notifications
             throw new InvalidOperationException("No se pudo actualizar el recordatorio de mensajes por concurrencia.");
         }
 
+        // Notifications -> incluye User sin seguimiento -> consulta IQueryable
         private IQueryable<Notification> NotificationGraph()
         {
             return _context.Notifications
@@ -482,6 +494,7 @@ namespace Services.Notifications
                 .Include(notification => notification.User);
         }
 
+        // Notification -> propaga cancelación del token y registra otros fallos -> tópico del usuario
         private async Task PublishAsync(Notification notification, CancellationToken cancellationToken)
         {
             try
@@ -504,6 +517,7 @@ namespace Services.Notifications
             }
         }
 
+        // count y plantillas -> elige singular o sustituye {count} y valida -> mensaje agrupado
         private static string FormatGroupedMessage(
             string singularMessage,
             string pluralMessageTemplate,
@@ -519,6 +533,7 @@ namespace Services.Notifications
             return RequireText(message, 500, "El mensaje agrupado");
         }
 
+        // userId -> exige que el usuario exista y esté activo -> validación del destinatario
         private async Task EnsureActiveUserAsync(
             Guid userId,
             CancellationToken cancellationToken)
@@ -530,6 +545,7 @@ namespace Services.Notifications
                 throw new InvalidOperationException("Usuario no encontrado o inactivo.");
         }
 
+        // value -> recorta y rechaza vacíos o excesos de maxLength -> texto normalizado
         private static string RequireText(string value, int maxLength, string fieldName)
         {
             string normalized = value?.Trim() ?? string.Empty;
@@ -540,6 +556,7 @@ namespace Services.Notifications
             return normalized;
         }
 
+        // actionUrl -> exige / inicial o URI absoluta, sin .. y hasta 300 -> URL recortada o null
         private static string? NormalizeActionUrl(string? actionUrl)
         {
             if (string.IsNullOrWhiteSpace(actionUrl))

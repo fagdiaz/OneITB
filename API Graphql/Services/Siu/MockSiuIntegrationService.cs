@@ -4,6 +4,7 @@ namespace Services.Siu
 {
     public sealed class MockSiuIntegrationService : ISiuIntegrationService
     {
+        // subjectId -> anota la materia en tres registros fijos -> SiuGradeRecord de SIU mock
         public Task<IReadOnlyList<SiuGradeRecord>> GetGradesAsync(
             int subjectId,
             CancellationToken cancellationToken = default)

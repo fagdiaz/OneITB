@@ -53,129 +53,7 @@ namespace Services.Social
             _logger = logger;
         }
 
-        private IQueryable<Inquiry> VisibleInquiries(IQueryable<Inquiry> inquiries, Guid observerId)
-        {
-            var globalObservers = _context.Users.Where(user => user.Id == observerId &&
-                (user.Role == "Administrador" || user.Role == "Moderador"));
-            var careers = _context.UserCareers.Where(link => link.UserId == observerId && link.Career.IsActive)
-                .Select(link => link.CareerId);
-            var excludedAuthors = _context.UserInteractions.Where(link => link.ObserverId == observerId &&
-                (link.Type == InteractionType.Mute || link.Type == InteractionType.Block))
-                .Select(link => link.TargetId);
-
-            return inquiries.Where(inquiry => (globalObservers.Any() || careers.Contains(inquiry.Subject.CareerId)) &&
-                !excludedAuthors.Contains(inquiry.UserId));
-        }
-
-        private IQueryable<Inquiry> BuildInquiriesQuery(
-            Guid? currentUserId,
-            string? searchTerm,
-            int? careerId,
-            int[]? careerIds,
-            int[]? subjectIds,
-            Guid? inquiryId,
-            Guid? authorId)
-        {
-            IQueryable<Inquiry> query = _context.Inquiries
-                .AsNoTracking()
-                .AsSplitQuery()
-                .Include(inquiry => inquiry.User)
-                .ThenInclude(user => user.Account)
-                .Include(inquiry => inquiry.Subject)
-                .ThenInclude(subject => subject.Career)
-                .Include(inquiry => inquiry.Attachments)
-                .Include(inquiry => inquiry.Reactions)
-                .Include(inquiry => inquiry.Comments)
-                .ThenInclude(comment => comment.User)
-                .Include(inquiry => inquiry.Comments)
-                .ThenInclude(comment => comment.ReplyToUser)
-                .Include(inquiry => inquiry.Comments)
-                .ThenInclude(comment => comment.Attachments)
-                .Include(inquiry => inquiry.Comments)
-                .ThenInclude(comment => comment.Reactions)
-                .Include(inquiry => inquiry.Comments)
-                .ThenInclude(comment => comment.Replies)
-                .ThenInclude(reply => reply.User);
-
-            if (inquiryId.HasValue)
-            {
-                Guid selectedInquiryId = inquiryId.Value;
-                query = query.Where(inquiry => inquiry.Id == selectedInquiryId);
-            }
-
-            if (authorId.HasValue)
-            {
-                Guid selectedAuthorId = authorId.Value;
-                query = query.Where(inquiry => inquiry.UserId == selectedAuthorId);
-            }
-
-            string normalizedSearch = searchTerm?.Trim() ?? string.Empty;
-            if (normalizedSearch.Length > 0)
-            {
-                string normalizedSearchLower = normalizedSearch.ToLower();
-                query = query.Where(inquiry =>
-                    inquiry.Title.ToLower().Contains(normalizedSearchLower) ||
-                    inquiry.Content.ToLower().Contains(normalizedSearchLower) ||
-                    inquiry.Subject.Name.ToLower().Contains(normalizedSearchLower) ||
-                    inquiry.Subject.Code.ToLower().Contains(normalizedSearchLower) ||
-                    inquiry.Subject.Career.Code.ToLower().Contains(normalizedSearchLower) ||
-                    inquiry.User.FirstName.ToLower().Contains(normalizedSearchLower) ||
-                    inquiry.User.LastName.ToLower().Contains(normalizedSearchLower) ||
-                    (inquiry.User.FirstName + " " + inquiry.User.LastName).ToLower().Contains(normalizedSearchLower) ||
-                    inquiry.User.Account.Email.ToLower().Contains(normalizedSearchLower) ||
-                    inquiry.Comments.Any(comment =>
-                        comment.Content.ToLower().Contains(normalizedSearchLower) ||
-                        comment.User.FirstName.ToLower().Contains(normalizedSearchLower) ||
-                        comment.User.LastName.ToLower().Contains(normalizedSearchLower) ||
-                        (comment.User.FirstName + " " + comment.User.LastName).ToLower().Contains(normalizedSearchLower)));
-            }
-
-            int[] normalizedCareerIds = careerIds is { Length: > 0 }
-                ? careerIds.Distinct().ToArray()
-                : careerId.HasValue
-                    ? new[] { careerId.Value }
-                    : Array.Empty<int>();
-
-            if (normalizedCareerIds.Length > 0)
-            {
-                query = query.Where(inquiry => normalizedCareerIds.Contains(inquiry.Subject.CareerId));
-            }
-
-            if (subjectIds is { Length: > 0 })
-            {
-                query = query.Where(inquiry => subjectIds.Contains(inquiry.SubjectId));
-            }
-
-            if (!currentUserId.HasValue)
-            {
-                return query
-                    .Where(inquiry => false)
-                    .OrderByDescending(inquiry => inquiry.PublishDate)
-                    .ThenByDescending(inquiry => inquiry.Id);
-            }
-
-            Guid observerId = currentUserId.Value;
-            IQueryable<Guid> followedUsers = _context.UserInteractions
-                .Where(interaction =>
-                    interaction.ObserverId == observerId &&
-                    interaction.Type == InteractionType.Follow)
-                .Select(interaction => interaction.TargetId);
-
-            IQueryable<Inquiry> visibleQuery = VisibleInquiries(query, observerId);
-
-            if (normalizedSearch.Length > 0)
-            {
-                return visibleQuery
-                    .OrderByDescending(inquiry => inquiry.PublishDate)
-                    .ThenByDescending(inquiry => inquiry.Id);
-            }
-
-            return visibleQuery
-                .OrderByDescending(inquiry => followedUsers.Contains(inquiry.UserId))
-                .ThenByDescending(inquiry => inquiry.PublishDate)
-                .ThenByDescending(inquiry => inquiry.Id);
-        }
-
+        // Filtros y cursor -> cuenta y pagina por desplazamiento con tope de 25 -> InquiryPage
         public async Task<InquiryPage> GetInquiriesPageAsync(
             Guid? currentUserId,
             string? searchTerm,
@@ -221,6 +99,7 @@ namespace Services.Social
             };
         }
 
+        // Usuario y materia -> valida permiso, alcance y contenido -> Inquiry guardada con adjuntos
         public async Task<Inquiry> AddInquiryAsync(
             Guid userId,
             int subjectId,
@@ -285,6 +164,7 @@ namespace Services.Social
             return await LoadInquiryGraphAsync(inquiry.Id, cancellationToken);
         }
 
+        // URL opcional -> valida longitud y ruta /uploads/ o Cloudinary HTTPS -> URL recortada
         private static string? NormalizeFileUrl(string? fileUrl)
         {
             if (string.IsNullOrWhiteSpace(fileUrl))
@@ -302,6 +182,7 @@ namespace Services.Social
             return normalized;
         }
 
+        // URL -> exige HTTPS absoluto y subdominio de cloudinary.com -> indicador
         private static bool IsAllowedCloudinaryUrl(string value)
         {
             return Uri.TryCreate(value, UriKind.Absolute, out Uri? parsed) &&
@@ -310,6 +191,7 @@ namespace Services.Social
                  parsed.Host.EndsWith(".cloudinary.com", StringComparison.OrdinalIgnoreCase));
         }
 
+        // Adjuntos o URL previa -> valida destino único, orden y límites -> lista de SocialAttachment
         private static List<SocialAttachment> NormalizeAttachments(
             IReadOnlyList<SocialAttachmentInput>? inputs,
             string? legacyFileUrl,
@@ -391,6 +273,7 @@ namespace Services.Social
             return result;
         }
 
+        // URL -> extrae y decodifica el nombre desde LocalPath si es absoluta -> nombre de archivo
         private static string GetFileNameFromUrl(string fileUrl)
         {
             if (Uri.TryCreate(fileUrl, UriKind.Absolute, out Uri? absolute))
@@ -399,6 +282,7 @@ namespace Services.Social
             return Uri.UnescapeDataString(Path.GetFileName(fileUrl));
         }
 
+        // URL previa -> asigna MIME por extensión o usa application/octet-stream -> ContentType
         private static string InferLegacyContentType(string fileUrl)
         {
             string extension = Path.GetExtension(
@@ -419,6 +303,7 @@ namespace Services.Social
             };
         }
 
+        // Cambios -> exige autoría, valida contenido y reemplaza adjuntos si llegan -> Inquiry editada
         public async Task<Inquiry> EditInquiryAsync(
             Guid userId,
             Guid inquiryId,
@@ -459,6 +344,7 @@ namespace Services.Social
             return await LoadInquiryGraphAsync(inquiry.Id, cancellationToken);
         }
 
+        // Contenido -> cuenta enlaces de YouTube con ID válido y rechaza más de dos -> texto admitido
         private static void EnsureYouTubeLinkLimit(string content)
         {
             int count = 0;
@@ -503,6 +389,7 @@ namespace Services.Social
             }
         }
 
+        // Publicación -> exige autoría y alterna IsActive para baja lógica o reactivación -> Inquiry
         public async Task<Inquiry> ToggleInquiryStatusAsync(
             Guid userId,
             Guid inquiryId,
@@ -522,6 +409,7 @@ namespace Services.Social
             return inquiry;
         }
 
+        // Cambios -> exige autoría, valida texto y reemplaza adjuntos si llegan -> Comment editado
         public async Task<Comment> EditCommentAsync(
             Guid userId,
             Guid commentId,
@@ -552,6 +440,7 @@ namespace Services.Social
             return await LoadCommentGraphAsync(comment.Id, cancellationToken);
         }
 
+        // Comentario -> exige autoría y alterna IsActive para baja lógica o reactivación -> Comment
         public async Task<Comment> ToggleCommentStatusAsync(
             Guid userId,
             Guid commentId,
@@ -571,6 +460,7 @@ namespace Services.Social
             return comment;
         }
 
+        // Hilo visible -> limita a dos niveles y avisa a autor y destinatario según el caso -> Comment
         public async Task<Comment> AddCommentAsync(
             Guid userId,
             Guid inquiryId,
@@ -693,6 +583,7 @@ namespace Services.Social
             return await LoadCommentGraphAsync(comment.Id, cancellationToken);
         }
 
+        // Publicación visible -> alterna reacción propia y avisa al agregar si el autor es otro -> total
         public async Task<ToggleReactionPayload> ToggleReactionAsync(
             Guid userId,
             Guid inquiryId,
@@ -754,6 +645,7 @@ namespace Services.Social
             return new ToggleReactionPayload(inquiryId, isReacted, reactionCount, reactionId);
         }
 
+        // Comentario visible -> alterna reacción propia y avisa al agregar si el autor es otro -> total
         public async Task<ToggleCommentReactionPayload> ToggleCommentReactionAsync(
             Guid userId,
             Guid commentId,
@@ -818,6 +710,7 @@ namespace Services.Social
             return new ToggleCommentReactionPayload(commentId, isReacted, reactionCount, reactionId);
         }
 
+        // Autor o moderación -> pagina por cursor de desplazamiento con tope de 50 -> ReactionUserPage
         public async Task<ReactionUserPage> GetInquiryReactionUsersPageAsync(
             Guid userId,
             bool canModerate,
@@ -864,6 +757,7 @@ namespace Services.Social
             };
         }
 
+        // Acción guardada -> registra fallos y propaga cancelación solicitada -> aviso agrupado
         private async Task TryNotifyGroupedAsync(
             Guid recipientId,
             NotificationType type,
@@ -900,6 +794,7 @@ namespace Services.Social
             }
         }
 
+        // Usuario -> exige cuenta activa y sin silencio vigente -> acción social habilitada
         private async Task EnsureUserCanCreateContentAsync(
             Guid userId,
             string action,
@@ -917,6 +812,7 @@ namespace Services.Social
                 throw new InvalidOperationException($"Tu cuenta esta silenciada temporalmente y no puede {action}.");
         }
 
+        // Texto -> recorta y rechaza vacío o exceso de longitud -> texto validado
         private static string RequireText(string value, int maxLength, string fieldName)
         {
             string normalized = value?.Trim() ?? string.Empty;
@@ -927,6 +823,7 @@ namespace Services.Social
             return normalized;
         }
 
+        // inquiryId -> carga publicación y relaciones por ID sin seguimiento -> Inquiry
         private async Task<Inquiry> LoadInquiryGraphAsync(
             Guid inquiryId,
             CancellationToken cancellationToken = default)
@@ -954,6 +851,7 @@ namespace Services.Social
                 .SingleAsync(inquiry => inquiry.Id == inquiryId, cancellationToken);
         }
 
+        // Comentario visible -> crea o reutiliza Pending, reconsulta tras DbUpdateException -> recibo
         public async Task<CommentReportReceipt> ReportCommentAsync(
             Guid reporterId,
             Guid commentId,
@@ -1026,6 +924,132 @@ namespace Services.Social
             }
         }
 
+        // Filtros y usuario -> aplica texto, IDs y visibilidad, prioriza Follow sin búsqueda -> consulta
+        private IQueryable<Inquiry> BuildInquiriesQuery(
+            Guid? currentUserId,
+            string? searchTerm,
+            int? careerId,
+            int[]? careerIds,
+            int[]? subjectIds,
+            Guid? inquiryId,
+            Guid? authorId)
+        {
+            IQueryable<Inquiry> query = _context.Inquiries
+                .AsNoTracking()
+                .AsSplitQuery()
+                .Include(inquiry => inquiry.User)
+                .ThenInclude(user => user.Account)
+                .Include(inquiry => inquiry.Subject)
+                .ThenInclude(subject => subject.Career)
+                .Include(inquiry => inquiry.Attachments)
+                .Include(inquiry => inquiry.Reactions)
+                .Include(inquiry => inquiry.Comments)
+                .ThenInclude(comment => comment.User)
+                .Include(inquiry => inquiry.Comments)
+                .ThenInclude(comment => comment.ReplyToUser)
+                .Include(inquiry => inquiry.Comments)
+                .ThenInclude(comment => comment.Attachments)
+                .Include(inquiry => inquiry.Comments)
+                .ThenInclude(comment => comment.Reactions)
+                .Include(inquiry => inquiry.Comments)
+                .ThenInclude(comment => comment.Replies)
+                .ThenInclude(reply => reply.User);
+
+            if (inquiryId.HasValue)
+            {
+                Guid selectedInquiryId = inquiryId.Value;
+                query = query.Where(inquiry => inquiry.Id == selectedInquiryId);
+            }
+
+            if (authorId.HasValue)
+            {
+                Guid selectedAuthorId = authorId.Value;
+                query = query.Where(inquiry => inquiry.UserId == selectedAuthorId);
+            }
+
+            string normalizedSearch = searchTerm?.Trim() ?? string.Empty;
+            if (normalizedSearch.Length > 0)
+            {
+                string normalizedSearchLower = normalizedSearch.ToLower();
+                query = query.Where(inquiry =>
+                    inquiry.Title.ToLower().Contains(normalizedSearchLower) ||
+                    inquiry.Content.ToLower().Contains(normalizedSearchLower) ||
+                    inquiry.Subject.Name.ToLower().Contains(normalizedSearchLower) ||
+                    inquiry.Subject.Code.ToLower().Contains(normalizedSearchLower) ||
+                    inquiry.Subject.Career.Code.ToLower().Contains(normalizedSearchLower) ||
+                    inquiry.User.FirstName.ToLower().Contains(normalizedSearchLower) ||
+                    inquiry.User.LastName.ToLower().Contains(normalizedSearchLower) ||
+                    (inquiry.User.FirstName + " " + inquiry.User.LastName).ToLower().Contains(normalizedSearchLower) ||
+                    inquiry.User.Account.Email.ToLower().Contains(normalizedSearchLower) ||
+                    inquiry.Comments.Any(comment =>
+                        comment.Content.ToLower().Contains(normalizedSearchLower) ||
+                        comment.User.FirstName.ToLower().Contains(normalizedSearchLower) ||
+                        comment.User.LastName.ToLower().Contains(normalizedSearchLower) ||
+                        (comment.User.FirstName + " " + comment.User.LastName).ToLower().Contains(normalizedSearchLower)));
+            }
+
+            int[] normalizedCareerIds = careerIds is { Length: > 0 }
+                ? careerIds.Distinct().ToArray()
+                : careerId.HasValue
+                    ? new[] { careerId.Value }
+                    : Array.Empty<int>();
+
+            if (normalizedCareerIds.Length > 0)
+            {
+                query = query.Where(inquiry => normalizedCareerIds.Contains(inquiry.Subject.CareerId));
+            }
+
+            if (subjectIds is { Length: > 0 })
+            {
+                query = query.Where(inquiry => subjectIds.Contains(inquiry.SubjectId));
+            }
+
+            if (!currentUserId.HasValue)
+            {
+                return query
+                    .Where(inquiry => false)
+                    .OrderByDescending(inquiry => inquiry.PublishDate)
+                    .ThenByDescending(inquiry => inquiry.Id);
+            }
+
+            Guid observerId = currentUserId.Value;
+            IQueryable<Guid> followedUsers = _context.UserInteractions
+                .Where(interaction =>
+                    interaction.ObserverId == observerId &&
+                    interaction.Type == InteractionType.Follow)
+                .Select(interaction => interaction.TargetId);
+
+            IQueryable<Inquiry> visibleQuery = VisibleInquiries(query, observerId);
+
+            if (normalizedSearch.Length > 0)
+            {
+                return visibleQuery
+                    .OrderByDescending(inquiry => inquiry.PublishDate)
+                    .ThenByDescending(inquiry => inquiry.Id);
+            }
+
+            return visibleQuery
+                .OrderByDescending(inquiry => followedUsers.Contains(inquiry.UserId))
+                .ThenByDescending(inquiry => inquiry.PublishDate)
+                .ThenByDescending(inquiry => inquiry.Id);
+        }
+
+        // Usuario -> aplica rol global o carrera activa y excluye autores con Mute o Block -> publicaciones
+        private IQueryable<Inquiry> VisibleInquiries(IQueryable<Inquiry> inquiries, Guid observerId)
+        {
+            var globalObservers = _context.Users.Where(user => user.Id == observerId &&
+                (user.Role == "Administrador" || user.Role == "Moderador"));
+            var careers = _context.UserCareers.Where(link => link.UserId == observerId && link.Career.IsActive)
+                .Select(link => link.CareerId);
+            var excludedAuthors = _context.UserInteractions.Where(link => link.ObserverId == observerId &&
+                (link.Type == InteractionType.Mute || link.Type == InteractionType.Block))
+                .Select(link => link.TargetId);
+
+            return inquiries.Where(inquiry => (globalObservers.Any() || careers.Contains(inquiry.Subject.CareerId)) &&
+                !excludedAuthors.Contains(inquiry.UserId));
+        }
+
+        // commentId -> carga comentario y relaciones por ID sin seguimiento -> Comment
         private async Task<Comment> LoadCommentGraphAsync(
             Guid commentId,
             CancellationToken cancellationToken = default)

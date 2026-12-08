@@ -21,6 +21,7 @@ namespace Services.Jobs
             _contextFactory = contextFactory;
         }
 
+        // Ofertas -> limita a activas si se pide y ordena por fecha e ID descendentes -> consulta
         public IQueryable<JobOffer> GetJobOffers(bool onlyActive, Guid? currentUserId)
         {
             IQueryable<JobOffer> query = JobOfferGraph(currentUserId);
@@ -33,6 +34,7 @@ namespace Services.Jobs
                 .ThenByDescending(offer => offer.Id);
         }
 
+        // Titular -> valida rol y filtra por EmployerId -> ofertas propias con todas las postulaciones
         public IQueryable<JobOffer> GetMyJobOffers(Guid employerId, string? employerRole)
         {
             EnsureCanCreateJobOffer(employerRole);
@@ -43,6 +45,7 @@ namespace Services.Jobs
                 .ThenByDescending(offer => offer.Id);
         }
 
+        // Datos de oferta -> valida rol, titular activo y campos requeridos -> JobOffer activa guardada
         public async Task<JobOffer> CreateJobOfferAsync(
             Guid employerId,
             string? employerRole,
@@ -78,6 +81,7 @@ namespace Services.Jobs
                 .SingleAsync(offer => offer.Id == jobOffer.Id, cancellationToken);
         }
 
+        // Solicitud -> valida rol, usuario y oferta activos y rechaza duplicados -> postulación Pending
         public async Task<JobApplication> ApplyToJobAsync(
             Guid applicantId,
             string? applicantRole,
@@ -118,6 +122,7 @@ namespace Services.Jobs
                 .SingleAsync(item => item.Id == application.Id, cancellationToken);
         }
 
+        // Cambio de estado -> valida rol y titularidad de la oferta -> postulación actualizada
         public async Task<JobApplication> UpdateApplicationStatusAsync(
             Guid actorId,
             string? actorRole,
@@ -142,6 +147,7 @@ namespace Services.Jobs
                 .SingleAsync(item => item.Id == application.Id, cancellationToken);
         }
 
+        // Usuarios -> filtra activos y excluye excludedUserId sin seguimiento -> IDs destinatarios
         public async Task<Guid[]> GetJobNotificationRecipientIdsAsync(
             Guid excludedUserId,
             CancellationToken cancellationToken = default)
@@ -153,6 +159,7 @@ namespace Services.Jobs
                 .ToArrayAsync(cancellationToken);
         }
 
+        // JobOffers -> incluye empleador y postulaciones según opciones -> consulta AsNoTracking
         private IQueryable<JobOffer> JobOfferGraph(
             Guid? currentUserId = null,
             bool includeAllApplications = false)
@@ -184,6 +191,7 @@ namespace Services.Jobs
             return query;
         }
 
+        // JobApplications -> incluye oferta, empleador, postulante y cuentas -> consulta AsNoTracking
         private IQueryable<JobApplication> JobApplicationGraph()
         {
             return _context.JobApplications
@@ -196,6 +204,7 @@ namespace Services.Jobs
                 .AsSplitQuery();
         }
 
+        // Rol recibido -> admite solo Empleador o Administrador (ordinal) -> gestión de ofertas
         private static void EnsureCanCreateJobOffer(string? role)
         {
             if (string.Equals(role, "Administrador", StringComparison.Ordinal) ||
@@ -207,6 +216,7 @@ namespace Services.Jobs
             throw new InvalidOperationException("Solo empleadores o administradores pueden publicar ofertas laborales.");
         }
 
+        // Rol recibido -> admite solo Estudiante o Egresado (ordinal) -> postulación
         private static void EnsureCanApplyToJob(string? role)
         {
             if (string.Equals(role, "Estudiante", StringComparison.Ordinal) ||
@@ -218,6 +228,7 @@ namespace Services.Jobs
             throw new InvalidOperationException("Solo estudiantes o egresados pueden postularse a ofertas laborales.");
         }
 
+        // Valor de campo -> recorta espacios y exige longitud entre 1 y el máximo -> texto normalizado
         private static string NormalizeRequired(string? value, int maxLength, string fieldName)
         {
             string normalized = value?.Trim() ?? string.Empty;

@@ -8,19 +8,7 @@ namespace Services.Jobs;
 
 public sealed partial class JobService
 {
-    private static async Task<CapturedApplicationCv> CaptureAsync(OneItbContext db, Guid actorId, CancellationToken ct)
-    {
-        var applicant = await db.Users.AsNoTracking().AsSplitQuery()
-            .Include(u => u.Account)
-            .Include(u => u.UserCareers).ThenInclude(link => link.Career)
-            .Include(u => u.CvExperiences).Include(u => u.CvEducations).Include(u => u.CvProjects)
-            .Include(u => u.CvSkills).Include(u => u.CvLanguages)
-            .SingleOrDefaultAsync(u => u.Id == actorId && u.IsActive &&
-                (u.Role == "Estudiante" || u.Role == "Egresado"), ct)
-            ?? throw new ApplicationCvException("No puedes postularte con esta cuenta.");
-        return CapturedApplicationCv.From(applicant);
-    }
-
+    // Rol del actor -> valida acceso y evalúa contenido del CV capturado -> ApplicationCvPreview
     public async Task<ApplicationCvPreview> GetMyApplicationCvPreviewAsync(Guid actorId, string? role, CancellationToken cancellationToken)
     {
         EnsureCanApplyToJob(role);
@@ -29,6 +17,7 @@ public sealed partial class JobService
         return new ApplicationCvPreview(capture.Version, cv, cv.HasProfessionalContent());
     }
 
+    // Postulación -> filtra por postulante activo o titular activo Empleador/Administrador -> CV o null
     public async Task<ApplicationCv?> GetApplicationCvAsync(Guid actorId, Guid applicationId, CancellationToken cancellationToken)
     {
         var row = await _context.JobApplications.AsNoTracking()
@@ -42,6 +31,7 @@ public sealed partial class JobService
         return row.Json is null ? null : CapturedApplicationCv.Read(row.Json);
     }
 
+    // Solicitud -> valida rol y versión hex de 64 caracteres -> guardado serializable en SQL Server
     public async Task<(ApplicationSummary Application, Guid? NotificationId)> ApplyWithCvAsync(
         Guid actorId, string? role, Guid jobOfferId, string expectedCvVersion, CancellationToken cancellationToken)
     {
@@ -64,6 +54,7 @@ public sealed partial class JobService
         }, cancellationToken);
     }
 
+    // Solicitud -> reutiliza por versión o guarda postulación y CV -> resumen e ID de aviso opcional
     private static async Task<(ApplicationSummary Application, Guid? NotificationId)> StoreApplicationAsync(
         OneItbContext db, Guid actorId, Guid offerId, string version, CancellationToken ct)
     {
@@ -99,5 +90,19 @@ public sealed partial class JobService
         db.Notifications.AddRange(notices);
         await db.SaveChangesAsync(ct);
         return (new ApplicationSummary(application.Id, offerId, application.Status, application.AppliedAt), notices.SingleOrDefault()?.Id);
+    }
+
+    // Usuario -> consulta perfil activo Estudiante/Egresado sin seguimiento -> CapturedApplicationCv
+    private static async Task<CapturedApplicationCv> CaptureAsync(OneItbContext db, Guid actorId, CancellationToken ct)
+    {
+        var applicant = await db.Users.AsNoTracking().AsSplitQuery()
+            .Include(u => u.Account)
+            .Include(u => u.UserCareers).ThenInclude(link => link.Career)
+            .Include(u => u.CvExperiences).Include(u => u.CvEducations).Include(u => u.CvProjects)
+            .Include(u => u.CvSkills).Include(u => u.CvLanguages)
+            .SingleOrDefaultAsync(u => u.Id == actorId && u.IsActive &&
+                (u.Role == "Estudiante" || u.Role == "Egresado"), ct)
+            ?? throw new ApplicationCvException("No puedes postularte con esta cuenta.");
+        return CapturedApplicationCv.From(applicant);
     }
 }

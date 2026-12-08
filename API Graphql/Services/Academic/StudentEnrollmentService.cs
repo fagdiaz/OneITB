@@ -19,6 +19,7 @@ public sealed class StudentEnrollmentService : IStudentEnrollmentService
         _careerAssignments = careerAssignments;
     }
 
+    // userId y careerId -> exige rol Estudiante y reemplaza la selección -> una única Career
     public async Task<Career> ConfirmStudentCareerAsync(
         Guid userId,
         int careerId,
@@ -33,6 +34,7 @@ public sealed class StudentEnrollmentService : IStudentEnrollmentService
         return careers.Single();
     }
 
+    // userId y careerIds -> exige colección no nula y delega el reemplazo -> carreras asignadas
     public Task<IReadOnlyList<Career>> ReplaceSelfServiceCareersAsync(
         Guid userId,
         IReadOnlyCollection<int> careerIds,
@@ -42,6 +44,7 @@ public sealed class StudentEnrollmentService : IStudentEnrollmentService
         return ReplaceCareersAsync(userId, careerIds, requireStudent: false, cancellationToken);
     }
 
+    // userId y carreras -> exige usuario activo, valida rol si aplica y guarda vínculos -> asignaciones
     private async Task<IReadOnlyList<Career>> ReplaceCareersAsync(
         Guid userId,
         IEnumerable<int> requestedCareerIds,

@@ -20,6 +20,7 @@ namespace Services.LinkPreviews
         private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(5);
         private static readonly TimeSpan RegexTimeout = TimeSpan.FromMilliseconds(250);
 
+        // URL -> valida URI y destino DNS en cada salto, hasta 3 redirecciones -> LinkPreviewResult
         public async Task<LinkPreviewResult> GetPreviewAsync(
             string url,
             CancellationToken cancellationToken)
@@ -99,6 +100,7 @@ namespace Services.LinkPreviews
             return LinkPreviewResult.Failed(url);
         }
 
+        // Solicitudes HTTP -> desactiva proxy, cookies y redirecciones automáticas -> HttpClient
         private static HttpClient CreatePinnedHttpClient()
         {
             var handler = new SocketsHttpHandler
@@ -109,6 +111,7 @@ namespace Services.LinkPreviews
                 MaxResponseHeadersLength = 32,
                 UseCookies = false,
                 UseProxy = false,
+                // Host y puerto -> conecta a la primera IP admitida por IsPublicAddress -> NetworkStream
                 ConnectCallback = async (context, cancellationToken) =>
                 {
                     IPAddress[] addresses = await Dns.GetHostAddressesAsync(
@@ -136,6 +139,7 @@ namespace Services.LinkPreviews
             return new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
         }
 
+        // URL -> exige HTTP(S) absoluto, host y puerto permitido, sin UserInfo -> Uri validada
         private static bool TryCreateAllowedUri(string? value, out Uri uri)
         {
             uri = null!;
@@ -154,6 +158,7 @@ namespace Services.LinkPreviews
             return true;
         }
 
+        // Host -> exige al menos una IP y que todas pasen IsPublicAddress -> destino admitido
         private static async Task<bool> IsPublicDestinationAsync(Uri uri, CancellationToken cancellationToken)
         {
             try
@@ -167,6 +172,7 @@ namespace Services.LinkPreviews
             }
         }
 
+        // Dirección IP -> normaliza IPv4 mapeadas y aplica exclusiones IPv4 e IPv6 -> decisión SSRF
         private static bool IsPublicAddress(IPAddress address)
         {
             if (address.IsIPv4MappedToIPv6)
@@ -211,6 +217,7 @@ namespace Services.LinkPreviews
             return true;
         }
 
+        // HttpContent -> rechaza más de 1 MiB al leer y decodifica en UTF-8 -> HTML
         private static async Task<string> ReadBoundedUtf8Async(
             HttpContent content,
             CancellationToken cancellationToken)
@@ -237,6 +244,7 @@ namespace Services.LinkPreviews
             }
         }
 
+        // og:image y página base -> resuelve la URL y valida URI y DNS -> URL absoluta o null
         private static async Task<string?> ResolvePublicImageUrlAsync(
             string? value,
             Uri pageUri,
@@ -253,6 +261,7 @@ namespace Services.LinkPreviews
                 : null;
         }
 
+        // HTML y clave -> busca meta en dos órdenes de atributos con RegexTimeout -> valor decodificado
         private static string? ExtractMeta(string html, string attribute, string key)
         {
             string escaped = Regex.Escape(key);
@@ -266,6 +275,7 @@ namespace Services.LinkPreviews
             return match.Success ? WebUtility.HtmlDecode(match.Groups[1].Value.Trim()) : null;
         }
 
+        // HTML -> busca title con RegexTimeout y decodifica la coincidencia -> título o null
         private static string? ExtractTitle(string html)
         {
             Match match = Regex.Match(
@@ -276,15 +286,18 @@ namespace Services.LinkPreviews
             return match.Success ? WebUtility.HtmlDecode(match.Groups[1].Value.Trim()) : null;
         }
 
+        // Texto -> descarta valores en blanco y recorta los que exceden el máximo -> valor o null
         private static string? Clamp(string? value, int maxLength) =>
             string.IsNullOrWhiteSpace(value)
                 ? null
                 : value.Length <= maxLength ? value : value[..maxLength];
 
+        // Tipo de medio -> admite text/html y application/xhtml+xml -> decisión de lectura
         private static bool IsHtml(string? mediaType) =>
             string.Equals(mediaType, "text/html", StringComparison.OrdinalIgnoreCase)
             || string.Equals(mediaType, "application/xhtml+xml", StringComparison.OrdinalIgnoreCase);
 
+        // Estado HTTP -> reconoce 301, 302, 303, 307 y 308 -> decisión de redirección
         private static bool IsRedirect(HttpStatusCode statusCode) =>
             statusCode is HttpStatusCode.Moved
                 or HttpStatusCode.Redirect

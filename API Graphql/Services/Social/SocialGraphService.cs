@@ -15,6 +15,7 @@ namespace Services.Social
             _context = context;
         }
 
+        // Observador activo -> filtra Follow hacia usuarios activos -> IDs ordenados
         public async Task<IReadOnlyList<Guid>> GetFollowedUserIdsAsync(
             Guid observerId,
             CancellationToken cancellationToken = default)
@@ -31,6 +32,7 @@ namespace Services.Social
                 .ToListAsync(cancellationToken);
         }
 
+        // Par activo -> crea Follow si falta y no hay Block del observador -> FollowStatePayload
         public async Task<FollowStatePayload> FollowUserAsync(
             Guid observerId,
             Guid targetUserId,
@@ -84,6 +86,7 @@ namespace Services.Social
             throw new InvalidOperationException("No se pudo guardar la relacion de seguimiento por concurrencia.");
         }
 
+        // Par activo -> elimina Follow si existe -> FollowStatePayload sin seguimiento
         public async Task<FollowStatePayload> UnfollowUserAsync(
             Guid observerId,
             Guid targetUserId,
@@ -112,6 +115,7 @@ namespace Services.Social
             return new FollowStatePayload(targetUserId, false);
         }
 
+        // Tipo -> delega Follow, veta Mute con Block y quita incompatibles en Block -> UserInteraction
         public async Task<UserInteraction> SetInteractionAsync(
             Guid observerId,
             Guid targetUserId,
@@ -173,6 +177,7 @@ namespace Services.Social
             return interaction;
         }
 
+        // Par de IDs -> exige IDs no vacíos, distintos y usuarios activos -> validación del par
         private async Task EnsureValidPairAsync(
             Guid observerId,
             Guid targetUserId,
@@ -196,6 +201,7 @@ namespace Services.Social
                 throw new InvalidOperationException("El usuario objetivo no existe o esta inactivo.");
         }
 
+        // ID del observador -> exige ID no vacío y usuario activo -> validación del observador
         private async Task EnsureActiveObserverAsync(Guid observerId, CancellationToken cancellationToken)
         {
             if (observerId == Guid.Empty || !await _context.Users

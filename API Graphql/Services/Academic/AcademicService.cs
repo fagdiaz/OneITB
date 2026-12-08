@@ -32,6 +32,7 @@ namespace Services.Academic
             _siuIntegrationService = siuIntegrationService;
         }
 
+        // Materia activa -> valida acceso por carrera y aplica filtros -> recursos ordenados
         public async Task<IReadOnlyList<AcademicResource>> GetAcademicResourcesAsync(
             Guid actorUserId,
             string? actorRole,
@@ -67,6 +68,7 @@ namespace Services.Academic
                 .ToListAsync(cancellationToken);
         }
 
+        // Materia y recurso -> valida permisos y exige archivo o enlace -> alta y aviso por carrera
         public async Task<AcademicResource> AddAcademicResourceAsync(
             Guid actorUserId,
             string? actorRole,
@@ -123,6 +125,7 @@ namespace Services.Academic
             return persisted;
         }
 
+        // Recurso -> valida permiso sobre la materia y desactiva -> recurso con baja lógica
         public async Task<AcademicResource> DeleteResourceAsync(
             Guid actorUserId,
             string? actorRole,
@@ -152,6 +155,7 @@ namespace Services.Academic
                 cancellationToken: cancellationToken);
         }
 
+        // Recurso -> valida permiso sobre la materia e invierte IsActive -> recurso actualizado
         public async Task<AcademicResource> ToggleAcademicResourceStatusAsync(
             Guid actorUserId,
             string? actorRole,
@@ -180,6 +184,7 @@ namespace Services.Academic
                 cancellationToken: cancellationToken);
         }
 
+        // Usuario activo -> filtra por identidad -> progreso ordenado por carrera y materia
         public async Task<IReadOnlyList<AcademicProgress>> GetMyAcademicProgressAsync(
             Guid actorUserId,
             CancellationToken cancellationToken = default)
@@ -193,6 +198,7 @@ namespace Services.Academic
                 .ToListAsync(cancellationToken);
         }
 
+        // Usuario objetivo -> exige Administrador y valida ambas cuentas activas -> progreso ordenado
         public async Task<IReadOnlyList<AcademicProgress>> GetAcademicProgressForUserAsync(
             Guid actorUserId,
             string? actorRole,
@@ -210,6 +216,7 @@ namespace Services.Academic
                 .ToListAsync(cancellationToken);
         }
 
+        // Materia activa -> valida alcance y pagina estudiantes activos de su carrera -> página y total
         public async Task<AcademicStudentPage> GetAcademicStudentsPageAsync(
             Guid actorUserId,
             string? actorRole,
@@ -258,6 +265,7 @@ namespace Services.Academic
             };
         }
 
+        // Materia y estudiante -> valida alcance por carrera y nota -> progreso guardado y notificado
         public async Task<AcademicProgress> UpsertAcademicProgressAsync(
             Guid actorUserId,
             string? actorRole,
@@ -329,6 +337,7 @@ namespace Services.Academic
             return persisted;
         }
 
+        // Notas SIU -> cruza correos y valida alumno activo, carrera y nota -> altas, cambios y omisiones
         public async Task<SiuSyncResult> SyncSiuGradesAsync(
             Guid actorUserId,
             string? actorRole,
@@ -471,6 +480,7 @@ namespace Services.Academic
             return new SiuSyncResult(subjectId, records.Count, created, updated, skippedItems.Count, message, skippedItems);
         }
 
+        // Docente activo -> exige SectionInstructor y UserCareer y aplica filtros -> comisiones
         public async Task<IReadOnlyList<CourseSectionSummary>> GetMyCourseSectionsAsync(
             Guid professorId,
             int subjectId,
@@ -509,6 +519,7 @@ namespace Services.Academic
                 .ToListAsync(cancellationToken);
         }
 
+        // Comisión -> exige SectionInstructor y UserCareer salvo Administrador -> padrón paginado
         public async Task<SectionRosterPage> GetSectionRosterPageAsync(
             Guid callerId,
             string? callerRole,
@@ -577,6 +588,7 @@ namespace Services.Academic
             return new SectionRosterPage(items, nextCursor, hasNextPage);
         }
 
+        // Nota -> exige SectionInstructor + UserCareer salvo Administrador y valida ExpectedVersion -> nota
         public async Task<SectionGrade> SaveSectionGradeAsync(
             Guid professorId,
             string? callerRole,
@@ -712,6 +724,7 @@ namespace Services.Academic
             return existingGrade;
         }
 
+        // Estudiante y carrera -> exige EnrollmentStanding regular vigente y sin revocar -> certificado
         public async Task<RegularStudentCertificate> IssueRegularStudentCertificateAsync(
             Guid studentId,
             int careerId,
@@ -777,6 +790,7 @@ namespace Services.Academic
             return cert;
         }
 
+        // Alumno y carrera -> exige EnrollmentStanding regular vigente sin revocar -> certificado vigente
         public async Task<RegularStudentCertificate?> GetMyRegularStudentCertificateAsync(
             Guid studentId,
             int careerId,
@@ -800,6 +814,7 @@ namespace Services.Academic
                 .FirstOrDefaultAsync(cancellationToken);
         }
 
+        // AcademicResources -> incluye relaciones sin seguimiento y permite omitir filtros -> consulta EF
         private IQueryable<AcademicResource> ResourceGraph(bool ignoreFilters = false)
         {
             IQueryable<AcademicResource> query = _context.AcademicResources;
@@ -814,6 +829,7 @@ namespace Services.Academic
                 .Include(resource => resource.Uploader);
         }
 
+        // Progreso -> incluye usuario, autor, materia y carrera sin seguimiento -> consulta EF
         private IQueryable<AcademicProgress> ProgressGraph()
         {
             return _context.AcademicProgressRecords
@@ -825,6 +841,7 @@ namespace Services.Academic
                 .ThenInclude(subject => subject.Career);
         }
 
+        // ID de recurso -> exige una coincidencia con los filtros elegidos -> recurso con relaciones
         private async Task<AcademicResource> LoadResourceGraphAsync(
             Guid resourceId,
             bool ignoreFilters = false,
@@ -835,6 +852,7 @@ namespace Services.Academic
                 ?? throw new InvalidOperationException("Recurso academico no encontrado.");
         }
 
+        // ID de progreso -> exige una coincidencia en la consulta EF -> progreso con relaciones
         private async Task<AcademicProgress> LoadProgressGraphAsync(
             Guid progressId,
             CancellationToken cancellationToken)
@@ -844,6 +862,7 @@ namespace Services.Academic
                 ?? throw new InvalidOperationException("Progreso academico no encontrado.");
         }
 
+        // ID de materia -> exige materia y carrera activas sin seguimiento -> materia con carrera
         private async Task<Subject> LoadActiveSubjectAsync(
             int subjectId,
             CancellationToken cancellationToken)
@@ -857,6 +876,7 @@ namespace Services.Academic
                 ?? throw new InvalidOperationException("Materia no encontrada o inactiva.");
         }
 
+        // Actor y carrera -> admite Administrador o exige UserCareer -> acceso de lectura
         private async Task EnsureCanViewSubjectAsync(
             Guid actorUserId,
             string? actorRole,
@@ -887,6 +907,7 @@ namespace Services.Academic
                 cancellationToken);
         }
 
+        // Rol -> admite Administrador o Profesor con UserCareer y excluye Moderador -> gestión (GAP-AUTH-02)
         private async Task EnsureCanManageSubjectAsync(
             Guid actorUserId,
             string? actorRole,
@@ -914,6 +935,7 @@ namespace Services.Academic
             }
         }
 
+        // ID de usuario -> exige que exista y esté activo -> operación habilitada
         private async Task EnsureActiveUserAsync(
             Guid userId,
             CancellationToken cancellationToken)
@@ -925,6 +947,7 @@ namespace Services.Academic
                 throw new InvalidOperationException("Usuario no encontrado o inactivo.");
         }
 
+        // UserCareer -> reúne estudiantes activos de la carrera salvo el usuario excluido -> IDs únicos
         private async Task<Guid[]> GetAcademicAudienceAsync(
             int careerId,
             Guid excludedUserId,
@@ -942,6 +965,7 @@ namespace Services.Academic
                 .ToArrayAsync(cancellationToken);
         }
 
+        // Progreso actualizado -> compone el aviso y su enlace -> notificación al estudiante
         private async Task NotifyAcademicProgressAsync(
             Guid userId,
             int subjectId,
@@ -957,12 +981,14 @@ namespace Services.Academic
                 cancellationToken);
         }
 
+        // Rol del actor -> exige Administrador con comparación ordinal -> operación autorizada
         private static void EnsureAdmin(string? role)
         {
             if (!string.Equals(role, "Administrador", StringComparison.Ordinal))
                 throw new InvalidOperationException("La consulta requiere rol Administrador.");
         }
 
+        // Texto obligatorio -> recorta y exige contenido dentro del límite -> valor validado
         private static string RequireText(string value, int maxLength, string fieldName)
         {
             string normalized = value?.Trim() ?? string.Empty;
@@ -973,6 +999,7 @@ namespace Services.Academic
             return normalized;
         }
 
+        // Texto opcional -> devuelve null si está vacío o recorta y acota -> valor validado
         private static string? OptionalText(string? value, int maxLength, string fieldName)
         {
             if (string.IsNullOrWhiteSpace(value))
@@ -984,6 +1011,7 @@ namespace Services.Academic
             return normalized;
         }
 
+        // URL de archivo -> limita a 500 y exige /uploads/ o Cloudinary HTTPS sin .. -> URL o null
         private static string? NormalizeFileUrl(string? fileUrl)
         {
             if (string.IsNullOrWhiteSpace(fileUrl))
@@ -1001,6 +1029,7 @@ namespace Services.Academic
             return normalized;
         }
 
+        // URL -> exige HTTPS y un subdominio de cloudinary.com -> resultado de validación
         private static bool IsAllowedCloudinaryUrl(string value)
         {
             return Uri.TryCreate(value, UriKind.Absolute, out Uri? parsed) &&
@@ -1009,6 +1038,7 @@ namespace Services.Academic
                  parsed.Host.EndsWith(".cloudinary.com", StringComparison.OrdinalIgnoreCase));
         }
 
+        // Enlace opcional -> exige URL absoluta HTTP(S) de hasta 500 caracteres si existe -> URL o null
         private static string? NormalizeExternalUrl(string? externalUrl)
         {
             if (string.IsNullOrWhiteSpace(externalUrl))
@@ -1025,6 +1055,7 @@ namespace Services.Academic
             return normalized;
         }
 
+        // Archivo y enlace -> elige según cuáles estén presentes -> Mixed, File o Link
         private static string DetermineResourceType(string? fileUrl, string? externalUrl)
         {
             return fileUrl is not null && externalUrl is not null
@@ -1034,11 +1065,13 @@ namespace Services.Academic
                     : ResourceTypeLink;
         }
 
+        // Correo SIU o local -> recorta y convierte a minúsculas invariantes -> clave de cruce
         private static string NormalizeEmailKey(string email)
         {
             return email.Trim().ToLowerInvariant();
         }
 
+        // Versión opcional -> usa 1 por defecto y rechaza menores a 1 -> versión del recurso
         private static int NormalizeVersion(int? version)
         {
             int normalized = version.GetValueOrDefault(1);
@@ -1047,6 +1080,7 @@ namespace Services.Academic
             return normalized;
         }
 
+        // Nota opcional -> redondea a dos decimales y valida el rango 0 a 10 -> nota o null
         private static decimal? ValidateScore(decimal? score)
         {
             if (!score.HasValue)

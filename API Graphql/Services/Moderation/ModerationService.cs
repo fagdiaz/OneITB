@@ -18,6 +18,7 @@ namespace Services.Moderation
             _context = context;
         }
 
+        // CommunityReports -> omite filtros y ordena por fecha descendente -> consulta sin tracking
         public IQueryable<CommunityReport> GetCommunityReports()
         {
             return _context.CommunityReports
@@ -26,6 +27,7 @@ namespace Services.Moderation
                 .OrderByDescending(report => report.CreatedAt);
         }
 
+        // Inquiry -> audita cambios de IsHiddenByModerator -> visibilidad separada del soft delete
         public async Task<Inquiry> ModerateInquiryVisibilityAsync(
             Guid actorUserId,
             Guid inquiryId,
@@ -60,6 +62,7 @@ namespace Services.Moderation
             return inquiry;
         }
 
+        // Comment -> audita cambios de IsHiddenByModerator -> visibilidad separada del soft delete
         public async Task<Comment> ModerateCommentVisibilityAsync(
             Guid actorUserId,
             Guid commentId,
@@ -95,6 +98,7 @@ namespace Services.Moderation
             return comment;
         }
 
+        // ModerationAudits -> omite filtros y acota de 1 a 100 entradas -> auditorías más recientes
         public IQueryable<ModerationAudit> GetModerationAudits(int first)
         {
             int limit = Math.Clamp(first, 1, 100);
@@ -111,6 +115,7 @@ namespace Services.Moderation
                 .Take(limit);
         }
 
+        // Usuario activo -> valida Inquiry y motivo, bloquea pendientes duplicados -> CommunityReport
         public async Task<CommunityReport> ReportInquiryAsync(
             Guid reporterId,
             Guid inquiryId,
@@ -155,6 +160,7 @@ namespace Services.Moderation
             return report;
         }
 
+        // Acción y resumen -> valida longitudes y exige algún objetivo -> ModerationAudit persistida
         public async Task RecordAuditAsync(
             Guid actorUserId,
             string action,
@@ -189,6 +195,7 @@ namespace Services.Moderation
             await _context.SaveChangesAsync(cancellationToken);
         }
 
+        // Actor -> exige usuario activo con rol Administrador o Moderador -> permiso para moderar
         private async Task EnsureModeratorAsync(Guid actorUserId, CancellationToken cancellationToken)
         {
             string? role = await _context.Users
@@ -201,6 +208,7 @@ namespace Services.Moderation
                 throw new InvalidOperationException("No tenes permisos para moderar contenido.");
         }
 
+        // Motivo de moderación -> recorta espacios y exige de 5 a 500 caracteres -> motivo normalizado
         private static string NormalizeModerationReason(string reason)
         {
             string normalized = reason?.Trim() ?? string.Empty;

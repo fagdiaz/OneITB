@@ -9,6 +9,7 @@ public sealed class SelfDeclaredInstitutionalEnrollmentProvider : IInstitutional
         _options = options;
     }
 
+    // Mode -> elige según disponibilidad configurada -> Unavailable o SelfDeclarationRequired
     public Task<InstitutionalEnrollmentResult> GetEnrollmentAsync(
         InstitutionalIdentity identity,
         CancellationToken cancellationToken = default)

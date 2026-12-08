@@ -13,6 +13,7 @@ public sealed class UserCareerAssignmentService : IUserCareerAssignmentService
         _context = context;
     }
 
+    // User y careerIds -> valida selección por rol y actividad, ajusta vínculos -> carreras ordenadas
     public async Task<IReadOnlyList<Career>> ReplaceAsync(
         User user,
         IReadOnlyCollection<int> careerIds,

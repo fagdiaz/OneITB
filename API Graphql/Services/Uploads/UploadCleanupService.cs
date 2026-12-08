@@ -12,6 +12,7 @@ namespace Services.Uploads
             _context = context;
         }
 
+        // Archivos antiguos -> borra los que carecen de referencia social -> UploadCleanupResult
         public async Task<UploadCleanupResult> CleanupAsync(
             string uploadsDirectory,
             TimeSpan minimumAge,
@@ -62,6 +63,7 @@ namespace Services.Uploads
             return new UploadCleanupResult(scanned, deleted, preserved, failed);
         }
 
+        // Publicaciones, comentarios y adjuntos -> reúne FileUrl con prefijo /uploads/ -> HashSet
         private async Task<HashSet<string>> LoadReferencedUploadUrlsAsync(CancellationToken cancellationToken)
         {
             List<string> inquiryUrls = await _context.Inquiries
