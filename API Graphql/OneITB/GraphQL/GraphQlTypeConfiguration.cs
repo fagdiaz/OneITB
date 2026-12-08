@@ -19,6 +19,7 @@ namespace GraphQL.GraphQL
 {
     public static class GraphQlTypeConfiguration
     {
+        // Modelos -> registra tipos y define qué campos se exponen o enmascaran -> esquema GraphQL
         public static IRequestExecutorBuilder ConfigureTypes(IRequestExecutorBuilder graphQlBuilder)
         {
             return graphQlBuilder
@@ -29,6 +30,7 @@ namespace GraphQL.GraphQL
                     descriptor.BindFieldsExplicitly();
                     descriptor.Field(account => account.Id).Name("id").IsProjected(true);
                     descriptor.Field(account => account.CreatedAt).Name("createdAt");
+                    // Account y actor -> devuelve null salvo al titular o a Administrador -> email
                     descriptor.Field(account => account.Email)
                         .Name("email")
                         .Type<StringType>()
@@ -69,6 +71,7 @@ namespace GraphQL.GraphQL
                 }))
                 .AddType(new ObjectType<JobApplication>(descriptor =>
                 {
+                    // Applicant -> copia Id, nombre, apellido y Role con perfil privado -> User
                     descriptor.Field(a => a.Applicant).Resolve(ctx =>
                     {
                         var person = ctx.Parent<JobApplication>().Applicant;
@@ -113,6 +116,7 @@ namespace GraphQL.GraphQL
                     descriptor.Field("password").Resolve(_ => "********");
 
                     // Strict Owner or Administrator only (never exposed on public profiles to peers).
+                    // User y actor -> devuelve null salvo al titular o a Administrador -> account
                     descriptor.Field(f => f.Account)
                         .Name("account")
                         .Type<ObjectType<Account>>()
@@ -124,6 +128,7 @@ namespace GraphQL.GraphQL
                                 ctx.Result = null;
                             }
                         });
+                    // User -> da correo cargado o por Id solo al titular o Administrador -> email o null
                     descriptor.Field("email")
                         .Type<StringType>()
                         .Resolve(ctx =>
@@ -144,6 +149,7 @@ namespace GraphQL.GraphQL
                         });
 
                     // Owner only.
+                    // User y actor -> exige Id propio y HasExternalIdentity -> institutionalAccountLinked
                     descriptor.Field("institutionalAccountLinked")
                         .Type<NonNullType<BooleanType>>()
                         .Resolve(ctx =>
@@ -156,6 +162,7 @@ namespace GraphQL.GraphQL
                         });
 
                     // Strict Owner, Administrator, or Moderador only.
+                    // Actor -> devuelve null salvo al titular, Administrador o Moderador -> mutedUntil
                     descriptor.Field(f => f.MutedUntil)
                         .Name("mutedUntil")
                         .Use(next => async ctx =>
@@ -205,6 +212,7 @@ namespace GraphQL.GraphQL
                             return ctx.DataLoader<UserLikesReceivedCountDataLoader>()
                                 .LoadAsync(user.Id, ctx.RequestAborted);
                         });
+                    // Actor -> devuelve 0 salvo a Administrador o Moderador -> totalReportsReceived
                     descriptor.Field("totalReportsReceived")
                         .Type<NonNullType<IntType>>()
                         .Resolve(ctx =>
@@ -247,6 +255,7 @@ namespace GraphQL.GraphQL
                 .AddType(new ObjectType<Inquiry>(descriptor =>
                 {
                     descriptor.Field(i => i.Reports).Ignore();
+                    // Inquiry y actor -> devuelve 0 salvo a Administrador o Moderador -> reportCount
                     descriptor.Field("reportCount")
                         .Type<NonNullType<IntType>>()
                         .Resolve(ctx =>
@@ -264,6 +273,7 @@ namespace GraphQL.GraphQL
                 .AddType(new ObjectType<Comment>(descriptor =>
                 {
                     descriptor.Field(c => c.Reports).Ignore();
+                    // Comment y actor -> devuelve 0 salvo a Administrador o Moderador -> reportCount
                     descriptor.Field("reportCount")
                         .Type<NonNullType<IntType>>()
                         .Resolve(ctx =>
@@ -340,6 +350,7 @@ namespace GraphQL.GraphQL
                     descriptor.Field(g => g.Id).Type<NonNullType<UuidType>>();
                     descriptor.Field(g => g.Score).Type<DecimalType>();
                     descriptor.Field(g => g.Status).Type<NonNullType<EnumType<AcademicProgressStatus>>>();
+                    // RowVersion -> codifica los bytes en Base64 o devuelve cadena vacía -> version
                     descriptor.Field("version")
                         .Type<NonNullType<StringType>>()
                         .Resolve(ctx =>
@@ -372,6 +383,7 @@ namespace GraphQL.GraphQL
                 }));
         }
 
+        // Campo de perfil -> sustituye por null si CanViewProfileFields deniega el acceso -> resultado
         private static void BindProfileScalarField(IObjectFieldDescriptor field)
         {
             field.Use(next => async ctx =>
@@ -384,6 +396,7 @@ namespace GraphQL.GraphQL
             });
         }
 
+        // Colección de perfil -> devuelve arreglo vacío si CanViewProfileFields deniega -> resultado
         private static void BindProfileCollectionField<TItem>(IObjectFieldDescriptor field)
         {
             field.Use(next => async ctx =>
@@ -396,6 +409,7 @@ namespace GraphQL.GraphQL
             });
         }
 
+        // Contexto -> usa principal autenticado de estado global o HTTP -> ActorId y ActorRole
         internal static (Guid? ActorId, string? ActorRole) ResolveActor(IResolverContext ctx)
         {
             ClaimsPrincipal? principal = ctx.GetGlobalStateOrDefault<ClaimsPrincipal>(nameof(ClaimsPrincipal));
@@ -419,24 +433,28 @@ namespace GraphQL.GraphQL
             return (actorId, actorRole);
         }
 
+        // Id objetivo y actor -> permite solo al titular o a Administrador -> acceso a Account o email
         internal static bool CanViewAccountOrEmail(Guid targetUserId, (Guid? ActorId, string? ActorRole) actor)
         {
             return (actor.ActorId.HasValue && actor.ActorId.Value == targetUserId) ||
                    string.Equals(actor.ActorRole, "Administrador", StringComparison.Ordinal);
         }
 
+        // ActorRole -> compara exactamente con Administrador o Moderador -> indicador de moderación
         internal static bool IsModerationStaff((Guid? ActorId, string? ActorRole) actor)
         {
             return string.Equals(actor.ActorRole, "Administrador", StringComparison.Ordinal) ||
                    string.Equals(actor.ActorRole, "Moderador", StringComparison.Ordinal);
         }
 
+        // Id objetivo y actor -> permite al titular, Administrador o Moderador -> campos de moderación
         internal static bool CanViewModerationFields(Guid targetUserId, (Guid? ActorId, string? ActorRole) actor)
         {
             return (actor.ActorId.HasValue && actor.ActorId.Value == targetUserId) ||
                    IsModerationStaff(actor);
         }
 
+        // User y actor -> admite IsPublicProfile, titular, Administrador o Moderador -> acceso al perfil
         internal static bool CanViewProfileFields(User targetUser, (Guid? ActorId, string? ActorRole) actor)
         {
             return targetUser.IsPublicProfile || CanViewModerationFields(targetUser.Id, actor);

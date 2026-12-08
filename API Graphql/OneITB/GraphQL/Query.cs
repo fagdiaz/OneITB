@@ -33,6 +33,7 @@ namespace GraphQL.GraphQL
             return usersService.GetAllAsync();
         }
 
+        // NameIdentifier -> busca al usuario activo por ID y carga cuenta, carreras y CV -> User
         [Authorize]
         public async Task<User> GetMe(
             [Service] OneItbContext context,
@@ -54,12 +55,14 @@ namespace GraphQL.GraphQL
                 ?? throw new GraphQLException("Usuario no encontrado.");
         }
 
+        // Careers -> filtra las carreras activas y las ordena por nombre -> IQueryable<Career>
         [UseProjection]
         public IQueryable<Career> GetCareers([Service] OneItbContext context)
         {
             return context.Careers.AsNoTracking().Where(career => career.IsActive).OrderBy(career => career.Name);
         }
 
+        // UserCareers del usuario -> filtra carreras activas y ordena por nombre -> IQueryable<Career>
         [Authorize]
         [UseProjection]
         public IQueryable<Career> GetMyCareers(
@@ -74,6 +77,7 @@ namespace GraphQL.GraphQL
                 .OrderBy(career => career.Name);
         }
 
+        // careerId opcional -> filtra materias activas por carrera y ordena por nombre -> Subject
         [UseProjection]
         public IQueryable<Subject> GetSubjects(int? careerId, [Service] OneItbContext context)
         {
@@ -90,6 +94,7 @@ namespace GraphQL.GraphQL
             return query.OrderBy(subject => subject.Name);
         }
 
+        // Usuario autenticado -> consulta a ISocialGraphService -> IDs de usuarios seguidos
         [Authorize]
         public async Task<IReadOnlyList<Guid>> GetMyFollowedUserIds(
             [Service] ISocialGraphService socialGraphService,
@@ -108,6 +113,7 @@ namespace GraphQL.GraphQL
             }
         }
 
+        // ID opcional, búsqueda y filtros -> pide página por cursor a ISocialService -> InquiryPage
         public async Task<InquiryPage> GetInquiriesPage(
             string? searchTerm,
             int? careerId,
@@ -146,6 +152,7 @@ namespace GraphQL.GraphQL
             }
         }
 
+        // inquiryId y cursor -> indica si el rol es Administrador o Moderador -> página de usuarios
         [Authorize]
         public async Task<ReactionUserPage> GetInquiryReactionUsersPage(
             Guid inquiryId,
@@ -182,6 +189,7 @@ namespace GraphQL.GraphQL
             return linkPreviewService.GetPreviewAsync(url, cancellationToken);
         }
 
+        // Perfil -> acota métricas por actor, CV por privacidad y vínculo externo al titular -> resumen
         public async Task<PublicProfileSummary> GetPublicProfile(
             Guid userId,
             [Service] OneItbContext context,
@@ -278,6 +286,7 @@ namespace GraphQL.GraphQL
                 canViewSensitiveProfile ? totalComments : 0);
         }
 
+        // Nombre o correo (mín. 2) -> busca activos y oculta carreras sin permiso -> hasta 8 perfiles
         public async Task<IReadOnlyList<PublicProfileSearchResult>> SearchPublicProfiles(
             string? searchTerm,
             int first,
@@ -362,6 +371,7 @@ namespace GraphQL.GraphQL
             return moderationService.GetModerationAudits(first);
         }
 
+        // Administrador -> filtra por entidad y actor, acota first a 1–200 -> auditorías recientes
         [Authorize(Roles = new[] { "Administrador" })]
         public IQueryable<AuditLog> GetAuditLogs(
             int first,
@@ -407,6 +417,7 @@ namespace GraphQL.GraphQL
                 cancellationToken);
         }
 
+        // Administrador -> valida el destino e intenta el envío SMTP -> true o USER_ERROR
         [Authorize(Roles = new[] { "Administrador" })]
         public async Task<bool> TestSmtpConnection(
             string targetEmail,
@@ -440,6 +451,7 @@ namespace GraphQL.GraphQL
             }
         }
 
+        // id -> exige progreso aprobado y usuario, materia y carrera activos -> PublicCertificateDto
         public async Task<PublicCertificateDto> GetPublicCertificate(
             Guid id,
             [Service] OneItbContext context)
@@ -469,6 +481,7 @@ namespace GraphQL.GraphQL
                 progress.UpdatedAt);
         }
 
+        // ID y rol del usuario -> pide recursos por materia, término y categoría -> AcademicResource
         [Authorize]
         public async Task<IReadOnlyList<AcademicResource>> GetAcademicResources(
             int subjectId,
@@ -498,6 +511,7 @@ namespace GraphQL.GraphQL
             }
         }
 
+        // ID y rol del usuario -> pide recursos por materia, término y categoría -> AcademicResource
         [Authorize]
         public async Task<IReadOnlyList<AcademicResource>> GetResourcesBySubject(
             int subjectId,
@@ -527,6 +541,7 @@ namespace GraphQL.GraphQL
             }
         }
 
+        // Usuario autenticado -> consulta su progreso en IAcademicService -> AcademicProgress
         [Authorize]
         public async Task<IReadOnlyList<AcademicProgress>> GetMyAcademicProgress(
             [Service] IAcademicService academicService,
@@ -545,6 +560,7 @@ namespace GraphQL.GraphQL
             }
         }
 
+        // Administrador -> pide el progreso de userId con su identidad -> lista de AcademicProgress
         [Authorize(Roles = new[] { "Administrador" })]
         public async Task<IReadOnlyList<AcademicProgress>> GetAcademicProgressForUser(
             Guid userId,
@@ -566,6 +582,7 @@ namespace GraphQL.GraphQL
             }
         }
 
+        // Administrador o Profesor -> consulta sus comisiones por materia y período -> lista de secciones
         [Authorize(Roles = new[] { "Administrador", "Profesor" })]
         [GraphQLName("myCourseSections")]
         public async Task<IReadOnlyList<CourseSectionSummary>> GetMyCourseSections(
@@ -589,6 +606,7 @@ namespace GraphQL.GraphQL
             }
         }
 
+        // Administrador o Profesor -> pide la nómina y traduce la denegación -> página o FORBIDDEN
         [Authorize(Roles = new[] { "Administrador", "Profesor" })]
         [GraphQLName("sectionRoster")]
         public async Task<SectionRosterPage> GetSectionRoster(
@@ -619,6 +637,7 @@ namespace GraphQL.GraphQL
             }
         }
 
+        // Estudiante y careerId -> consulta su constancia de alumno regular -> constancia o null
         [Authorize(Roles = new[] { "Estudiante" })]
         [GraphQLName("myRegularStudentCertificate")]
         public async Task<RegularStudentCertificate?> GetMyRegularStudentCertificate(
@@ -640,6 +659,7 @@ namespace GraphQL.GraphQL
             }
         }
 
+        // Administrador o Profesor -> pide alumnos por materia con su ID y rol -> AcademicStudentPage
         [Authorize(Roles = new[] { "Administrador", "Profesor" })]
         public async Task<AcademicStudentPage> GetAcademicStudents(
             int subjectId,
@@ -665,6 +685,7 @@ namespace GraphQL.GraphQL
             }
         }
 
+        // Moderación o carrera -> acota el progreso ajeno a Profesor o moderación -> destino o null
         [Authorize]
         [GraphQLName("academicTarget")]
         public async Task<AcademicTarget?> GetAcademicTarget(
@@ -710,6 +731,7 @@ namespace GraphQL.GraphQL
             return new AcademicTarget(subject.CareerId, subjectId, resourceId, progressId);
         }
 
+        // onlyActive e ID opcional -> consulta ofertas, solo activas por defecto -> página de JobOffer
         [Authorize]
         [UsePaging(MaxPageSize = 50, IncludeTotalCount = true)]
         [UseFiltering(typeof(JobOfferFilter))]
@@ -723,6 +745,7 @@ namespace GraphQL.GraphQL
             return jobService.GetJobOffers(onlyActive ?? true, currentUserId);
         }
 
+        // ID y rol del usuario -> consulta sus ofertas en IJobService -> página de JobOffer
         [Authorize]
         [UsePaging(MaxPageSize = 50, IncludeTotalCount = true)]
         [UseFiltering(typeof(JobOfferFilter))]
@@ -736,6 +759,7 @@ namespace GraphQL.GraphQL
                 GetAuthenticatedRole(httpContextAccessor));
         }
 
+        // Estudiante o Egresado -> consulta su CV y conserva el código de error -> ApplicationCvPreview
         [Authorize(Roles = new[] { "Estudiante", "Egresado" })]
         [GraphQLName("myApplicationCvPreview")]
         public async Task<ApplicationCvPreview> GetMyApplicationCvPreview(
@@ -756,6 +780,7 @@ namespace GraphQL.GraphQL
             }
         }
 
+        // ID del usuario y applicationId -> pide el CV de la postulación -> CV, null o error con código
         [Authorize]
         [GraphQLName("applicationCv")]
         public async Task<ApplicationCv?> GetApplicationCv(
@@ -777,6 +802,7 @@ namespace GraphQL.GraphQL
             }
         }
 
+        // applicationId -> admite a postulante, empleador de oferta o Administrador -> resumen o null
         [Authorize]
         [GraphQLName("employmentApplication")]
         public async Task<ApplicationSummary?> GetEmploymentApplication(
@@ -807,6 +833,7 @@ namespace GraphQL.GraphQL
             return new ApplicationSummary(application.Id, application.JobOfferId, application.Status, application.AppliedAt);
         }
 
+        // id -> toma ID, nombre, apellido y avatar del usuario activo -> MessagingPeer o null
         [Authorize]
         [GraphQLName("messagingPeer")]
         public async Task<MessagingPeer?> GetMessagingPeer(
@@ -829,6 +856,7 @@ namespace GraphQL.GraphQL
             };
         }
 
+        // Usuario autenticado y first -> consulta en INotificationService -> sus notificaciones
         [Authorize]
         public async Task<IReadOnlyList<Notification>> GetMyNotifications(
             int first,
@@ -847,6 +875,7 @@ namespace GraphQL.GraphQL
             }
         }
 
+        // Usuario autenticado -> consulta cuántas notificaciones tiene sin leer -> int
         [Authorize]
         public async Task<int> GetUnreadNotificationCount(
             [Service] INotificationService notificationService,
@@ -863,6 +892,7 @@ namespace GraphQL.GraphQL
             }
         }
 
+        // Usuario autenticado -> consulta sus preferencias de notificación -> NotificationPreference
         [Authorize]
         public async Task<IReadOnlyList<NotificationPreference>> GetMyNotificationPreferences(
             [Service] INotificationService notificationService,
@@ -879,6 +909,7 @@ namespace GraphQL.GraphQL
             }
         }
 
+        // Usuario autenticado -> consulta contactos en IMessagingService -> página de MessagingContact
         [Authorize]
         [UsePaging(MaxPageSize = 50, IncludeTotalCount = true)]
         public IQueryable<MessagingContact> GetMessagingContacts(
@@ -895,6 +926,7 @@ namespace GraphQL.GraphQL
             }
         }
 
+        // Usuario autenticado y otherUserId -> consulta los mensajes entre ambos -> página de Message
         [Authorize]
         [UsePaging(MaxPageSize = 50, IncludeTotalCount = true)]
         [UseProjection]
@@ -915,6 +947,7 @@ namespace GraphQL.GraphQL
             }
         }
 
+        // Usuario autenticado -> consulta sus conversaciones activas -> página de ActiveConversationDto
         [Authorize]
         [UsePaging(MaxPageSize = 50, IncludeTotalCount = true)]
         [UseProjection]
@@ -932,6 +965,7 @@ namespace GraphQL.GraphQL
             }
         }
 
+        // Usuario autenticado y searchTerm -> busca el término en sus mensajes -> página de Message
         [Authorize]
         [UsePaging(MaxPageSize = 50, IncludeTotalCount = true)]
         [UseProjection]
@@ -950,6 +984,7 @@ namespace GraphQL.GraphQL
             }
         }
 
+        // Experiencias del CV -> ordena por SortOrder y conserva IsHidden -> arreglo de CvExperienceDto
         private static IReadOnlyList<CvExperienceDto> MapExperiences(IEnumerable<UserCvExperience> items)
         {
             return items
@@ -967,6 +1002,7 @@ namespace GraphQL.GraphQL
                 .ToArray();
         }
 
+        // Formación del CV -> ordena por SortOrder y conserva IsHidden -> arreglo de CvEducationDto
         private static IReadOnlyList<CvEducationDto> MapEducations(IEnumerable<UserCvEducation> items)
         {
             return items
@@ -984,6 +1020,7 @@ namespace GraphQL.GraphQL
                 .ToArray();
         }
 
+        // Proyectos del CV -> ordena por SortOrder y conserva IsHidden -> arreglo de CvProjectDto
         private static IReadOnlyList<CvProjectDto> MapProjects(IEnumerable<UserCvProject> items)
         {
             return items
@@ -1001,6 +1038,7 @@ namespace GraphQL.GraphQL
                 .ToArray();
         }
 
+        // Habilidades del CV -> ordena por SortOrder y conserva IsHidden -> arreglo de CvSkillDto
         private static IReadOnlyList<CvSkillDto> MapSkills(IEnumerable<UserCvSkill> items)
         {
             return items
@@ -1014,6 +1052,7 @@ namespace GraphQL.GraphQL
                 .ToArray();
         }
 
+        // Idiomas del CV -> ordena por SortOrder y conserva IsHidden -> arreglo de CvLanguageDto
         private static IReadOnlyList<CvLanguageDto> MapLanguages(IEnumerable<UserCvLanguage> items)
         {
             return items
@@ -1027,6 +1066,7 @@ namespace GraphQL.GraphQL
                 .ToArray();
         }
 
+        // Perfil y visitante -> permite si es público, es propio o el visitante activo modera -> bool
         private static async Task<bool> CanViewSensitiveProfileAsync(
             OneItbContext context,
             User targetUser,
@@ -1051,6 +1091,7 @@ namespace GraphQL.GraphQL
             return CanViewPrivateProfilesByRole(viewerRole);
         }
 
+        // Perfil e identidad cargada -> permite perfil público, propio o por rol de moderación -> bool
         private static bool CanViewSensitiveProfileFromLoadedData(
             User targetUser,
             Guid? viewerId,
@@ -1061,11 +1102,13 @@ namespace GraphQL.GraphQL
                    CanViewPrivateProfilesByRole(viewerRole);
         }
 
+        // role -> permite ver perfiles privados a Administrador o Moderador -> bool
         private static bool CanViewPrivateProfilesByRole(string? role)
         {
             return role is "Administrador" or "Moderador";
         }
 
+        // targetEmail -> recorta y exige dirección simple de 6–254 caracteres -> correo o USER_ERROR
         private static string NormalizeSmokeTestEmail(string? targetEmail)
         {
             string normalized = (targetEmail ?? string.Empty).Trim();
@@ -1085,6 +1128,7 @@ namespace GraphQL.GraphQL
             }
         }
 
+        // message -> construye el error GraphQL con código USER_ERROR -> GraphQLException
         private static GraphQLException CreateUserError(string message)
         {
             return new GraphQLException(
@@ -1094,6 +1138,7 @@ namespace GraphQL.GraphQL
                     .Build());
         }
 
+        // ClaimTypes.NameIdentifier -> exige un GUID válido -> Guid o GraphQLException
         private static Guid GetAuthenticatedUserId(IHttpContextAccessor httpContextAccessor)
         {
             string? value = httpContextAccessor.HttpContext?.User
@@ -1103,6 +1148,7 @@ namespace GraphQL.GraphQL
             return userId;
         }
 
+        // ClaimTypes.NameIdentifier -> intenta leer un GUID -> Guid o null
         private static Guid? TryGetAuthenticatedUserId(IHttpContextAccessor httpContextAccessor)
         {
             string? value = httpContextAccessor.HttpContext?.User
@@ -1110,6 +1156,7 @@ namespace GraphQL.GraphQL
             return Guid.TryParse(value, out Guid userId) ? userId : null;
         }
 
+        // Claims de HttpContext -> toma el primer ClaimTypes.Role disponible -> rol o null
         private static string? GetAuthenticatedRole(IHttpContextAccessor httpContextAccessor)
         {
             return httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.Role);

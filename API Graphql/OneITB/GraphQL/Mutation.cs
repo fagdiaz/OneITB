@@ -44,6 +44,7 @@ namespace OneITB.GraphQL.Mutations
         /// <summary>
         /// Resolver blindado contra inyecciones y DoS para el registro de usuarios.
         /// </summary>
+        // Registro público -> limita origen/correo y oculta detalles de ArgumentException -> alta o error
         public async Task<UserPayload> RegisterUserAsync(
             RegisterInput input,
             [Service] IUsersService usersService,
@@ -84,6 +85,7 @@ namespace OneITB.GraphQL.Mutations
         /// <summary>
         /// Resolver blindado para la autenticación segura (Login).
         /// </summary>
+        // LoginInput -> rechaza la entrada nula y delega la autenticación -> IAccountService
         public async Task<AuthPayload> Login(
             LoginInput input,
             [Service] IAccountService accountService,
@@ -94,6 +96,7 @@ namespace OneITB.GraphQL.Mutations
             return authResult;
         }
 
+        // Token Entra -> delega el acceso con IP y correlación y conserva el código de error -> GraphQL
         public async Task<AuthPayload> MicrosoftLogin(
             string accessToken,
             [Service] IMicrosoftEntraAuthService authService,
@@ -121,6 +124,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Perfil -> permite editar al titular o Administrador y delega los cambios -> IUsersService
         [Authorize]
         public async Task<UpdateProfilePayload> UpdateProfile(
             UpdateProfileInput input,
@@ -149,6 +153,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Usuario autenticado -> delega el cambio de visibilidad de su perfil -> IUsersService
         [Authorize]
         public async Task<UserPayload> ToggleProfilePrivacy(
             bool isPublic,
@@ -170,6 +175,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Administrador -> delega el cambio de rol y registra la auditoría -> UserPayload
         [Authorize(Roles = new[] { GraphQlRoles.Administrator })]
         public async Task<UserPayload> UpdateUserRole(
             Guid userId,
@@ -203,6 +209,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Administrador -> delega la activación o desactivación y registra la auditoría -> UserPayload
         [Authorize(Roles = new[] { GraphQlRoles.Administrator })]
         public async Task<UserPayload> UpdateUserStatus(
             Guid userId,
@@ -232,6 +239,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Moderación -> delega el silencio temporal y audita si tiene éxito -> UserPayload
         [Authorize(Roles = new[] { GraphQlRoles.Administrator, GraphQlRoles.Moderator })]
         public async Task<UserPayload> SilenceUser(
             Guid userId,
@@ -258,6 +266,7 @@ namespace OneITB.GraphQL.Mutations
             return payload;
         }
 
+        // Correo y CUIT -> limita por origen y correo y delega la solicitud -> IEmployerAuthService
         public async Task<MagicLinkRequestPayload> RequestMagicLink(
             string email,
             string cuit,
@@ -275,6 +284,7 @@ namespace OneITB.GraphQL.Mutations
             return await authService.RequestMagicLinkAsync(email, cuit, cancellationToken);
         }
 
+        // Solicitud -> pasa origen y el par Email/TaxId al limitador y delega si admite -> solicitud
         public async Task<EmployerRequestSubmissionPayload> SubmitEmployerRequest(
             EmployerRequestInput input,
             [Service] IEmployerRequestService employerRequestService,
@@ -300,6 +310,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Administrador -> delega la aprobación con actor y correlación -> IEmployerRequestService
         [Authorize(Roles = new[] { GraphQlRoles.Administrator })]
         public async Task<EmployerRequestActionPayload> ApproveEmployerRequest(
             Guid requestId,
@@ -321,6 +332,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Administrador -> delega el rechazo con motivo, actor y correlación -> IEmployerRequestService
         [Authorize(Roles = new[] { GraphQlRoles.Administrator })]
         public async Task<EmployerRequestActionPayload> RejectEmployerRequest(
             Guid requestId,
@@ -344,6 +356,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Administrador -> delega el reenvío con actor y correlación -> IEmployerRequestService
         [Authorize(Roles = new[] { GraphQlRoles.Administrator })]
         public async Task<EmployerRequestActionPayload> ResendEmployerWelcome(
             Guid requestId,
@@ -365,6 +378,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Token -> limita el canje por origen y token antes de delegarlo -> IEmployerAuthService
         public async Task<string> LoginWithMagicLink(
             string token,
             [Service] IEmployerAuthService authService,
@@ -381,6 +395,7 @@ namespace OneITB.GraphQL.Mutations
             return await authService.LoginWithMagicLinkAsync(token, cancellationToken);
         }
 
+        // Actor y motivo -> delega el reporte de la publicación indicada -> IModerationService
         [Authorize]
         public async Task<CommunityReport> ReportInquiry(
             Guid inquiryId,
@@ -396,6 +411,7 @@ namespace OneITB.GraphQL.Mutations
                 cancellationToken);
         }
 
+        // Usuario autenticado -> delega el reporte del comentario con su motivo -> ISocialService
         [Authorize]
         public async Task<CommentReportReceipt> ReportComment(
             Guid commentId,
@@ -411,6 +427,7 @@ namespace OneITB.GraphQL.Mutations
                 cancellationToken);
         }
 
+        // Moderación -> exige un reporte existente, guarda su estado y lo audita -> CommunityReport
         [Authorize(Roles = new[] { GraphQlRoles.Administrator, GraphQlRoles.Moderator })]
         public async Task<CommunityReport> UpdateReportStatus(
             Guid reportId,
@@ -436,6 +453,7 @@ namespace OneITB.GraphQL.Mutations
             return report;
         }
 
+        // Administrador -> normaliza y valida unicidad, año, carrera y correlativas -> Subject activa
         [Authorize(Roles = new[] { GraphQlRoles.Administrator })]
         public async Task<Subject> AddSubject(
             string name,
@@ -481,6 +499,7 @@ namespace OneITB.GraphQL.Mutations
             return subject;
         }
 
+        // Administrador -> valida unicidad, año y carrera y reemplaza correlativas -> Subject
         [Authorize(Roles = new[] { GraphQlRoles.Administrator })]
         public async Task<Subject> UpdateSubject(
             int id,
@@ -530,6 +549,7 @@ namespace OneITB.GraphQL.Mutations
             return subject;
         }
 
+        // Administrador -> exige que exista la materia e invierte IsActive -> Subject guardada
         [Authorize(Roles = new[] { GraphQlRoles.Administrator })]
         public async Task<Subject> ToggleSubjectStatus(
             int id,
@@ -545,6 +565,7 @@ namespace OneITB.GraphQL.Mutations
             return subject;
         }
 
+        // Autor -> delega la publicación con preferAttachmentCover en false por defecto -> Inquiry
         [Authorize]
         public async Task<Inquiry> AddInquiry(
             int subjectId,
@@ -579,6 +600,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Autor -> delega el comentario con padre, destino de respuesta y adjuntos -> Comment
         [Authorize]
         public async Task<Comment> AddComment(
             Guid inquiryId,
@@ -613,6 +635,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Usuario autenticado -> delega alternar su reacción a la publicación -> ISocialService
         [Authorize]
         public async Task<ToggleReactionPayload> ToggleReaction(
             Guid inquiryId,
@@ -633,6 +656,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Usuario autenticado -> delega la alternancia de su reacción al comentario -> ISocialService
         [Authorize]
         public async Task<ToggleCommentReactionPayload> ToggleCommentReaction(
             Guid commentId,
@@ -646,6 +670,7 @@ namespace OneITB.GraphQL.Mutations
                 cancellationToken);
         }
 
+        // Estudiante -> delega la confirmación de su carrera -> IStudentEnrollmentService
         [Authorize(Roles = new[] { GraphQlRoles.Student })]
         public async Task<Career> ConfirmStudentCareer(
             int careerId,
@@ -666,6 +691,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Usuario autenticado -> delega el reemplazo de sus carreras -> IStudentEnrollmentService
         [Authorize]
         public async Task<IReadOnlyList<Career>> LinkUserToCareers(
             IReadOnlyList<int> careerIds,
@@ -686,6 +712,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Usuario autenticado -> delega la edición de texto, adjuntos y portada -> ISocialService
         [Authorize]
         public async Task<Inquiry> EditInquiry(
             Guid inquiryId,
@@ -718,6 +745,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Usuario autenticado -> delega la alternancia de estado y audita el resultado -> Inquiry
         [Authorize]
         public async Task<Inquiry> ToggleInquiryStatus(
             Guid inquiryId,
@@ -747,6 +775,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Usuario autenticado -> delega la edición del contenido y los adjuntos -> ISocialService
         [Authorize]
         public async Task<Comment> EditComment(
             Guid commentId,
@@ -775,6 +804,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Usuario autenticado -> delega la alternancia de estado y audita el resultado -> Comment
         [Authorize]
         public async Task<Comment> ToggleCommentStatus(
             Guid commentId,
@@ -805,6 +835,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Moderación -> delega el cambio de visibilidad de la publicación y su motivo -> Inquiry
         [Authorize(Roles = new[] { GraphQlRoles.Administrator, GraphQlRoles.Moderator })]
         public async Task<Inquiry> ModerateInquiryVisibility(
             Guid inquiryId,
@@ -833,6 +864,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Moderación -> delega el cambio de visibilidad del comentario y su motivo -> Comment
         [Authorize(Roles = new[] { GraphQlRoles.Administrator, GraphQlRoles.Moderator })]
         public async Task<Comment> ModerateCommentVisibility(
             Guid commentId,
@@ -861,6 +893,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Actor autenticado -> delega la interacción indicada con otro usuario -> ISocialGraphService
         [Authorize]
         public async Task<UserInteraction> InteractWithUser(
             Guid targetUserId,
@@ -887,6 +920,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Usuario autenticado -> delega el seguimiento del usuario indicado -> ISocialGraphService
         [Authorize]
         public async Task<FollowStatePayload> FollowUser(
             Guid targetUserId,
@@ -911,6 +945,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Actor autenticado -> delega dejar de seguir al usuario indicado -> ISocialGraphService
         [Authorize]
         public async Task<FollowStatePayload> UnfollowUser(
             Guid targetUserId,
@@ -935,6 +970,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Administrador o Profesor -> delega el alta del recurso de la materia -> IAcademicService
         [Authorize(Roles = new[] { GraphQlRoles.Administrator, GraphQlRoles.Professor })]
         public async Task<AcademicResource> AddAcademicResource(
             int subjectId,
@@ -972,6 +1008,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Administrador o Profesor -> delega con su ID y rol el alta por URL -> IAcademicService
         [Authorize(Roles = new[] { GraphQlRoles.Administrator, GraphQlRoles.Professor })]
         public async Task<AcademicResource> UploadAcademicResource(
             int subjectId,
@@ -1009,6 +1046,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Administrador o Profesor -> delega con su ID y rol el borrado del recurso -> IAcademicService
         [Authorize(Roles = new[] { GraphQlRoles.Administrator, GraphQlRoles.Professor })]
         public async Task<AcademicResource> DeleteResource(
             Guid resourceId,
@@ -1030,6 +1068,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Administrador o Profesor -> delega el cambio de estado del recurso -> IAcademicService
         [Authorize(Roles = new[] { GraphQlRoles.Administrator, GraphQlRoles.Professor })]
         public async Task<AcademicResource> ToggleAcademicResourceStatus(
             Guid resourceId,
@@ -1051,6 +1090,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Administrador o Profesor -> delega guardar progreso por usuario y materia -> AcademicProgress
         [Authorize(Roles = new[] { GraphQlRoles.Administrator, GraphQlRoles.Professor })]
         public async Task<AcademicProgress> UpsertAcademicProgress(
             Guid userId,
@@ -1084,6 +1124,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Administrador -> delega sincronizar notas SIU de la materia indicada -> IAcademicService
         [Authorize(Roles = new[] { GraphQlRoles.Administrator })]
         public async Task<SiuSyncResult> SyncSiuGrades(
             int subjectId,
@@ -1109,6 +1150,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Administrador o Profesor -> guarda nota y traduce conflictos -> nota o CONCURRENCY_CONFLICT
         [Authorize(Roles = new[] { GraphQlRoles.Administrator, GraphQlRoles.Professor })]
         [GraphQLName("saveSectionGrade")]
         public async Task<SectionGrade> SaveSectionGrade(
@@ -1139,6 +1181,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Estudiante -> delega emitir su certificado de la carrera indicada -> IAcademicService
         [Authorize(Roles = new[] { GraphQlRoles.Student })]
         [GraphQLName("issueRegularStudentCertificate")]
         public async Task<RegularStudentCertificate> IssueRegularStudentCertificate(
@@ -1164,6 +1207,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Usuario autenticado -> delega marcar como leída una notificación por ID -> Notification
         [Authorize]
         public async Task<Notification> MarkNotificationRead(
             Guid notificationId,
@@ -1184,6 +1228,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Usuario autenticado -> delega marcar todas como leídas y devuelve el total -> GraphQL
         [Authorize]
         public async Task<int> MarkAllNotificationsRead(
             [Service] INotificationService notificationService,
@@ -1202,6 +1247,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Usuario autenticado -> delega habilitar o deshabilitar avisos por tipo -> preferencia
         [Authorize]
         public async Task<NotificationPreference> UpdateNotificationPreference(
             NotificationType type,
@@ -1224,6 +1270,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Empleador o Administrador -> crea la oferta, intenta publicar el evento y notifica -> JobOffer
         [Authorize(Roles = new[] { GraphQlRoles.Employer, GraphQlRoles.Administrator })]
         public async Task<JobOffer> CreateJobOffer(
             string title,
@@ -1288,6 +1335,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Estudiante o Egresado y versión de CV -> postula y publica si hay NotificationId -> resumen
         [Authorize(Roles = new[] { GraphQlRoles.Student, GraphQlRoles.Graduate })]
         public async Task<ApplicationSummary> ApplyWithCv(
             Guid jobOfferId, string expectedCvVersion, [Service] IJobService jobs,
@@ -1308,6 +1356,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Estudiante o Egresado -> postula y notifica al empleador de la oferta -> JobApplication
         [Authorize(Roles = new[] { GraphQlRoles.Student, GraphQlRoles.Graduate })]
         public async Task<JobApplication> ApplyToJob(
             Guid jobOfferId,
@@ -1344,6 +1393,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Empleador o Administrador -> notifica y solo en Reviewed o Rejected intenta correo -> estado
         [Authorize(Roles = new[] { GraphQlRoles.Employer, GraphQlRoles.Administrator })]
         public async Task<JobApplication> UpdateApplicationStatus(
             Guid applicationId,
@@ -1401,6 +1451,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Envío -> intenta publicar a remitente y receptor y propaga cancelación solicitada -> Message
         [Authorize]
         public async Task<Message> SendMessage(
             Guid receiverId,
@@ -1451,6 +1502,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Envío -> intenta publicar a remitente y receptor y propaga cancelación solicitada -> Message
         [Authorize]
         public async Task<Message> SendPrivateMessage(
             PrivateMessageInput input,
@@ -1502,6 +1554,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Usuario autenticado -> delega marcar la conversación con otherUserId como leída -> servicio
         [Authorize]
         public async Task<MarkConversationReadPayload> MarkConversationRead(
             Guid otherUserId,
@@ -1522,6 +1575,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // ClaimTypes.NameIdentifier -> exige un GUID válido o lanza un error -> GraphQL
         private static Guid GetAuthenticatedUserId(IHttpContextAccessor httpContextAccessor)
         {
             string? value = httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -1530,12 +1584,14 @@ namespace OneITB.GraphQL.Mutations
             return userId;
         }
 
+        // Conexión HTTP -> toma la IP remota o usa unknown si falta -> limitador o autenticación Entra
         private static string GetClientSource(IHttpContextAccessor httpContextAccessor)
         {
             return httpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString()
                 ?? "unknown";
         }
 
+        // HTTP -> usa la cabecera o TraceIdentifier si está vacía -> correlación o null sin contexto
         private static string? GetCorrelationId(
             IHttpContextAccessor httpContextAccessor)
         {
@@ -1551,6 +1607,7 @@ namespace OneITB.GraphQL.Mutations
                 : responseValue;
         }
 
+        // Decisión de límite -> registra el rechazo y distingue indisponibilidad de cuota -> GraphQL
         private static void EnsureEmployerRequestAllowed(
             MagicLinkRateLimitDecision decision,
             ILogger<Mutation> logger)
@@ -1583,6 +1640,7 @@ namespace OneITB.GraphQL.Mutations
             throw new GraphQLException(builder.Build());
         }
 
+        // Límite de registro -> registra el rechazo y distingue indisponibilidad de cuota -> GraphQL
         private static void EnsurePublicRegistrationAllowed(
             MagicLinkRateLimitDecision decision,
             ILogger<Mutation> logger)
@@ -1614,6 +1672,7 @@ namespace OneITB.GraphQL.Mutations
             throw new GraphQLException(builder.Build());
         }
 
+        // EmployerRequestException -> conserva mensaje y código al mapear -> GraphQLException
         private static GraphQLException CreateEmployerRequestError(
             EmployerRequestException exception)
         {
@@ -1624,6 +1683,7 @@ namespace OneITB.GraphQL.Mutations
                     .Build());
         }
 
+        // Límite de Magic Link -> registra el rechazo y distingue indisponibilidad de cuota -> GraphQL
         private static void EnsureMagicLinkRequestAllowed(
             MagicLinkRateLimitDecision decision,
             string operation,
@@ -1656,6 +1716,7 @@ namespace OneITB.GraphQL.Mutations
             throw new GraphQLException(builder.Build());
         }
 
+        // ClaimTypes.Role -> comprueba si el rol es Administrador o Moderador -> bool
         private static bool CanModerate(IHttpContextAccessor httpContextAccessor)
         {
             string? role = httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.Role);
@@ -1667,6 +1728,7 @@ namespace OneITB.GraphQL.Mutations
             return httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.Role);
         }
 
+        // Mensaje de error -> lo mapea con el código USER_ERROR -> GraphQLException
         private static GraphQLException CreateUserError(string message)
         {
             return new GraphQLException(
@@ -1676,6 +1738,7 @@ namespace OneITB.GraphQL.Mutations
                     .Build());
         }
 
+        // StudentEnrollmentException -> conserva mensaje y código al mapear -> GraphQLException
         private static GraphQLException CreateStudentEnrollmentError(
             StudentEnrollmentException exception)
         {
@@ -1686,6 +1749,7 @@ namespace OneITB.GraphQL.Mutations
                     .Build());
         }
 
+        // Correo -> intenta enviar, propaga cancelación solicitada y registra otros fallos -> fin
         private static async Task TrySendApplicationStatusEmailAsync(
             JobApplication application,
             string statusLabel,
@@ -1726,6 +1790,7 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Postulación -> compone el aviso con oferta, empresa y estado -> cuerpo del correo
         private static string BuildApplicationStatusEmailBody(
             JobApplication application,
             string applicantName,
@@ -1741,12 +1806,14 @@ namespace OneITB.GraphQL.Mutations
                 "Equipo OneITB";
         }
 
+        // Año de cursada -> rechaza valores presentes fuera de 1 a 6 -> GraphQLException
         private static void ValidateSubjectYear(int? year)
         {
             if (year.HasValue && (year.Value < 1 || year.Value > 6))
                 throw new GraphQLException("El año de cursada debe estar entre 1 y 6.");
         }
 
+        // Materia -> valida año, carrera activa y correlativas válidas sin autorreferencia -> tupla
         private static async Task<(Career Career, List<Subject> Prerequisites)> LoadSubjectAcademicDataAsync(
             OneItbContext context,
             int careerId,

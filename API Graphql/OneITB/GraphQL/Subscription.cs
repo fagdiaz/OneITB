@@ -15,11 +15,13 @@ namespace OneITB.GraphQL.Subscriptions
 {
     public static class PrivateMessageTopics
     {
+        // userId -> antepone private-message: al GUID en formato N -> topic de mensajes
         public static string ForUser(Guid userId) => $"private-message:{userId:N}";
     }
 
     public class Subscription
     {
+        // NameIdentifier -> exige un GUID para abrir el topic del usuario -> flujo de Message
         public async ValueTask<ISourceStream<Message>> SubscribeToMessageReceived(
             [Service] ITopicEventReceiver receiver,
             [Service] IHttpContextAccessor httpContextAccessor)
@@ -36,6 +38,7 @@ namespace OneITB.GraphQL.Subscriptions
         [Subscribe(With = nameof(SubscribeToMessageReceived))]
         public Message MessageReceived([EventMessage] Message message) => message;
 
+        // NameIdentifier -> exige un GUID para abrir el topic del usuario -> flujo de Notification
         public async ValueTask<ISourceStream<Notification>> SubscribeToNotificationReceived(
             [Service] ITopicEventReceiver receiver,
             [Service] IHttpContextAccessor httpContextAccessor)
@@ -52,6 +55,7 @@ namespace OneITB.GraphQL.Subscriptions
         [Subscribe(With = nameof(SubscribeToNotificationReceived))]
         public Notification NotificationReceived([EventMessage] Notification notification) => notification;
 
+        // ITopicEventReceiver -> abre el topic compartido JobOfferTopics.Created -> flujo de JobOffer
         public async ValueTask<ISourceStream<JobOffer>> SubscribeToJobOfferCreated(
             [Service] ITopicEventReceiver receiver)
         {
