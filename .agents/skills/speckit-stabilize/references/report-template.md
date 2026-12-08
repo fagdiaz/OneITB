@@ -16,8 +16,9 @@
 | `frontend-vite-build` | {{STATUS_GATE_4}} | P0 | {{SUMMARY_GATE_4}} |
 | `backend-regression-suite` | {{STATUS_GATE_5}} | P0 | {{SUMMARY_GATE_5}} |
 | `frontend-regression-suite` | {{STATUS_GATE_6}} | P0 | {{SUMMARY_GATE_6}} |
-| `ef-pending-model-changes` | {{STATUS_GATE_7}} | P1 | {{SUMMARY_GATE_7}} |
-| `speckit-dod-compliance` | {{STATUS_GATE_8}} | P2 | {{SUMMARY_GATE_8}} |
+| `frontend-oxlint-check` | {{STATUS_GATE_7}} | P1 | {{SUMMARY_GATE_7}} |
+| `ef-pending-model-changes` | {{STATUS_GATE_8}} | P1 | {{SUMMARY_GATE_8}} |
+| `speckit-dod-compliance` | {{STATUS_GATE_9}} | P0 | {{SUMMARY_GATE_9}} |
 
 ---
 

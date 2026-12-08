@@ -1,15 +1,15 @@
 ---
 name: "speckit-debugger"
-description: "Specialized runtime debugging, error interception, and reference reconciliation skill for OneITB23 (.NET 8 + React 18). Inspects live runtime logs (Vite task logs, Kestrel logs, GlobalErrorBoundary UUIDs), detects undeclared variables and Apollo query mismatches, and reconciles components against reference implementations like F:\\React\\cv-builder."
+description: "Specialized runtime debugging, error interception, and reference reconciliation skill for OneITB23 (.NET 8 + React 18). Inspects live runtime logs (Vite task logs, Kestrel logs, GlobalErrorBoundary UUIDs), detects undeclared variables and Apollo query mismatches, and reconciles CV print styling against canonical reference implementations when available."
 compatibility: "Requires Node.js, Vite, and OneITB23 project structure."
 metadata:
   author: "OneITB23 Architecture Team"
-  source: "skills/speckit-debugger/SKILL.md"
+  source: ".agents/skills/speckit-debugger/SKILL.md"
 ---
 
 # Speckit Debugger & Runtime Reconciliation Skill
 
-This skill is designed for high-reasoning debugger agents (e.g. Claude Sonnet Thinking) to diagnose and fix real runtime errors in OneITB23 that static audits or unit test mocks fail to catch.
+This skill is designed for high-reasoning debugger agents under Constitution `v2.1.0` §X (`Pool B: Gemini 4 Neon/Carbon Alto`, `Pool C: Claude Sonnet/Opus Alto`, or `Pool A: 6.2 Sol Alto`) to diagnose and fix real runtime errors in OneITB23 that static audits or unit test mocks fail to catch.
 
 ## Core Protocols
 
@@ -22,12 +22,10 @@ When the UI displays `Código: <UUID>`:
    - Apollo `skip` query violations: calling `refetch()` on a query that was skipped.
    - Undefined prop accesses or broken imports.
 
-### Protocol 2: Reference Implementation Reconciliation (`F:\React\cv-builder`)
+### Protocol 2: CV Builder & ATS Print Reconciliation (Optional External Reference)
 When restoring or verifying the CV Builder & ATS Print Engine:
-1. `F:\React\cv-builder` is the canonical Ground Truth for CV preview and print formatting.
-2. Inspect:
-   - `F:\React\cv-builder\src\index.css`: Check `@page { size: A4; margin: 12mm; }`, `.resume-print-target`, `.resume-theme-*`, and layout utilities.
-   - `F:\React\cv-builder\src\components\resume\ResumePreview.tsx`: Check A4 scale formulas, CSS pixel/mm ratios, section dividers, and print classes.
+1. Treat the repository's `FrontEnd/OneItb-FE/src/index.css` and `CVATSPrintTemplate.tsx` as the portable source of truth; if an external local reference repo (`cv-builder`, e.g. on the author's desktop workstation) is present, it may be consulted read-only for layout parity.
+2. Verify `@page { size: A4; margin: 12mm; }`, `.resume-print-target`, `.resume-theme-*`, A4 scale formulas, CSS pixel/mm ratios, section dividers, and clean print pagination.
 3. Integrate only what OneITB needs: clean A4 ATS print styling, theme classes, and proper page flow into `FrontEnd/OneItb-FE/src/index.css` and `CVATSPrintTemplate.tsx`.
 
 ### Protocol 3: Realtime Concurrency & WebSocket Subscriptions

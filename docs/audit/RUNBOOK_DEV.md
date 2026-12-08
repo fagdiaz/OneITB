@@ -2,7 +2,7 @@
 
 | Dato de control | Valor |
 |---|---|
-| **Última revisión contra repositorio** | 16 de noviembre de 2026 |
+| **Última revisión contra repositorio** | 7 de diciembre de 2026 (instalador guiado/offline `7ca8fb6`/`e3d1421` y baseline `837/837` + `11/11` SQL) |
 | **Entorno local canónico** | Windows + PowerShell + SQL Server 2022 en Docker |
 | **Backend** | `https://localhost:44397` y `http://localhost:5000` mediante perfil `OneITB` |
 | **Frontend** | `http://localhost:5173` mediante Vite |
@@ -24,9 +24,14 @@ Para iniciar el entorno ordinario de desarrollo o evaluación en una máquina pr
 configurada, **sin destruir ni resetear los datos locales**:
 
 > [!NOTE]
-> Si es la primera vez que se instala el proyecto en una máquina limpia, completar
-> primero la preparación inicial de las secciones 2 y 3 (variables de entorno `.env`,
-> configuración de user-secrets, restore de dependencias y migración inicial de EF Core).
+> **Instalación guiada y arranque automatizado en Windows (`7ca8fb6` / `e3d1421`):** para
+> estaciones nuevas, notebooks de defensa o entornos sin Internet (con kit offline), se
+> recomienda iniciar con `scripts/Instalar-OneITB23.cmd` (orquesta `scripts/setup-workstation.ps1`,
+> `scripts/start-workstation.ps1` y los módulos de `scripts/workstation-setup/`). Para generar
+> un kit offline en pendrive antes de la defensa, ejecutar `scripts/Preparar-Kit-Offline.cmd`
+> (`scripts/prepare-offline-kit.ps1`). Para comprobar prerrequisitos sin instalar, ejecutar
+> `scripts\Instalar-OneITB23.cmd -CheckOnly`. Si preferís preparación manual paso a paso,
+> completar las secciones 2 y 3.
 
 ### Paso 1: Iniciar SQL Server en Docker
 Abrir Docker Desktop y verificar/levantar el contenedor de base de datos en segundo plano:
@@ -228,14 +233,16 @@ Los gates usan `--no-restore`; esta preparación debe completarse primero.
 
 #### Regresión ordinaria y concurrencia SQL GOB-12
 
-Desde la raíz, después del restore, ejecutar la regresión ordinaria con el complemento
-de la categoría SQL. En `d8e45c2`, Local AGY informa 368/368 xUnit de regresión y
-357/357 Vitest en 67 archivos. La categoría SQL comprende diez casos adicionales:
-cinco de adjuntos privados y cinco de notas. No sumar pruebas descubiertas a pruebas
-aprobadas ni trasladar resultados de otra corrida.
+Desde la raíz, después del restore, ejecutar la regresión ordinaria excluyendo las
+categorías opt-in/canario y reportar la concurrencia SQL por separado. En el corte
+certificado vigente (`305fe2b`/`55156ca`), la línea base core es **`417/417` xUnit Release**
+y **`420/420` Vitest en `72` suites** (**`837/837` core**), más **`11/11` casos opt-in de
+concurrencia SQL (`GOB12SqlConcurrency`)** sobre SQL Server 2022 (`oneitb23-sql`).
+*(Corte histórico anterior en `d8e45c2`: `368/368` xUnit, `357/357` Vitest en 67 archivos y 10 casos SQL.)*
+No sumar pruebas descubiertas a pruebas aprobadas ni trasladar resultados de otra corrida.
 
 ```powershell
-dotnet test "API Graphql/Tests/Services.Tests/Services.Tests.csproj" -c Release --no-restore --filter "Category!=GOB12SqlConcurrency"
+dotnet test "API Graphql/Tests/Services.Tests/Services.Tests.csproj" -c Release --no-restore --filter "Category!=GOB12SqlConcurrency&Category!=GOB15BcryptBenchmark&Category!=VendorAdvisoryGHSA"
 ```
 
 Para la categoría SQL, provisionar una instancia SQL Server 2022 descartable y una
@@ -269,11 +276,11 @@ Esta suite comprueba el modelo sobre SQL Server. La aplicación de la cadena de
 migraciones se verifica aparte.
 
 Registrar en el manifiesto una fila por ejecución con SHA, filtro, entorno sin secretos,
-totales, fallos, omisiones, salida y limpieza. Para certificar los diez casos deben
+totales, fallos, omisiones, salida y limpieza. Para certificar los once casos deben
 pasar sin omisiones. Si la instancia no está disponible, registrar `BLOCKED` y
-mantener pendiente ese gate. El preflight invoca xUnit sin filtro: al ejecutarlo
-con la categoría incluida necesita la misma instancia y variables. Un resultado
-combinado no se suma otra vez al informe desglosado.
+mantener pendiente ese gate. El preflight oficial (`preflight_stabilize.ps1`) aplica
+el filtro canónico para la suite ordinaria y exige reportar `GOB12SqlConcurrency` por
+separado; un resultado combinado no se suma otra vez al informe desglosado.
 
 ### 3.4 Aplicar migraciones
 
@@ -615,6 +622,12 @@ según el gate del Roadmap.
 | `validate-local-infrastructure.ps1` | No | Redis + Mailpit en `-d` | No | Integración Redis/SMTP y suites completas |
 | `validate-demo-database.ps1` | Sí, temporal | Usa SQL existente | No, salvo fixtures que limpia | Inventario, seis roles y smoke de dominios |
 | `reset-demo-database.ps1 -ConfirmDatabaseReset` | Sí, temporal para seed | Usa SQL existente | **Sí** | Backup, drop, migración y seed canónico |
+| `Instalar-OneITB23.cmd` / `setup-workstation.ps1` | Sí (`start-workstation.ps1`, cierra con Enter) | Levanta `oneitb-sql` | No (protege copia local) | Instalación guiada Windows (clonar/actualizar/configurar, prerrequisitos, reanudación tras reinicio y arranque local; `-CheckOnly` solo verifica) |
+| `Preparar-Kit-Offline.cmd` / `prepare-offline-kit.ps1` | No | No | No | Empaqueta instaladores, paquetes y dependencias offline para contingencia en pendrive (`LG-03`) |
+| `Test-DefenseDemoReadiness.ps1` | No | Verifica SQL/entorno | No | Verificación rápida de pilares de preparación para la mesa |
+| `Invoke-BCryptWorkFactorBenchmark.ps1` | No | No | No | Calibración de costo BCrypt (`GOB15BcryptBenchmark` / `PR-05`) |
+| `run-cf05-live-validation.ps1` / `run-cf05-ui-live-validation.ps1` | Sí, temporal | Usa SQL existente | No | Validación realtime WebSocket y recorrido UI multi-sesión (`CF-05`) |
+| `verify-ci-gating.mjs` | No | No | No | Verificación estática de paridad de compuertas CI (`oxlint@1.94.0` y filtros) |
 
 ### 9.2 Gate estático predefensa
 

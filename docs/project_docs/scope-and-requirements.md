@@ -2,7 +2,7 @@
 
 | Dato de control | Valor |
 |---|---|
-| **Última revisión contra código** | 2026-08-05 |
+| **Última revisión contra código** | 2026-12-07 |
 | **Stack de referencia** | .NET 8, EF Core 8, HotChocolate 14, React 18, Apollo Client 3, Tailwind CSS 4 y SQL Server 2022 |
 | **Estado del alcance contabilizado** | 117/117 ítems: 109 funcionales/operativos y 8 remediaciones de auditoría |
 | **Clasificación** | Release Candidate académico, core Feature Complete y Code Freeze operativo local |
@@ -62,11 +62,11 @@ servicio público con SLA, soporte 24x7, SIU real ni cloud institucional aprovis
 | Identidad y cuentas | Registro local, login, lockout, JWT, Magic Link y Microsoft Entra opcional | Local verificado; Entra real aceptado hasta onboarding/muro, con cierre de cancelación/logout/segunda cuenta pendiente |
 | Perfil y CV | Perfil relacional, avatar, contacto, experiencia, educación, proyectos, aptitudes, idiomas, carreras y privacidad | Implementado; recorridos locales y contratos cubiertos por etapas |
 | Carreras y materias | Carreras, materias, año, correlatividades y asociaciones de usuario | Contrato/runtime sobre base demo reconstruida |
-| Muro social | Feed paginado, búsqueda, comentarios, respuestas, menciones, reacciones, reportes, seguidores, bloqueos y adjuntos | Implementado y aceptado por etapas; regresión manual final pendiente |
-| Mensajería | Conversaciones uno a uno, historial, lectura, búsqueda, badges y eventos WebSocket | Persistencia verificada; handshake final con dos navegadores pendiente |
-| Académico | Recursos, progreso/notas, constancias, preferencias, SIU mock y notificaciones | Implementado localmente; SIU productivo fuera de alcance |
-| Administración y moderación | Usuarios, roles, carreras, materias, reportes, hide/restore, silenciamiento y auditoría | Implementado; recorrido visual Moderador/Admin pendiente antes de la defensa |
-| Bolsa de Trabajo | Ofertas, postulaciones, Gestor de Ofertas y Postulaciones y alertas | Implementado; SMTP público y regresión visual B2B pendientes |
+| Muro social | Feed paginado, búsqueda, comentarios, respuestas, menciones, reacciones, reportes, seguidores, bloqueos y adjuntos | Implementado y validado en `CF-04` / `MOD-00` (6/6 roles en vivo) |
+| Mensajería | Conversaciones uno a uno, historial, lectura, búsqueda, badges, adjuntos privados (`/api/message-attachments/{attachmentId}`) y eventos WebSocket | Persistencia y handshake WebSocket con dos navegadores aislados certificados en `CF-05` + `11/11` SQL `GOB12SqlConcurrency` |
+| Académico | Recursos, progreso/notas, constancias, preferencias, SIU mock y notificaciones | Implementado y validado en `CF-04` / `MOD-00`; SIU productivo fuera de alcance |
+| Administración y moderación | Usuarios, roles, carreras, materias, reportes, hide/restore, silenciamiento y auditoría | Validado en `CF-04` y `MOD-00` (Moderador + 7/7 pestañas Admin) |
+| Bolsa de Trabajo | Ofertas, postulaciones con captura inmutable `JobApplicationCv`, Gestor de Ofertas y Postulaciones y alertas | Validado localmente en `CF-04` / `MOD-00`; SMTP público y recorrido externo completo B2B pendientes (`PR-01`/`RR-06`) |
 | Onboarding empresarial | Solicitud pública, revisión Admin, aprovisionamiento `Empleador`, Outbox y bienvenida | Implementado localmente con anti-enumeración y correo `.eml` |
 | Operación | Docker, SQL, Redis/Mailpit locales, storage configurable, scripts de gates y seed demo | Base local aceptada; proveedores públicos no aceptados |
 
@@ -323,11 +323,13 @@ evolución posterior y no una brecha de privilegios cross-career del corte técn
 ### 9.3 Gates conocidos que no son defectos de código local
 
 - `GAP-EXT-01`: Microsoft Entra real alcanzó onboarding/muro; restan cancelación/error,
-  logout y aislamiento con una segunda cuenta institucional.
-- `GAP-EXT-02`: SMTP, Redis administrado y Cloudinary requieren secretos/ambiente.
-- `GAP-QA-01`: seis roles, realtime y B2B necesitan regresión manual sobre el SHA final.
-- `GAP-EXT-03`: BCrypt debe medirse en hardware productivo.
-- `GAP-SEC-01`: antivirus/CDR permanece fuera del MVP.
+  logout y aislamiento con una segunda cuenta institucional (`PR-04`).
+- `GAP-EXT-02`: SMTP, Redis administrado y Cloudinary requieren secretos/ambiente (`PR-01`–`PR-03`).
+- `GAP-QA-01`: seis roles (`CF-04`, `MOD-00`) y realtime con dos sesiones aisladas (`CF-05`) fueron
+  certificados localmente; resta el recorrido B2B externo completo en `RR-06`.
+- `GAP-EXT-03`: BCrypt fue medido en hardware de defensa (`PR-05` `[x] [V]`, `PASS_SCREENING`,
+  costo 12 p50=242 ms); repetir benchmark si se migra a un servidor productivo distinto.
+- `GAP-SEC-01`: antivirus/CDR permanece fuera del MVP (`PR-07`).
 
 Los hallazgos `GAP-AUTH-01` y `GAP-AUTH-02` están cerrados con pruebas automatizadas. Los
 gates externos no invalidan una defensa local controlada, pero impiden afirmar aceptación

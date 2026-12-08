@@ -1,13 +1,13 @@
 # Manifiesto de Figuras y Trazabilidad Editorial — OneITB23
 
-**Versión del manifiesto:** 2.0 (Normalización APA 7 y cobertura de 39 entidades EF Core)
-**Fecha de actualización:** 2026-12-01
-**Estado:** PREPARACIÓN PROVISIONAL `MOD-01` (sujeto a reconciliación final tras `MOD-00` y ratificación de Canal 1 `6.2 Astra`)
-**Norma aplicable:** APA 7.ª edición (numeración arábiga correlativa `Figura 1`..`Figura 29`, **Figura X** en negrita + título en *cursiva* arriba + *Nota.* en cursiva debajo) y hoja A4 con márgenes `25,4 mm` (caja útil: `159,2 × 246,2 mm`; resolución efectiva exigida ≥300 DPI al tamaño físico colocado).
+**Versión del manifiesto:** 3.2 (Sincronizado con `scripts/docs-build/figures.manifest.json` y Memoria `v3.2`, 30 figuras APA 7)
+**Fecha de actualización:** 2026-12-07
+**Estado:** VIGENTE (`v3.2` — consolidado en `882a797`, 30 figuras incrustadas + 3 logos de portada)
+**Norma aplicable:** APA 7.ª edición (numeración arábiga correlativa `Figura 1`..`Figura 30`, **Figura X** en negrita + título en *cursiva* arriba + *Nota.* en cursiva debajo) y hoja A4 con márgenes `25,4 mm` (caja útil: `159,2 × 246,2 mm`; resolución efectiva exigida ≥300 DPI al tamaño físico colocado).
 
 ---
 
-## Tabla A — Catálogo Maestro de Figuras Incrustadas en la Memoria (`Figura 1` a `Figura 29`)
+## Tabla A — Catálogo Maestro de Figuras Incrustadas en la Memoria (`Figura 1` a `Figura 30`)
 
 | APA 7 | ID legado | Sección en Memoria | Fuente editable | Archivo renderizado destino | Colocación A4 (mm) | Píxeles mínimos (≥300 DPI) | Estado actual |
 |---:|---|---|---|---|---|---|---|
@@ -29,30 +29,32 @@
 | **Figura 16** | Fig M3 | §3.5 Interfaces — Muro Académico Real | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-03-feed.png` | 152,4 × 95,3 (16:10) | 1024 × 640 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` y QA visual PASS |
 | **Figura 17** | Fig M4 | §3.5 Interfaces — Compositor con Adjuntos | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-04-compositor.png` | 152,4 × 95,3 (16:10) | 1024 × 640 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` y QA visual PASS |
 | **Figura 18** | Fig M5 | §3.5 Interfaces — Perfil, Avatar y CV ATS | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-05-perfil.png` | 152,4 × 95,3 (16:10) | 1024 × 640 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` y QA visual PASS |
-| **Figura 19** | Fig M6 | §3.5 Interfaces — Hub Académico y Notas | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-06-academico.png` | 152,4 × 95,3 (16:10) | 1024 × 640 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` y QA visual PASS/WARN menor |
-| **Figura 20** | Fig M7 | §3.5 Interfaces — Mensajería Privada RT | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-07-chat.png` | 152,4 × 127,3 | 958 × 800 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` (retoma limpia) |
-| **Figura 21** | Fig M8 | §3.5 Interfaces — Bolsa de Empleo B2B | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-08-empleos.png` | 152,4 × 95,3 (16:10) | 1024 × 640 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` y QA visual PASS |
-| **Figura 22** | Fig M9 | §3.5 Interfaces — Gestor de Postulaciones | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-09-postulaciones.png` | 152,4 × 95,3 (16:10) | 1024 × 640 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` (retoma `y=0`) |
-| **Figura 23** | Fig M10 | §3.5 Interfaces — Panel Admin y Moderación | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-10-admin.png` | 152,4 × 95,3 (16:10) | 1024 × 640 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` y QA visual PASS/WARN menor |
-| **Figura 24** | Fig 12 | §4.1 Arquitectura de Componentes | `diagramas_fuente/memoria/08-arquitectura-componentes.mmd` | `diagramas/08-arquitectura-componentes.png` | 150 × 205 (Vertical) | ≥ 1772 × 2421 | Generado y QA visual PASS (`MOD-03`) |
-| **Figura 25** | Fig 13 | §4.2 Arquitectura de Despliegue | `diagramas_fuente/memoria/09-arquitectura-despliegue.mmd` | `diagramas/09-arquitectura-despliegue.png` | 159,2 × 105 (~1.5:1) | ≥ 1880 × 1240 | Generado y QA visual PASS (`MOD-03`) |
-| **Figura 26** | Fig 14 | §5.1 Calendarización Gantt | `diagramas_fuente/memoria/10-calendarizacion-gantt.mmd` | `diagramas/10-calendarizacion-gantt.png` | 159,2 × 105 (Horizontal) | ≥ 1880 × 1240 | Generado y QA visual PASS (`MOD-03`) |
-| **Figura 27** | *(nuevo)* | §7.10 Anexo — Cronograma Macro 2023–2026 | `diagramas_fuente/drawio/11-cronograma-macro-2023-2026.drawio` | `diagramas/11-cronograma-macro-2023-2026.png` | 159,2 × 100 | ≥ 1880 × 1181 | Generado `DF-04` y QA visual PASS (`MOD-03`) |
-| **Figura 28** | *(nuevo)* | §7.10 Anexo — Calendario Scrum (2 Semanas) | `diagramas_fuente/drawio/12-calendario-scrum-dos-semanas.drawio` | `diagramas/12-calendario-scrum-dos-semanas.png` | 159,2 × 100 | ≥ 1880 × 1181 | Generado `DF-04` y QA visual PASS (`MOD-03`) |
-| **Figura 29** | *(nuevo)* | §7.10 Anexo — Red PERT y Ruta Crítica | `diagramas_fuente/drawio/13-red-pert-ruta-critica.drawio` | `diagramas/13-red-pert-ruta-critica.png` | 159,2 × 100 | ≥ 1880 × 1181 | Generado `DF-04` y QA visual PASS (`MOD-03`) |
+| **Figura 19** | *(nuevo `v3.2`)* | §3.5 Interfaces — Ejemplo Impreso de CV ATS A4 | Captura / render CV ATS (`882a797`) | `assets/mockups/mockup-05b-cv-ats-ejemplo.png` | Hoja A4 vertical | Integrado en `figures.manifest.json` (`v3.2`) | Integrado en `v3.2` (`882a797`); pendiente delta visual `MOD-06` |
+| **Figura 20** | Fig M6 | §3.5 Interfaces — Hub Académico y Notas | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-06-academico.png` | 152,4 × 95,3 (16:10) | 1024 × 640 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` y QA visual PASS/WARN menor |
+| **Figura 21** | Fig M7 | §3.5 Interfaces — Mensajería Privada RT | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-07-chat.png` | 152,4 × 127,3 | 958 × 800 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` (retoma limpia) |
+| **Figura 22** | Fig M8 | §3.5 Interfaces — Bolsa de Empleo B2B | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-08-empleos.png` | 152,4 × 95,3 (16:10) | 1024 × 640 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` y QA visual PASS |
+| **Figura 23** | Fig M9 | §3.5 Interfaces — Gestor de Postulaciones | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-09-postulaciones.png` | 152,4 × 95,3 (16:10) | 1024 × 640 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` (retoma `y=0`) |
+| **Figura 24** | Fig M10 | §3.5 Interfaces — Panel Admin y Moderación | Captura en vivo `v1.0.0-rc` | `assets/mockups/mockup-10-admin.png` | 152,4 × 95,3 (16:10) | 1024 × 640 *(tope webview; opt. 2880×1800 imprenta)* | Capturado en vivo `MOD-04` y QA visual PASS/WARN menor |
+| **Figura 25** | Fig 12 | §4.1 Arquitectura de Componentes | `diagramas_fuente/memoria/08-arquitectura-componentes.mmd` | `diagramas/08-arquitectura-componentes.png` | 150 × 205 (Vertical) | ≥ 1772 × 2421 | Generado y QA visual PASS (`MOD-03`) |
+| **Figura 26** | Fig 13 | §4.2 Arquitectura de Despliegue | `diagramas_fuente/memoria/09-arquitectura-despliegue.mmd` | `diagramas/09-arquitectura-despliegue.png` | 159,2 × 105 (~1.5:1) | ≥ 1880 × 1240 | Generado y QA visual PASS (`MOD-03`) |
+| **Figura 27** | Fig 14 | §5.1 Calendarización Gantt | `diagramas_fuente/memoria/10-calendarizacion-gantt.mmd` | `diagramas/10-calendarizacion-gantt.png` | 159,2 × 105 (Horizontal) | ≥ 1880 × 1240 | Generado y QA visual PASS (`MOD-03`) |
+| **Figura 28** | *(nuevo)* | §7.10 Anexo — Cronograma Macro 2023–2026 | `diagramas_fuente/drawio/11-cronograma-macro-2023-2026.drawio` | `diagramas/11-cronograma-macro-2023-2026.png` | 159,2 × 100 | ≥ 1880 × 1181 | Generado `DF-04` y QA visual PASS (`MOD-03`) |
+| **Figura 29** | *(nuevo)* | §7.10 Anexo — Calendario Scrum (2 Semanas) | `diagramas_fuente/drawio/12-calendario-scrum-dos-semanas.drawio` | `diagramas/12-calendario-scrum-dos-semanas.png` | 159,2 × 100 | ≥ 1880 × 1181 | Generado `DF-04` y QA visual PASS (`MOD-03`) |
+| **Figura 30** | *(nuevo)* | §7.10 Anexo — Red PERT y Ruta Crítica | `diagramas_fuente/drawio/13-red-pert-ruta-critica.drawio` | `diagramas/13-red-pert-ruta-critica.png` | 159,2 × 100 | ≥ 1880 × 1181 | Generado `DF-04` y QA visual PASS (`MOD-03`) |
 
-> **Nota sobre logos de portada (no numerados como figuras APA 7):**
-> - `assets/logo-beltran-oficial.jpg` (`772×331 px`): colocar a ancho máximo **`2.55 in` (`64.8 mm`)** para mantener ≥300 DPI efectivos (antes se escalaba a `4.5 in` -> 172 DPI).
-> - `assets/logo-ba-educacion.jpg` (`1626×381 px`): colocado a `2.2 in` (`55.9 mm`) conserva `739 DPI` efectivos.
+> **Nota sobre logos de portada (no numerados como figuras APA 7, anchos definidos en `scripts/docs-build/figures.manifest.json` `v3.2`):**
+> - `assets/logo-beltran-oficial.jpg` (`2.15 in`)
+> - `assets/logo-ba-educacion.jpg` (`1.95 in`)
+> - `assets/logo-oneitb.png` (`1.65 in`, incorporado en `882a797`)
 
 ---
 
 ## Tabla B — Paquete Técnico Complementario (`diagramas_fuente/tecnicos/`, No Incrustado en Memoria Impresa)
 
-Fuentes Mermaid técnicas `01` a `13` provenientes de `docs/academic/04-design-diagrams.md` conservadas como respaldo técnico del repositorio; requieren sincronización con el inventario real de **39 entidades EF Core** en `MOD-03` y no reemplazan a las figuras numeradas de la Tabla A.
+Fuentes Mermaid técnicas `01` a `13` provenientes de `docs/academic/04-design-diagrams.md` conservadas como respaldo técnico del repositorio (39 entidades / 67 FKs); no reemplazan a las 30 figuras numeradas de la Tabla A.
 
 ---
 
-## Política de Retiro Seguro de Activos Heredados
+## Retiro de Activos Heredados (Completado)
 
-- `assets/infografia-oneitb-oficial.png`, los 4 renders monolíticos no referenciados (`02`, `03`, `04`, `07`) y el duplicado heredado `diagramas_fuente/EXPORT_CHECKLIST.md` **NO se eliminan** en `MOD-01`/`MOD-02`: se retiran exclusivamente en **`MOD-05A`** una vez que toda la toolchain versionada y los Markdown apunten a los activos nuevos.
+- Los 16 binarios legados huérfanos (`assets/infografia-oneitb-oficial.png`, `oneitb-infografia.png`, `02/03/04/07`, `07a/b/c` previos) y el duplicado `diagramas_fuente/EXPORT_CHECKLIST.md` fueron retirados con `git rm` en el commit `5ea6b18`.

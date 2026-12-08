@@ -161,7 +161,7 @@ Every task MUST strictly follow this format:
 **Examples**:
 
 - ✅ CORRECT: `- [ ] T001 Create project structure per implementation plan`
-- ✅ CORRECT: `- [ ] T005 [P] Add focused authorization tests in API Graphql/OneITB.Tests/AuthTests.cs`
+- ✅ CORRECT: `- [ ] T005 [P] Add focused authorization tests in API Graphql/Tests/Services.Tests/AuthTests.cs`
 - ✅ CORRECT: `- [ ] T012 [P] [US1] Add the entity mapping in API Graphql/Data/OneItbContext.cs`
 - ✅ CORRECT: `- [ ] T014 [US1] Implement the UI flow in FrontEnd/OneItb-FE/src/Components/example/Feature.jsx`
 - ❌ WRONG: `- [ ] Create User model` (missing ID and Story label)

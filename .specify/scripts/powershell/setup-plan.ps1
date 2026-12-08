@@ -23,6 +23,11 @@ if ($Help) {
 # Get all paths and variables from common functions
 $paths = Get-FeaturePathsEnv
 
+# Protected Git branches (main/master) are always blocked even when feature.json is pinned.
+if (-not (Test-NotProtectedGitBranch -RepoRoot $paths.REPO_ROOT -HasGit:$paths.HAS_GIT)) {
+    exit 1
+}
+
 # If feature.json pins an existing feature directory, branch naming is not required.
 if (-not (Test-FeatureJsonMatchesFeatureDir -RepoRoot $paths.REPO_ROOT -ActiveFeatureDir $paths.FEATURE_DIR)) {
     if (-not (Test-FeatureBranch -Branch $paths.CURRENT_BRANCH -HasGit $paths.HAS_GIT)) {

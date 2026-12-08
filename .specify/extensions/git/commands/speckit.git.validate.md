@@ -26,7 +26,7 @@ Accept these patterns:
 
 1. **Sequential**: `^[0-9]{3,}-` (e.g., `001-feature-name`, `042-fix-bug`, `1000-big-feature`)
 2. **Timestamp**: `^[0-9]{8}-[0-9]{6}-` (e.g., `20260319-143022-feature-name`)
-3. **Codex-prefixed**: `^codex/(?:[0-9]{3,}-)?[a-z0-9][a-z0-9-]*$` (e.g., `codex/200-entra-redirect-auth`)
+3. **Team / Release prefixed**: `^(?:codex|feature|release)/(?:[0-9]{3,}-|[0-9]{4}-[0-9]{2}-[0-9]{2}-)?[a-z0-9][a-z0-9-]*$` (e.g., `codex/200-entra-redirect-auth`, `release/2026-11-19-etapa-final-code-freeze`) — or any reviewed non-protected branch when `.specify/feature.json` pins an existing feature directory (never `main` or `master`).
 
 ## Execution
 

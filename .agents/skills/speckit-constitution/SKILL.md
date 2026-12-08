@@ -81,7 +81,7 @@ Follow this execution flow:
    - Read `.specify/templates/plan-template.md` and ensure any "Constitution Check" or rules align with updated principles.
    - Read `.specify/templates/spec-template.md` for scope/requirements alignment—update if constitution adds/removes mandatory sections or constraints.
    - Read `.specify/templates/tasks-template.md` and ensure task categorization reflects new or removed principle-driven task types (e.g., observability, versioning, testing discipline).
-   - Read `.agents/skills/speckit-*/SKILL.md`, `AGENTS.md`, and `GUIA_SPECKIT.md` to verify that operational guidance follows the updated principles.
+   - Read `.agents/skills/speckit-*/SKILL.md`, `.agents/skills/agent-*/SKILL.md`, `AGENTS.md`, `GUIA_SPECKIT.md`, and `docs/project_docs/MULTI_AGENT_FRAMEWORK.md` to verify that operational guidance follows the updated principles.
    - Read affected canonical runtime guidance (`README.md`, `docs/audit/RUNBOOK_DEV.md`, and `docs/audit/DOCUMENTATION_STATUS.md`). Update only references actually changed by the amendment.
 
 5. Produce a Sync Impact Report (prepend as an HTML comment at top of the constitution file after update):

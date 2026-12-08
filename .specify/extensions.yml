@@ -1,7 +1,7 @@
 installed:
 - git
 settings:
-  # OneITB23 Constitution 1.5.0 forbids automatic Git mutations.
+  # OneITB23 Constitution 2.1.0 forbids automatic Git mutations.
   auto_execute_hooks: false
 hooks:
   before_constitution:

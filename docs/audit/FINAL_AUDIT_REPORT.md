@@ -2,11 +2,11 @@
 
 | Dato de control | Valor |
 |---|---|
-| **Fecha de corte documental** | Noviembre de 2026 (actualización canónica post-DOC-07) |
-| **Stack auditado** | .NET 8, EF Core 8, HotChocolate 14, React 18, Apollo Client 3, SQL Server 2022 en Docker |
+| **Fecha de corte documental** | 2026-12-07 (reconciliación canónica sobre corte `305fe2b`/`55156ca` y Memoria `v3.2` `882a797`) |
+| **Stack auditado** | .NET 8, EF Core 8.0.6, HotChocolate 14.2.0, React 18, Apollo Client 3.7, Vite 8, Tailwind CSS 4, SQL Server 2022 en Docker |
 | **Estado funcional del roadmap** | 100%: 117/117 ítems, compuesto por 109 ítems funcionales/operativos y 8 remediaciones de auditoría |
 | **Distribución de evidencia** | 46 ítems verificados `[V]` y 71 implementados `[I]` |
-| **Corte técnico documentado** | Línea base core certificada de 803 pruebas (396 backend Release xUnit + 407 frontend Vitest en 71 suites) en revisión `6cd5295` (`evidencias/PREFLIGHT_CERTIFIED_6cd5295.json`), 11 pruebas opt-in de concurrencia SQL (`a62c4e3`), 38 migraciones sin drift; tag `v1.0.0-rc` registrado sobre `d806822` (candidato inmutable `37ed360`) y verificado en `origin` (`9faddd9`) |
+| **Corte técnico documentado** | Línea base core certificada vigente de **`837/837` pruebas** (**`417`** backend Release xUnit + **`420`** frontend Vitest en `72` suites, `oxlint 0/0`) y **`11/11` concurrencia SQL** sobre SHA limpio `305fe2b` (`55156ca`, `evidencias/PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json` y `evidencias/SQL_CONCURRENCY_MOD08_2026-12-02.md`), 39 entidades / 67 FKs / 38 migraciones sin drift; cortes históricos: `829` (`1b92b58`), `803` (`6cd5295`) y tag `v1.0.0-rc` (`d806822` / `37ed360`, publicado en `origin` `9faddd9`) |
 | **Clasificación recomendada** | **Release Candidate académico, core Feature Complete y Code Freeze operativo local** |
 | **Producción pública** | No certificada: conserva gates externos, operativos y de seguridad en profundidad |
 
@@ -40,13 +40,16 @@ composición de marca/tema e integridad reproducible de la fuente de iconos.
 El sistema mantiene la clasificación de **Release Candidate académico en un entorno
 controlado**. La mesa planificada para el 7 de agosto de 2026 no ocurrió porque no se
 completaron a tiempo la documentación final, el refinamiento/cierre y la auditoría manual.
-En noviembre de 2026, se completaron y certificaron las compuertas CF-01 a CF-05 (incluyendo
-recorrido guiado de los seis roles institucionales en CF-04 y validación en tiempo real
-multi-sesión unmocked en CF-05), se registró el tag `v1.0.0-rc` sobre `d806822` (candidato
-inmutable `37ed360`) y se verificó su publicación remota en `origin` (objeto `9faddd9`),
-quedando consolidado el Manifiesto oficial (`CANDIDATE_MANIFEST_RC.md`) y la materialización
-de la memoria técnica de 63 páginas con sus hallazgos ratificados bajo DF-05/DF-06 (DOC-07).
-La aceptación final de imprenta permanece condicionada a los controles editoriales del checklist y a la muestra física LG-01. La mesa oficial quedó inscripta y aceptada en SIU Guaraní para el **viernes 11 de diciembre de 2026, de 18:00 a 22:00** (**Tercer Turno Diciembre 2026**, *Prácticas Profesionalizantes III Regular TN*, ISFT N.º 197 Sede Avellaneda). No corresponde declararlo listo para producción pública hasta validar
+En noviembre y diciembre de 2026, se completaron y certificaron las compuertas `CF-01` a `CF-06`
+(recorrido de los seis roles en `CF-04` y `MOD-00`, validación realtime multi-sesión en `CF-05`,
+tag `v1.0.0-rc` sobre `d806822` / `origin` `9faddd9`), el hardening quirúrgico GraphQL (`d715598`),
+el cierre de hallazgos modulares `A1–A3` y `OBS-02` (`8952144`, ratificado por auditoría cross-family
+con **`837/837` core + `11/11` SQL** sobre `305fe2b`/`55156ca`) y la consolidación de la Memoria Técnica
+`v3_OFICIAL` en su edición `v3.2` de **84 páginas** (`882a797`, pendiente acta visual delta `MOD-06`
+previa a imprenta `LG-01`; la edición previa `v3.0` de 73 págs. aprobó `73/73` págs. sin bloqueantes).
+La mesa oficial quedó inscripta y aceptada en SIU Guaraní para el **viernes 11 de diciembre de 2026,
+de 18:00 a 22:00** (**Tercer Turno Diciembre 2026**, *Prácticas Profesionalizantes III Regular TN*,
+ISFT N.º 197 Sede Avellaneda). No corresponde declararlo listo para producción pública hasta validar
 proveedores reales, Microsoft Entra con una cuenta organizacional, observabilidad de destino y
 controles adicionales de archivos.
 
@@ -131,7 +134,7 @@ Son condiciones pendientes para aceptación manual, piloto institucional o produ
 |---|---|---|---|---|---|---|---|
 | `RR-01` | SMTP, Redis administrado y Cloudinary no probados con secretos/proveedores reales | Medio operativo | `[B]` | Ejecutar smokes en ambiente seguro, registrar endpoint/versión/resultado sin exponer secretos y probar fallback/fallo | `PR-01` a `PR-03` | No | Sí |
 | `RR-02` | Microsoft Entra conserva casos pendientes de aceptación con cuenta Microsoft 365 real | Medio para SSO institucional | `[I]` | Éxito real hasta onboarding/muro verificado el 2026-08-04; completar cancelación/error, logout y aislamiento de segunda cuenta | `PR-04` | No | Sí, si SSO forma parte del despliegue |
-| `RR-03` | Costo BCrypt 12 no medido sobre hardware productivo objetivo | Medio | `[I]` | Medir p50/p95 de registro/login, uso de CPU y concurrencia; ajustar dentro del rango aprobado sin degradar hashes existentes | `PR-05` | No | Sí |
+| `RR-03` | Costo BCrypt 12 calibración en hardware objetivo | Cerrado local (`[V]`) / revalidar en prod | `[V]` | Ejecutado en hardware de defensa (`PR-05`, `evidencias/bcrypt-report.json`, `PASS_SCREENING`: costo 12 p50=242 ms <= 500 ms); repetir si cambia hardware productivo | `PR-05` | No | Solo si cambia hardware destino |
 | `RR-04` | Recorrido visual completo del rol Moderador | Cerrado | `[V]` | Validado en CF-04 (`evidencias/CF04_ROLE_WALKTHROUGH.md`): hide/restore, mute, reportes, denegaciones Admin-only, auditoría de moderación y consola limpia | `CF-04` | No | No |
 | `RR-05` | Handshake WebSocket con dos navegadores/perfiles aislados | Cerrado | `[V]` | Validado en CF-05 (`evidencias/CF05_REALTIME_VALIDATION.md`): conexión 3ms, reconexión 1006, aislamiento de topics sin fugas observadas, badges reactivos y purga de caché Apollo en logout, respaldado por 22 tests | `CF-05` | No | No |
 | `RR-06` | Regresión visual B2B de solicitud y gestión empresarial pendiente | Bajo funcional | `[I]` | EMP-01..04 validó cuenta existente, vacantes y postulantes ATS; resta recorrer en vivo el circuito externo `/empleos/solicitud`, aprobación/rechazo Admin, alta y entrega local | `CF-04` / `PR-08` | No | Sí |
@@ -141,29 +144,23 @@ Son condiciones pendientes para aceptación manual, piloto institucional o produ
 | `RR-10` | Preflight integral y suites automáticas vinculadas al SHA candidato congelado | Cerrado | `[V]` | Corte inmutable `37ed360` validado mediante preflight oficial certificado (`evidencias/PREFLIGHT_CERTIFIED_91d57f9.json` con `Certified: true`), 785 pruebas core (396 backend + 389 frontend) y 11 pruebas de concurrencia SQL sobre SQL Server 2022 | `CF-01`, `CF-03`, `CF-06` | No | No |
 | `RR-11` | `/uploads` local entrega objetos por URL directa sin autorización por recurso | Alto para piloto abierto | Aceptado solo para demo controlada | Migrar a storage privado con URL firmada o endpoint autorizado según ownership/carrera antes de admitir usuarios externos | `PR-03` y evolución de storage | No | Sí |
 | `RR-12` | TLS SQL, observabilidad y alertas no aceptados en un ambiente remoto | Alto operativo de destino | `[B]` | Inyectar cadena con certificado verificable, probar `/health/ready`, centralizar logs/métricas/traces y aprobar alertas/incident response | `PR-06` | No | Sí |
-| `RR-13` | La cardinalidad académica de Estudiante requería selección única y reconciliación de datos heredados | Bajo de aceptación | `[I]` | Spec 204 cerró los bypasses de onboarding, registro, perfil y mutación legacy con servicio transaccional y pruebas; resta repetir el recorrido Microsoft/onboarding/feed en el runtime recompilado | Spec 204 / `CF-04` | Sí hasta aceptación | Sí hasta aceptación |
-| `RR-14` | `/profile/edit` mostraba datos provisionales y no distinguía storage de asociación persistida | Bajo de aceptación | `[I]` | Specs 205/215 exigen snapshot completo, provider explícito, timeout/cancelación, avatar previo y 503 correlacionado; resta validar upload-save-refresh en navegador. Cloudinary real sigue separado en `PR-03` | Specs 205/215 / `CF-04` | Sí hasta aceptación | Sí hasta aceptación y `PR-03` |
-| `RR-15` | El header usaba un breakpoint fijo y el branding raster perdía contraste en dark mode | Bajo de aceptación visual | `[I]` | Spec 206 implementó overflow por ancho real, descriptores únicos y lockup sin bloom; ejecutar matriz por rol/ancho/tema/teclado | Spec 206 / `CF-04` | Sí hasta aceptación | Sí hasta aceptación |
-| `RR-16` | Tipografía, iconos y avatares fallback dependían de hosts externos | Bajo de aceptación offline | `[I]` | Spec 207 eliminó Google Fonts/cdnjs/ui-avatars, validó WOFF2 locales y preimpresión CV; ejecutar rutas offline y diálogo nativo de impresión/PDF | Spec 207 / `CF-04` | Sí hasta aceptación | Sí hasta aceptación |
-| `RR-17` | El CV usaba dos representaciones, altura A4 fija, overflow oculto y paginación DOM simulada | Bajo de interoperabilidad documental | `[I]` | Spec 208 unificó vista/edición en un documento semántico lineal, impresión aislada y analizador Poppler sin retención de PII. Ejecutar diálogo nativo y analizar un PDF real de dos páginas | Spec 208 / `CF-04` | Sí hasta aceptación del artefacto | Sí hasta aceptación del artefacto |
-| `RR-18` | Un proceso backend antiguo podía servir un schema sin `confirmStudentCareer` | Bajo operativo local | `[I]` | Specs 209/213 agregaron introspección, build header y preflight fail-fast; contrato Release PASS. Resta confirmar Microsoft -> onboarding en navegador sobre el corte congelado | Specs 209/213 / `CF-04` | Sí hasta aceptación | Sí hasta aceptación |
-| `RR-19` | El lockup duplicaba la `O` y onboarding podía heredar modo oscuro persistido | Bajo visual | `[I]` | Spec 210 cerró la herencia mediante override claro; Spec 212 sustituyó el lockup DOM por logo completo normal/oscuro y dejó el Header solo con isotipo. Suite 225/225 y Home claro PASS; ejecutar matriz dark/light 320/768/1440 px | Specs 210/212 / `CF-04` | Sí hasta aceptación | Sí hasta aceptación |
+| `RR-13` | La cardinalidad académica de Estudiante requería selección única y reconciliación de datos heredados | Bajo (verificado en demo) | `[I]` | Spec 204 cerró los bypasses con servicio transaccional y pruebas; flujo Estudiante verificado en `CF-04` y `MOD-00`; resta repetir el recorrido completo con tenant Microsoft real (`PR-04`) | Spec 204 / `PR-04` | No | Sí si SSO activo |
+| `RR-14` | `/profile/edit` mostraba datos provisionales y no distinguía storage de asociación persistida | Bajo (verificado en demo) | `[I]` | Specs 205/215 exigen snapshot completo, provider explícito y 503 correlacionado; recorrido local cubierto en `CF-04`/`MOD-00`; Cloudinary real sigue separado en `PR-03` | Specs 205/215 / `PR-03` | No | Sí (`PR-03`) |
+| `RR-15` | El header usaba un breakpoint fijo y el branding raster perdía contraste en dark mode | Bajo visual | `[I]` | Spec 206 implementó overflow por ancho real y lockup sin bloom; validado por roles en `CF-04`/`MOD-00`; matriz exhaustiva teclado/zoom/reduced-motion queda como mejora post-defensa | Spec 206 / `CF-04` | No | Recomendado |
+| `RR-16` | Tipografía, iconos y avatares fallback dependían de hosts externos | Bajo offline | `[I]` | Spec 207 eliminó hosts externos y validó WOFF2 locales; preimpresión CV validada (`mockup-05b-cv-ats-ejemplo.png`); prueba de red totalmente desconectada queda en ensayo `LG-02` | Spec 207 / `LG-02` | No | Recomendado |
+| `RR-17` | El CV usaba dos representaciones, altura A4 fija, overflow oculto y paginación DOM simulada | Bajo documental | `[I]` | Spec 208 unificó vista/edición en documento semántico lineal e impresión A4 ATS (`mockup-05b-cv-ats-ejemplo.png` verificado en `v3.2`); exportación PDF multi-página automática queda fuera del MVP | Spec 208 / `CF-04` | No | No |
+| `RR-18` | Un proceso backend antiguo podía servir un schema sin `confirmStudentCareer` | Cerrado operativo local | `[V]` | Specs 209/213 agregaron introspección, build header y preflight fail-fast; verificado en `CF-03`/`MOD-08` y arranque Dell (`e3d1421`) | Specs 209/213 / `CF-03` | No | No |
+| `RR-19` | El lockup duplicaba la `O` y onboarding podía heredar modo oscuro persistido | Bajo visual | `[I]` | Specs 210/212 cerraron herencia de tema y lockup; capturas Clean Tech Light 10/10 PASS en `MOD-04`; matriz dark completa queda como pulido post-defensa | Specs 210/212 / `MOD-04` | No | No |
 | `RR-20` | Font Awesome 6.1.2 vendorizado provocaba ajustes `glyf bbox` en Firefox | Cerrado | `[V]` | Spec 211 migró a paquete oficial 6.7.2 exacto con integridad SHA-512; Firefox nativo sobre `2f20bce` cargó el WOFF2 local y no emitió `download failed`, `glyf bbox` ni errores Font Awesome | Spec 211 / evidencia 05/08/2026 | No | No |
-| `RR-21` | “Cargar más” no distinguía página terminal, error recuperable ni doble click en todos los consumidores | Bajo de aceptación | `[I]` | Spec 216 consolidó el hook, deduplicó, aisló filtros y cubrió bordes/concurrencia/error; ejecutar browser con dataset >15, cambio de carrera y fallo forzado | Spec 216 / `CF-04` | Sí hasta aceptación | Sí hasta aceptación |
+| `RR-21` | “Cargar más” no distinguía página terminal, error recuperable ni doble click en todos los consumidores | Bajo (cubierto en suite) | `[I]` | Spec 216 consolidó el hook, deduplicó, aisló filtros y cubrió bordes/concurrencia/error en pruebas automatizadas y recorrido de feed `CF-04` | Spec 216 / `CF-04` | No | No |
 
-### 3.1 Acciones obligatorias antes de una futura defensa
+### 3.1 Acciones restantes antes de la mesa oficial del 11/12/2026
 
-1. Ejecutar la aceptación manual coordinada de Specs 204 a 208, incluyendo onboarding,
-   perfil/avatar, navegación responsive, temas, teclado, offline y PDF optimizado para ATS.
-2. Integrar y publicar el corte vigente sin archivos auxiliares ni secretos.
-3. Ejecutar `scripts/validate-predefense.ps1`,
-   `scripts/validate-local-infrastructure.ps1` y
-   `scripts/validate-demo-database.ps1` sobre el SHA candidato.
-4. Recorrer Estudiante, Profesor, Egresado, Empleador, Moderador y Administrador.
-5. Validar chat/notificaciones con dos perfiles de navegador aislados.
-6. Recorrer solicitud empresarial, aprobación/rechazo y acceso del Empleador.
-7. Consolidar resultados, desviaciones y capturas; etiquetar el SHA final solo con
-   autorización explícita y después de satisfacer el predicado de freeze.
+Las compuertas técnicas `CF-01`–`CF-06`, `MOD-00`–`MOD-08` y `DF-01`–`DF-07` ya se encuentran cerradas y evidenciadas (`837/837` core + `11/11` SQL sobre `305fe2b`/`55156ca`). Restan únicamente:
+
+1. Completar la inspección visual delta `MOD-06` de la Memoria `v3.2` (`84` págs., `30` figs.) antes de enviar a imprenta.
+2. Ejecutar los dos ensayos orales cronometrados de 22–25 min (`DF-08`).
+3. Completar la logística presencial `LG-01`–`LG-05` (copia color encuadernada, notebook Dell + HDMI verificados, pendrive con kit offline `Preparar-Kit-Offline.cmd`, snapshot local y llegada anticipada a la mesa `18:00–22:00`).
 
 ### 3.2 Acciones obligatorias antes de producción pública
 
@@ -789,14 +786,21 @@ public IQueryable<Inquiry> GetInquiries(...) // devuelve todos los registros que
 | **Spec 217** | No modifica backend | 251/251, más 17/17 focalizadas | Vite 565 módulos; Home claro 320/768/1440 sin overflow o headings truncados; enlaces externos seguros y consola limpia | `[I]`; contraste dark y reduced-motion perceptual pendientes en el SHA candidato |
 | **Spec 218 preflight** | 234/234 | 252/252 | Builds, EF, Compose, Redis/Mailpit, base demo, seis logins, ocho dominios, matriz browser representativa, aislamiento de relogin y cleanup PASS | Corte técnico previo publicado; no presentado; visual exhaustivo, dos sesiones realtime y congelamiento final pendientes |
 
-La referencia operativa consolidada y certificada para el Release Candidate es de **803 pruebas automáticas core** (396 tests backend Release xUnit y 407 frontend Vitest en 71 suites) en la revisión `6cd5295` (`evidencias/PREFLIGHT_CERTIFIED_6cd5295.json` con `Certified: true`), complementada por las 11 pruebas opt-in de concurrencia SQL (`evidencias/SQL_CONCURRENCY_RESULTS.md` en `a62c4e3`), 38 migraciones EF Core sin drift de modelo y verificación `git diff --check` en PASS.
+La referencia operativa consolidada y certificada vigente para el Release Candidate es de
+**`837/837` pruebas automáticas core** (**`417`** tests backend Release xUnit y **`420`** frontend
+Vitest en `72` suites, `oxlint 0/0`) sobre el SHA limpio `305fe2b` (archivado en `55156ca`,
+`evidencias/PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json` con `Certified: true`), complementada por
+**`11/11` pruebas opt-in de concurrencia SQL** sobre el mismo SHA
+(`evidencias/SQL_CONCURRENCY_MOD08_2026-12-02.md`), 39 `DbSet`s / 67 FKs / 38 migraciones EF Core
+sin drift y `git diff --check` en PASS. *(Cortes históricos previos: `829` en `1b92b58`, `803` en
+`6cd5295` y `785` en `v1.0.0-rc`.)*
 
 ### 8.2 Evidencias del gate final y estado certificado
 
 | Gate | Resultado requerido | Evidencia producida |
 |---|---|---|
-| Backend tests | 396/396 Release xUnit (o mayor, sin fallos) | `dotnet test -c Release --no-restore` (396/396 PASS, 0 fallos, 0 omitidos) en `6cd5295` |
-| Frontend tests | 407/407 Vitest en 71 suites (o mayor, sin fallos) | `npm.cmd run test -- --run` (407/407 PASS en 71 suites) en `6cd5295` |
+| Backend tests | 417/417 Release xUnit (o mayor, sin fallos) | `dotnet test -c Release --no-restore --filter "Category!=GOB12SqlConcurrency&Category!=GOB15BcryptBenchmark&Category!=VendorAdvisoryGHSA"` (417/417 PASS, 0 fallos, 0 omitidos) en `305fe2b` (`55156ca`) |
+| Frontend tests | 420/420 Vitest en 72 suites (o mayor, sin fallos) | `npm.cmd run test -- --run` (420/420 PASS en 72 suites) en `305fe2b` (`55156ca`) |
 | Backend Release | 0 warnings / 0 errores | Build sobre el mismo SHA |
 | Frontend Vite | Build limpio | Cantidad de módulos, duración y artefacto generado |
 | EF model drift | Sin cambios pendientes | Modelo, última migración y destino SQL identificados |
@@ -858,15 +862,15 @@ como sobreprometer controles que aún dependen de infraestructura externa.
 8. El futuro commit candidato queda etiquetado o registrado de forma inmutable y existe
    un respaldo offline recuperable; al 08/08/2026 no existe commit presentado.
 
-### 8.6 Decisión Go/No-Go por destino al 8 de agosto de 2026 (y actualización al 15/11/2026)
+### 8.6 Decisión Go/No-Go por destino (actualización al 07/12/2026)
 
 | Destino | Decisión actual | Condición para avanzar |
 |---|---|---|
-| Mesa académica del 07/08/2026 | **NO REALIZADA** | Documentación final, refinamiento/cierre y auditoría manual no se completaron; no hubo versión presentada |
-| Futura demo académica local controlada | **GO** | Compuertas CF-01 a CF-06 cerradas y evidenciadas sobre SHA `37ed360`, preflight certificado (`evidencias/PREFLIGHT_CERTIFIED_91d57f9.json`), seis roles y validación realtime multi-sesión aprobados |
-| Congelamiento técnico del candidato | **GO (CERRADO)** | `REL-001`/`CF-01` a `CF-06`: worktree integrado, limpio, publicado y validado sobre el SHA inmutable `37ed360` con Manifiesto oficial consolidado (`CANDIDATE_MANIFEST_RC.md`) |
-| Paquete para imprenta | **MATERIALIZADO / SINCRONIZADO; ACEPTACIÓN FINAL CONDICIONADA** | Memoria de 63 páginas y hallazgos DOC07-01 a DOC07-05 ratificados, con hashes en EXPORT_CHECKLIST.md. Restan los controles editoriales no acreditados del checklist y la muestra física LG-01. DOC-07 no constituye certificación APA exhaustiva |
-| Piloto institucional abierto | **NO-GO** | Cerrar `GAP-FILE-01`, aceptar Microsoft Entra y completar controles operativos/de privacidad del destino |
+| Mesa académica del 07/08/2026 *(histórica)* | **NO REALIZADA** | Documentación final, refinamiento/cierre y auditoría manual no se completaron; no hubo versión presentada |
+| Demo académica controlada — Mesa oficial 11/12/2026 | **GO** | `CF-01`–`CF-06` y `MOD-00`–`MOD-08` cerrados (`837/837` core + `11/11` SQL en `305fe2b`/`55156ca`, 6/6 roles, realtime multi-sesión y arranque verificado en Dell `e3d1421`) |
+| Congelamiento técnico del candidato | **GO (CERRADO)** | Tag `v1.0.0-rc` publicado en `origin` (`9faddd9`) + rama de cierre `release/2026-11-19-etapa-final-code-freeze` con hardening GraphQL / `A1–A3` ratificados |
+| Paquete para imprenta (`v3.2`) | **MATERIALIZADO; PENDIENTE DELTA VISUAL `MOD-06`** | Memoria `v3.2` (`84` págs., `30` figs., `38` refs., portada con logo OneITB y mesa `11/12/2026`, `882a797`) compilada con hashes verificados; completar inspección visual delta `MOD-06` (la previa cerró `73/73` de `v3.0`) y muestra física `LG-01` |
+| Piloto institucional abierto | **NO-GO** | Cerrar `GAP-FILE-01`, aceptar Microsoft Entra (`PR-04`) y completar controles operativos/de privacidad del destino |
 | Producción pública | **NO-GO** | Además del piloto: TLS SQL real, SMTP/Redis/storage administrados, observabilidad, backup/restore, alertas, antivirus/CDR y pruebas de carga/seguridad |
 
-La línea base core certificada en revisión `6cd5295` (`Certified: true`, 803/803 PASS: 396 backend Release xUnit + 407 frontend Vitest en 71 suites; `evidencias/PREFLIGHT_CERTIFIED_6cd5295.json`) y la suite de concurrencia SQL (11/11 PASS en `a62c4e3`; `evidencias/SQL_CONCURRENCY_RESULTS.md`) acreditan la estabilidad técnica del sistema junto con el tag histórico `v1.0.0-rc` registrado sobre `d806822` (candidato inmutable `37ed360`) y verificado en `origin` (objeto `9faddd9`). La demo académica local controlada permanece en **GO definitivo** bajo Code Freeze estricto. La memoria oficial para imprenta (`DF-05`/`DF-06`) quedó materializada y sincronizada con los hallazgos de DOC-07 ratificados, conservando su aceptación final condicionada a los controles editoriales del checklist y la muestra física (`LG-01`). Los gates externos (`PR-*`) mantienen condicionada, por separado, la aceptación de producción pública.
+La línea base core certificada vigente (`Certified: true`, **`837/837` PASS**: `417` backend Release xUnit + `420` frontend Vitest en `72` suites, `oxlint 0/0`; `evidencias/PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json`) y la suite de concurrencia SQL (**`11/11` PASS** en el mismo SHA `305fe2b`; `evidencias/SQL_CONCURRENCY_MOD08_2026-12-02.md`) acreditan la estabilidad técnica del sistema rumbo a la mesa oficial del **11/12/2026**. La demo académica local controlada permanece en **GO definitivo** bajo Code Freeze estricto; la impresión final queda condicionada a la verificación visual delta de `v3.2` (`84` págs.) y la muestra `LG-01`, y la producción pública permanece condicionada a los gates externos `PR-*`.

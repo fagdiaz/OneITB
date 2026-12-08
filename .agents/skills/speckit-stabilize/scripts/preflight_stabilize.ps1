@@ -8,8 +8,8 @@ param(
     [scriptblock]$MockFrontendCommand = $null,
     [string]$MockBackendOutput = '',
     [string]$MockFrontendOutput = '',
-    [int]$ExpectedBackendBaseline = 396,
-    [int]$ExpectedFrontendBaseline = 389
+    [int]$ExpectedBackendBaseline = 417,
+    [int]$ExpectedFrontendBaseline = 420
 )
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path
@@ -297,7 +297,7 @@ $gates += Invoke-StabilizationGate 'speckit-dod-compliance' {
             }
         } else {
             # Default allowed candidate branches
-            $approvedBranches = @('release/candidate-2026', 'feature/2026-11-01-debugger-cv-builder')
+            $approvedBranches = @('release/2026-11-19-etapa-final-code-freeze', 'release/candidate-2026', 'feature/2026-11-01-debugger-cv-builder')
             if ($approvedBranches -notcontains $currentBranch) {
                 $errors += "Branch mismatch during certification: Current branch '$currentBranch' is not among approved candidate branches ($($approvedBranches -join ', '))."
             }

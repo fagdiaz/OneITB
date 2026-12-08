@@ -164,6 +164,36 @@ function Test-FeatureBranch {
     return $true
 }
 
+# Reject protected Git branches (main/master) unconditionally using the actual Git HEAD branch,
+# even when .specify/feature.json pins an existing feature directory (Constitution Principle IX).
+function Test-NotProtectedGitBranch {
+    param(
+        [Parameter(Mandatory = $true)][string]$RepoRoot,
+        [bool]$HasGit = $true
+    )
+
+    if (-not $HasGit) {
+        return $true
+    }
+
+    try {
+        $realBranch = git -C $RepoRoot rev-parse --abbrev-ref HEAD 2>$null
+        if ($LASTEXITCODE -ne 0) {
+            return $true
+        }
+    } catch {
+        return $true
+    }
+
+    $trimmed = ([string]$realBranch).Trim()
+    if ($trimmed -ieq 'main' -or $trimmed -ieq 'master') {
+        [Console]::Error.WriteLine("ERROR: Protected Git branch '$trimmed' is not allowed for SpecKit execution (Constitution Principle IX).")
+        return $false
+    }
+
+    return $true
+}
+
 # True when .specify/feature.json pins an existing feature directory that matches the
 # active FEATURE_DIR from Get-FeaturePathsEnv (so /speckit.plan can skip git branch pattern checks).
 function Test-FeatureJsonMatchesFeatureDir {

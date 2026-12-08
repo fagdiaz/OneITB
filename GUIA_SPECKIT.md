@@ -1,6 +1,6 @@
 # Guía Operativa de Spec Kit para OneITB23
 
-**Corte de revisión:** Noviembre 2026 (Actualización de Gobernanza Multi-Agente y Skills 6.2)
+**Corte de revisión:** Diciembre 2026 (Alineación Constitución `v2.1.0`, Gobernanza 3-Pools y Compuerta `speckit-stabilize`)
 **Ámbito:** guía metodológica operativa para planificar, implementar y verificar cambios
 mediante las skills de Spec Kit en el repositorio (`.agents/skills/`). No sustituye las
 fuentes canónicas del proyecto ni forma parte de la entrega académica institucional.
@@ -92,7 +92,9 @@ flowchart LR
     G -->|BLOCKED| I["Corregir contratos o tareas"]
     I --> F
     H --> J["Validar y reunir evidencia"]
-    J --> K["Reconciliar artefactos y cerrar"]
+    J --> K["speckit-stabilize (9 compuertas)"]
+    K -->|PASS| L["Reconciliar artefactos y esperar autorización Git"]
+    K -->|BLOCKED| I
 ```
 
 ### 5.1 Specify: definir qué y por qué
@@ -213,12 +215,16 @@ Estas skills complementan el plan o la implementación; no sustituyen el flujo p
 
 | Skill | Uso recomendado |
 |---|---|
+| `speckit-stabilize` | Compuerta obligatoria de cierre (9 gates dual-stack, `oxlint`, EF drift, DoD y limpieza segura) |
 | `speckit-db-perf` | Queries EF/GraphQL, índices, paginación, proyecciones y prevención de N+1 |
 | `speckit-state-sync` | Mutaciones Apollo, cache, optimistic UI, logout y estado realtime |
 | `speckit-error-boundary` | Fallos de red, integraciones, UI recuperable y logging estructurado |
+| `speckit-code-audit` / `speckit-db-audit` / `speckit-doc-audit` | Auditorías autónomas en solo lectura de código, BD/seeder y consistencia documental |
+| `speckit-debugger` | Diagnóstico forense de runtime, logs Vite/Kestrel y `GlobalErrorBoundary` |
 | `speckit-constitution` | Solo para enmendar principios de gobierno y sincronizar artefactos dependientes |
 | `speckit-taskstoissues` | Convertir tareas cerradas documentalmente en issues cuando el equipo lo requiera |
 | skills `speckit-git-*` | Operaciones Git explícitas; nunca implican autorización automática para commit/push |
+| skills `agent-*` (`orchestrator`, `auditor-architect`, `hardening-tester`, `debugger`, `ui-ux`, `notebook-sync`) | Roles especializados bajo Constitución `v2.1.0` §X (enrutamiento 3-Pools) |
 
 Las reglas especializadas se contrastan con el código actual. Si una recomendación genérica
 choca con una decisión aceptada del proyecto, prevalecen Constitución y arquitectura.
@@ -244,8 +250,11 @@ Un cierre profesional registra:
 - procesos/contenedores iniciados y limpieza posterior;
 - checks omitidos y causa precisa.
 
-Los baselines backend 183/183 y frontend 144/144 son cortes sucesivos. Deben repetirse
-juntos sobre el SHA candidato antes de presentarlos como evidencia combinada de release.
+Los conteos de baseline backend/frontend nunca se infieren de corridas antiguas: deben
+ejecutarse juntos sobre el mismo SHA candidato (Constitución §IX), reportando por separado la
+regresión ordinaria core (actualmente `417/417` xUnit + `420/420` Vitest = `837/837`) y la suite
+opt-in de concurrencia SQL Server (`11/11` `GOB12SqlConcurrency`), reconciliados contra
+`docs/project_docs/ROADMAP.md` y `docs/audit/CANDIDATE_MANIFEST_RC.md`.
 
 ## 8. Validación mínima por tipo de cambio
 

@@ -4,7 +4,7 @@ description: "Master Orchestrator and Integration Agent skill for OneITB23. Enfo
 compatibility: "Requires Antigravity, PowerShell, .NET 8, Node 22, and Docker runtime."
 metadata:
   author: "OneITB23 Architecture Team"
-  source: "skills/agent-orchestrator/SKILL.md"
+  source: ".agents/skills/agent-orchestrator/SKILL.md"
 ---
 
 # Agent Orchestrator & Integrator Skill (OneITB23)
@@ -32,10 +32,10 @@ Este skill define la identidad, autoridad y protocolos de ejecución del **Agent
    - Backend: `dotnet test "API Graphql/Tests/Services.Tests/Services.Tests.csproj" -c Release --no-restore --filter "Category!=GOB12SqlConcurrency&Category!=GOB15BcryptBenchmark&Category!=VendorAdvisoryGHSA"` (y ejecutar `GOB12SqlConcurrency` por separado sobre SQL Server 2022).
    - Frontend: `npm.cmd run test -- --run` en `FrontEnd/OneItb-FE` (registrar conteos reales en el manifiesto).
    - Compilación: `dotnet build -c Release` y `npm.cmd run build` (0 errores).
-   - Linting Estático: `npx --yes oxlint FrontEnd/OneItb-FE/src` (0 errores, 0 warnings).
+   - Linting Estático: `npx --yes oxlint@1.94.0 FrontEnd/OneItb-FE/src` (0 errores, 0 warnings).
 3. **Contención de Infraestructura:**
-   - Asegurar que `C:\Users\Fran\.wslconfig` limite WSL2/Docker a 6GB con `autoMemoryReclaim=gradual`.
-   - Monitorear que `oneitb23-sql` y `miner-monitor` convivan saludablemente sin saturar la RAM de Windows.
+   - Asegurar que `C:\Users\<Usuario>\.wslconfig` limite WSL2/Docker a 6GB con `autoMemoryReclaim=gradual`.
+   - Monitorear que el contenedor `oneitb23-sql` (y servicios auxiliares temporales como Redis/Mailpit si aplican) operen saludablemente sin saturar la RAM de Windows.
 
 ## 3. Protocolo de Despacho y Continuidad Cross-Pool
 

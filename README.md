@@ -9,23 +9,22 @@ Superior en Análisis de Sistemas del Instituto Tecnológico Beltrán.
 
 ## Estado del proyecto
 
-| Indicador | Estado documentado (Corte Release Candidate y Revisión 6cd5295) |
+| Indicador | Estado documentado (Corte Certificado `305fe2b` / Memoria `v3.2` `882a797`) |
 |---|---|
 | Alcance contabilizado | **100 % (117/117)**: 46 ítems verificados `[V]` y 71 implementados `[I]` |
-| Backend automatizado | **396/396** pruebas xUnit Release aprobadas (0 omitidas; código inmutable respecto a `37ed360`) |
-| Frontend automatizado | **407/407** pruebas Vitest aprobadas en 71 suites (revisión `6cd5295` con Spec 228 `UserAvatar`) |
-| Línea base core certificada | **803/803 PASS** en corte `6cd5295` (certificada en preflight oficial `PREFLIGHT_CERTIFIED_6cd5295.json`); **785/785 PASS** en corte histórico `v1.0.0-rc`; +11 SQL concurrencia |
-| Entrega | **Release Candidate académico**, core Feature Complete y Code Freeze operativo local; tag local `v1.0.0-rc` registrado en `d806822` y verificado en remoto `origin` (objeto `9faddd9`, ratificado en `RATIFICACION_TAG_ORIGIN_RC_2026-11-18.md`) |
-| Base de datos | 38 migraciones fuente sin drift de modelo (34 migraciones base para seed Spec 196 + 4 post-seeder); base demo canónica con doble seed idempotente y seis roles |
+| Backend automatizado | **417/417** pruebas xUnit Release aprobadas (0 omitidas; incluye hardening GraphQL `d715598` y cierre `A1–A3` `8952144`) |
+| Frontend automatizado | **420/420** pruebas Vitest aprobadas en 72 suites (0 omitidas; `oxlint 0/0`) |
+| Línea base core certificada | **837/837 PASS** sobre SHA limpio `305fe2b` (`PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json`, commit `55156ca`) + **11/11** `GOB12SqlConcurrency` en SQL Server 2022 (`SQL_CONCURRENCY_MOD08_2026-12-02.md`); cortes históricos `829/829` (`1b92b58`), `803/803` (`6cd5295`) y `785/785` (`v1.0.0-rc`) |
+| Entrega | **Release Candidate académico**, core Feature Complete y Code Freeze operativo; tag `v1.0.0-rc` registrado en `d806822` y verificado en `origin` (`9faddd9`, ratificado en `RATIFICACION_TAG_ORIGIN_RC_2026-11-18.md`); instalador guiado/offline en `7ca8fb6`/`e3d1421` |
+| Base de datos | 38 migraciones fuente sin drift de modelo sobre 39 entidades (`DbSet`) y 67 FKs; base demo canónica con doble seed idempotente y seis roles |
 
-La línea base core histórica del Release Candidate está certificada en 785 pruebas sobre el
-corte `37ed3608887f3871a8ca2c555004ab63fd6d1e6a` (con evidencias consolidadas en el tag local
-`v1.0.0-rc` / HEAD `d806822`). La revisión posterior `6cd5295` conserva el backend inmutable
-respecto a `37ed360` e incorpora la extracción modular de presentación de `UserAvatar` (Spec 228),
-alcanzando una línea base core certificada de 803 pruebas automatizadas (396 backend + 407 frontend en
-71 suites; formalmente certificada al 100% PASS mediante la corrida oficial de preflight
-`PREFLIGHT_CERTIFIED_6cd5295.json` y ratificada por auditoría independiente de Canal 1 Astra).
-Como hito histórico previo, la Spec 218 ejecutó 234/234 backend y 252/252 frontend al 08/08/2026.
+La línea base core vigente está certificada en **837/837** pruebas automatizadas (**417** xUnit
+Release + **420** Vitest en **72** suites, `oxlint 0/0`) más **11/11** pruebas separadas de
+concurrencia SQL Server 2022 (`GOB12SqlConcurrency`) sobre el SHA limpio `305fe2b` (archivado en
+`55156ca` con `PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json` y `SQL_CONCURRENCY_MOD08_2026-12-02.md`,
+tras el hardening GraphQL `d715598` y el cierre `A1–A3` / `OBS-02` `8952144` ratificados por
+auditoría cross-family). Como cortes históricos se conservan `803/803` (`6cd5295`, Spec 228),
+`785/785` (`37ed360` / tag `v1.0.0-rc`) y `234`/`252` (Spec 218, 08/08/2026).
 La defensa planificada para el 7 de agosto de 2026 no ocurrió porque no se completaron a tiempo
 la documentación final, el refinamiento/cierre y la auditoría manual coordinada. La mesa oficial
 quedó inscripta y aceptada en SIU Guaraní para el **viernes 11 de diciembre de 2026, de 18:00 a
@@ -174,7 +173,7 @@ npm.cmd run dev
 Estos comandos compilan y ejecutan suites sin iniciar servidores persistentes:
 
 ```powershell
-dotnet test "API Graphql/Tests/Services.Tests/Services.Tests.csproj" -c Release
+dotnet test "API Graphql/Tests/Services.Tests/Services.Tests.csproj" -c Release --no-restore --filter "Category!=GOB12SqlConcurrency&Category!=GOB15BcryptBenchmark&Category!=VendorAdvisoryGHSA"
 dotnet build "API Graphql/OneITB/GraphQL.csproj" -c Release
 dotnet ef migrations has-pending-model-changes `
   --project "API Graphql/Data/Data.csproj" `
@@ -208,11 +207,13 @@ persistencia, WebSockets o un recorrido de navegador funcionen.
 | [Memoria técnica](docs/entrega_final/DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md) | Documento académico integral en Markdown y APA 7 |
 | [Guía de maquetación](docs/entrega_final/GUIA_MAQUETACION_FINAL.md) | Gates para figuras, DOCX, PDF, imprenta y defensa |
 
-La memoria técnica institucional (`OneITB23_Memoria_Tecnica_PP3_2026_v2_OFICIAL_IMPRENTA.docx` y `.pdf`, 63 páginas)
-y las diapositivas de defensa (`OneITB23-Defensa.pptx` y `OneITB23-Diapositivas.pdf`) se encuentran
-regeneradas y sincronizadas formalmente con la línea base core certificada de 803 pruebas automatizadas
-y 38 migraciones bajo las compuertas DF-05/DF-06 y DF-07, con tablas con formato APA, campos actualizados
-vía Word COM y verificación de procedencia criptográfica.
+La memoria técnica institucional vigente (`OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx` y `.pdf`,
+edición `v3.2`, 84 páginas, 30 figuras APA 7 y 38 referencias bibliográficas, consolidada en `882a797`)
+y el paquete de defensa (`OneITB23-Defensa.pptx`, `OneITB23-Diapositivas.pdf` y `OneITB23-Paquete-maestro.pdf`)
+reflejan la línea base core certificada de **837/837** pruebas automatizadas (+ **11/11** SQL Server 2022),
+39 entidades (`DbSet`), 67 FKs y 38 migraciones, con verificación de procedencia criptográfica en
+`docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.provenance.json` (acta visual delta
+`MOD-06` para `v3.2` registrada como pendiente; la última acta visual cerrada corresponde a `v3.0`, 73 págs.).
 
 ## Límites vigentes
 

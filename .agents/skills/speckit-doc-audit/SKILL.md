@@ -29,7 +29,8 @@ An autonomous engine that audits project documentation, academic deliverables, a
     │    - Rutas: Contrast doc URLs vs `Routing.jsx` (/register,etc)│
     │    - Stack Versions: .NET 8, HotChocolate 14.2, React 18, Vite│
     │    - Roles: Spanish names (Administrador, Profesor, etc.)     │
-    │    - Gaps: Verify GAP-AUTH-01/02, GAP-PRIV-01, GAP-FILE-01    │
+    │    - Gaps: Verify GAP-AUTH-01/02, GAP-PRIV-01, GAP-FILE-01,  │
+    │      GAP-INFRA-01, GAP-OPS-01                                 │
     └───────────────────────────────┬───────────────────────────────┘
                                     │
     ┌───────────────────────────────▼───────────────────────────────┐

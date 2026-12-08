@@ -1,10 +1,14 @@
 <!-- SPECKIT START -->
 # OneITB23 Agent Instructions
 
-**Operational cut-off:** 2026-11-16
-**Project state:** academic Release Candidate; functional scope 117/117, candidate code
-immutable at `37ed360`, CF-01 to CF-05 certified, local tag `v1.0.0-rc` registered, with final
-documentary package, visual assets, and external-provider acceptance gates still open.
+**Operational cut-off:** 2026-12-07
+**Project state:** academic Release Candidate on `release/2026-11-19-etapa-final-code-freeze`;
+functional scope 117/117, `CF-01` to `CF-06` and `DF-01` to `DF-07` certified, tag `v1.0.0-rc`
+published in `origin`, certified baseline `837/837` core + `11/11` SQL concurrency archived on
+`305fe2b` (`55156ca`), technical memory consolidated at `v3.2` (`882a797`, pending visual delta
+audit `MOD-06` for `v3.2`), guided/offline Windows installer added (`7ca8fb6`/`e3d1421`), with
+defense rehearsals (`DF-08`), physical logistics (`LG-01..05`), and external-provider production
+gates (`PR-01..04`, `PR-06..07`) still open.
 
 The defense originally planned for 2026-08-07 at 09:00 did not occur because the final
 documentation, code refinement/closure, and coordinated manual audit were not completed
@@ -106,29 +110,33 @@ regression check proportional to its risk.
 
 Work in this order:
 
-1. **Postponed documentary delivery:** finish diagrams, DOCX/PDF, visual/APA review,
-   presentation inputs, and print-ready evidence (`DF-*` and `LG-*` in the roadmap),
-   without treating the missed 2026-08-04 target as current.
-2. **Release-candidate closure:** integrate the intended branch, remove repository
-   residue, execute finite gates, complete six-role/manual QA and two-session realtime,
-   then identify and freeze the candidate SHA (`CF-*`).
-3. **Readiness for a future defense with no documented date:** presentation, 20-30 minute
-   rehearsal, notebook/HDMI, pendrive, offline snapshot, and one color printed copy.
-4. **External production acceptance:** SMTP, managed Redis, Cloudinary, Microsoft Entra,
-   BCrypt benchmark, observability, and malware scanning (`PR-*`). These do not block a
-   controlled academic defense but do block a claim of full public-production readiness.
+1. **Documentary and editorial consistency (`v3.2` & SpecKit):** keep canonical docs,
+   export manifests, SpecKit scripts/skills, and the `v3.2` visual delta audit (`MOD-06`)
+   strictly aligned with the repository state (historical `2026-08-07` preserved only as
+   antecedent; `CF-01`–`CF-06` and `DF-01`–`DF-07` already certified).
+2. **Readiness for the official defense (Friday, 2026-12-11, 18:00–22:00):** timed
+   20–30 minute rehearsals (`DF-08`), notebook/HDMI verification, verified pendrive/offline
+   installer snapshot, and one color printed bound copy (`LG-01`–`LG-05`).
+3. **External production acceptance:** SMTP (`PR-01`), managed Redis (`PR-02`), Cloudinary
+   (`PR-03`), full Microsoft Entra tenant closure (`PR-04`), centralized observability
+   (`PR-06`), and malware/CDR scanning (`PR-07`). (`PR-05` BCrypt screening benchmark is
+   already `[x] [V]`.) These external gates do not block the controlled academic defense
+   but do block a claim of full public-production readiness.
 
-The following gap identifiers must remain explicit; do not infer final release acceptance
-from implementation alone:
+The following gap identifiers must remain explicit; do not infer final public-production
+acceptance from academic closure alone:
 
 - `GAP-AUTH-01`: remediated by Spec 201 with Student-only institutional public
-  registration, anti-enumeration, and rate limiting; final same-SHA gate remains pending.
+  registration, anti-enumeration, and rate limiting; verified on certified same-SHA cuts
+  (`CF-03`–`CF-06`, `305fe2b`/`55156ca`).
 - `GAP-AUTH-02`: remediated by Spec 201 with tested `UserCareer`-based Professor scope as
-  the freeze-safe equivalent policy; finer Professor-to-Subject modeling is future scope,
-  while final same-SHA acceptance remains pending.
-- `GAP-PRIV-01`: remediated by Spec 201; unilateral Follow no longer grants private
-  profile access. Final same-SHA acceptance remains pending.
-- `GAP-FILE-01`: open; static upload delivery lacks per-object authorization.
+  the freeze-safe equivalent policy and verified on certified same-SHA cuts; finer
+  Professor-to-Subject modeling remains post-freeze future scope.
+- `GAP-PRIV-01`: remediated by Spec 201 and reinforced by GraphQL privacy hardening
+  (`d715598`, `8952144`); unilateral Follow no longer grants private profile access.
+  Verified on certified same-SHA cuts (`305fe2b`/`55156ca`).
+- `GAP-FILE-01`: open; static upload delivery (`/uploads/{file}`) lacks per-object
+  authorization (private message attachments use authenticated `/api/message-attachments/{attachmentId}`).
 - `GAP-INFRA-01`: tracked production template remediated; real destination TLS/certificate
   acceptance remains open.
 - `GAP-OPS-01`: open; no accepted centralized production observability platform.
@@ -160,7 +168,7 @@ Select checks by blast radius and record exactly what ran.
 
 ```powershell
 dotnet build "API Graphql/OneITB/GraphQL.csproj" -c Release
-dotnet test "API Graphql/Tests/Services.Tests/Services.Tests.csproj" -c Release --no-restore
+dotnet test "API Graphql/Tests/Services.Tests/Services.Tests.csproj" -c Release --no-restore --filter "Category!=GOB12SqlConcurrency&Category!=GOB15BcryptBenchmark&Category!=VendorAdvisoryGHSA"
 dotnet ef migrations has-pending-model-changes --project "API Graphql/Data/Data.csproj" --startup-project "API Graphql/OneITB/GraphQL.csproj"
 ```
 

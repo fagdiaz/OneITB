@@ -4,7 +4,7 @@ description: "Security Auditor & Principal Architect Agent skill for OneITB23 (C
 compatibility: "Used in Pool A Canal 1 (6.2 Astra), Pool C cross-family fallback (Claude Opus High), or Pool B isolated fallback (Gemini 4 Carbon High)."
 metadata:
   author: "OneITB23 Architecture Team"
-  source: "skills/agent-auditor-architect/SKILL.md"
+  source: ".agents/skills/agent-auditor-architect/SKILL.md"
 ---
 
 # Agent Security Auditor & Principal Architect Skill (Canal 1 - 6.2 Astra)
@@ -21,11 +21,13 @@ Este skill rige el comportamiento del **Agente Auditor & Arquitecto** en modo `r
 
 1. **Frontera de Autorización GraphQL (HotChocolate):**
    - Verificar que ningún resolver o mutación protegida permita que un usuario suplante el `userId` desde el payload de entrada en lugar de extraerlo de los Claims del JWT autenticado.
-   - Auditar las brechas documentadas:
-     - `GAP-AUTH-01`: Registro público exclusivo de Estudiantes con validación de padrón institucional y anti-enumeración.
-     - `GAP-AUTH-02`: Alcance docente basado en asignación de carrera (`UserCareer`).
-     - `GAP-PRIV-01`: La relación Follow unilateral no debe exponer perfiles privados.
-     - `GAP-FILE-01`: Entrega estática de uploads autenticados por objeto.
+   - Auditar y preservar explícitamente las 6 brechas documentadas:
+     - `GAP-AUTH-01` *(remediada y verificada en cortes certificados)*: Registro público exclusivo de Estudiantes con validación de padrón institucional y anti-enumeración.
+     - `GAP-AUTH-02` *(remediada y verificada en cortes certificados)*: Alcance docente basado en asignación de carrera (`UserCareer`).
+     - `GAP-PRIV-01` *(remediada y reforzada por hardening GraphQL `d715598`/`8952144`)*: La relación Follow unilateral no debe exponer perfiles privados.
+     - `GAP-FILE-01` *(abierta)*: Entrega estática `/uploads/{file}` sin autorización por objeto (adjuntos privados de chat usan `/api/message-attachments/{attachmentId}`).
+     - `GAP-INFRA-01` *(abierta en destino productivo)*: Plantilla productiva remediada; aceptación TLS/certificados reales pendiente.
+     - `GAP-OPS-01` *(abierta)*: Plataforma centralizada de observabilidad productiva pendiente.
 2. **Ciclo de Vida de Tokens y Entra ID:**
    - Validar algoritmos de firma (`HS256` / `RS256`), rotación de claves, tiempo de expiración (2 horas), y flujo PKCE institucional con Microsoft Entra ID (`/auth/microsoft/callback`).
    - Prevenir fugas de tokens en logs, LocalStorage inseguro o query parameters.

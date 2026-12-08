@@ -4,7 +4,7 @@ description: "Exhaustive QA audit gate, documentary normalization, transient dep
 compatibility: "Requires spec-kit project structure with .specify/ directory and PowerShell runtime."
 metadata:
   author: "github-spec-kit"
-  source: "skills/speckit-stabilize/SKILL.md"
+  source: ".agents/skills/speckit-stabilize/SKILL.md"
 ---
 
 # Speckit Stabilize & Release Closeout Gate - OneITB23
@@ -75,7 +75,7 @@ Perform an exhaustive, multi-tier QA audit, documentary normalization, safe tran
    - **Gate 2: `secret-leak-and-untracked-configs`**: Zero secrets or environment files staged.
    - **Gate 3: `backend-dotnet-build`**: .NET 8 Release build with 0 errors (`dotnet build 'API Graphql/OneITB/GraphQL.csproj' -c Release`).
    - **Gate 4: `frontend-vite-build`**: React 18 production build (`npm run build` in `FrontEnd/OneItb-FE`).
-   - **Gate 5: `backend-regression-suite`**: All required xUnit tests run and pass on this SHA. Record ordinary regression and SQL concurrency separately (runbook §3.3).
+   - **Gate 5: `backend-regression-suite`**: All required xUnit tests run and pass on this SHA. Record ordinary regression and SQL concurrency separately (`docs/audit/RUNBOOK_DEV.md §3.3` and `§14.1`).
    - **Gate 6: `frontend-regression-suite`**: All Vitest tests run and pass on this SHA. Record the observed total.
    - **Gate 7: `frontend-oxlint-check`**: Zero errors and zero warnings across frontend files.
    - **Gate 8: `ef-pending-model-changes`**: Verifies no unmigrated EF Core entity changes exist.
@@ -117,8 +117,8 @@ Proceed through Phases 3 to 5:
 
 ## Phase 5: Handoff Protocol & `prompt.txt` Synchronization
 
-Update `prompt.txt` with:
-- Timestamp and certified spec.
-- Observed test and lint results, with discovered, passed, failed and skipped counts for each suite. Reconcile the suite inventory against the roadmap and the candidate manifest before certifying.
+Under Constitution `v2.1.0` §X.5, **only Local AGY (`Pool B`, Master Orchestrator) writes `prompt.txt` serialized** (read-only auditors return continuity text without editing repository files). Update `prompt.txt` with:
+- Handoff ID, timestamp, and certified spec.
+- Observed test and lint results, with discovered, passed, failed, and skipped counts for each suite (ordinary core vs SQL concurrency reported separately). Reconcile against `ROADMAP.md` and `CANDIDATE_MANIFEST_RC.md` before certifying.
 - Current checked-out Git branch and commit SHA.
-- Recommended model and reasoning level for the next session.
+- Mandatory console notification block (Pool/Canal, Model, Reasoning level — never `Bajo`/`Low` — and preventive context status).

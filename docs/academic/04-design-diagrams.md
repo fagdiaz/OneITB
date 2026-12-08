@@ -4,7 +4,7 @@
 |---|---|
 | **Sistema** | OneITB23 |
 | **Versión documental** | 2.1 |
-| **Fecha de revisión** | Noviembre 2026 |
+| **Fecha de revisión** | Diciembre 2026 |
 | **Clasificación** | Vistas arquitectónicas derivadas |
 | **Notación** | Mermaid; DER con cardinalidad Crow's Foot |
 | **Fuente normativa** | [`architecture-and-design.md`](../project_docs/architecture-and-design.md) y modelo EF Core |
@@ -38,8 +38,9 @@ Para la entrega se recomienda exportar las figuras 1, 2, 6, 9, 10, 11 y 12 como 
 tres DER deben recrearse o ajustarse en diagrams.net si la exportación Mermaid no permite
 controlar el enrutamiento Crow's Foot y el tamaño tipográfico requerido por la impresión.
 Estas 13 vistas forman un paquete técnico complementario y no coinciden uno a uno con las
-10 figuras principales enumeradas en `GUIA_MAQUETACION_FINAL.md`; las vistas adicionales
-se incorporan al Word únicamente como anexos citados y después de revisar su legibilidad.
+30 figuras principales enumeradas en `GUIA_MAQUETACION_FINAL.md` (`v4.2` / `FIGURE_MANIFEST.md`
+`v3.2`); las vistas adicionales se incorporan únicamente como respaldo técnico o anexos citados
+después de revisar su legibilidad.
 
 ## 4.2 Figura 1 - Contexto del sistema
 

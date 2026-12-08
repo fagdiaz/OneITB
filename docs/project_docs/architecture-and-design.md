@@ -158,7 +158,7 @@ flowchart TB
 | API | HotChocolate 14.2.0 | HTTP, WS, proyecciones, filtros, sorting, paginación y error filter |
 | Datos | EF Core 8.0.6 y SQL Server 2022 | SQL Docker local canónico; Azure SQL es objetivo |
 | Web | React 18, Router 6.30, Apollo 3.7 y Vite 8 | JavaScript/JSX predominante con piezas TSX |
-| Diseño | Tailwind CSS 4 y FontAwesome 6.6 | Clean Tech y Tech Noir |
+| Diseño | Tailwind CSS 4 y FontAwesome 6.7.2 | Clean Tech y Tech Noir |
 | Tiempo real | GraphQL Subscriptions | In-memory o Redis por configuración |
 | Identidad | JWT, BCrypt y Microsoft Entra/MSAL | Authorization Code + PKCE y JWT local |
 | Archivos | Carga y entrega HTTP | Medios por `IFileStorageService`; chat privado en disco fuera de `wwwroot` |
@@ -787,7 +787,8 @@ producción pública hasta que exista evidencia del ambiente de destino.
 - Microsoft Entra: cancelación/error, logout y aislamiento con una segunda cuenta
   Microsoft 365; login, callback y onboarding/muro ya poseen aceptación institucional real.
 - SMTP, Redis administrado y Cloudinary con proveedores reales.
-- Benchmark BCrypt y realtime con dos sesiones sobre el SHA candidato.
+- Benchmark BCrypt sobre hardware de defensa (`PR-05`) y realtime con dos sesiones aisladas
+  (`CF-05`) ya fueron certificados localmente; repetir en destino si cambia el hardware/infraestructura productiva.
 - Antivirus/CDR antes de exposición amplia.
 - Mobile/Azure como evolución postdefensa.
 

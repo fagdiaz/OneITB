@@ -7,7 +7,7 @@
 | **Institución de referencia** | Instituto Tecnológico Beltrán |
 | **Espacio curricular** | Práctica Profesionalizante III |
 | **Tipo de solución** | Red social académica y Bolsa de Trabajo institucional |
-| **Estado documental** | Resumen académico derivado, revisado en noviembre de 2026 |
+| **Estado documental** | Resumen académico derivado, revisado en diciembre de 2026 (`v3.2`, `837/837` + `11/11` SQL) |
 | **Estado técnico de referencia** | Release Candidate académico; core Feature Complete y Code Freeze operativo local |
 
 Este documento ofrece una introducción ejecutiva al proyecto. No reemplaza el contrato
@@ -193,7 +193,14 @@ La formulación recomendada para la defensa es:
 > aceptación productiva de proveedores externos, observabilidad y controles operativos
 > permanece como evolución posterior.
 
-La suite automatizada de pruebas del corte de consolidación acredita 803 pruebas core automáticas (396 pruebas backend xUnit Release y 407 pruebas frontend Vitest en 71 suites), certificadas mediante preflight oficial conjunto sobre la revisión `6cd5295` (con árbol de trabajo en modificación) bajo la Constitución v1.8.0 y consolidadas en `5c0bbb6` / `94a52af` con código de producto idéntico. Esta línea base actualiza y distingue a la línea base histórica de 785 pruebas core asociada al tag `v1.0.0-rc` (anotado sobre el commit de integración `d806822` con código candidato inmutable `37ed360`). Se cuenta además con 11 pruebas de concurrencia SQL opt-in en `Services.Tests` (categoría `GOB12SqlConcurrency`, con evidencia histórica en `a62c4e3` / `docs/audit/evidencias/SQL_CONCURRENCY_RESULTS.md`) y 38 migraciones fuente disponibles con modelo EF Core sin drift respecto al snapshot según preflight. No se atribuye una nueva ejecución automatizada a este HEAD.
+La suite automatizada de pruebas vigente acredita **`837/837` pruebas core automáticas**
+(**`417`** pruebas backend xUnit Release y **`420`** pruebas frontend Vitest en `72` suites,
+`oxlint 0/0`) más **`11/11` pruebas opt-in de concurrencia SQL** (`GOB12SqlConcurrency` en
+SQL Server 2022) certificadas sobre el SHA limpio `305fe2b` (archivado en `55156ca` bajo
+**Constitución `v2.1.0`** en `PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json` y
+`SQL_CONCURRENCY_MOD08_2026-12-02.md`), con 39 `DbSet`s / 67 FKs / 38 migraciones EF Core
+sin drift. Esta línea base evoluciona sobre los cortes históricos `829` (`1b92b58`), `803`
+(`6cd5295`) y `785` (tag `v1.0.0-rc` sobre `d806822` / código `37ed360`).
 
 La defensa planificada para el 7 de agosto de 2026 no se realizó: la documentación final,
 el refinamiento/cierre y la auditoría manual no llegaron a completarse a tiempo. La fecha permanece
@@ -206,8 +213,8 @@ como antecedente histórico; no hubo versión presentada en esa fecha. La convoc
 - Compuertas CF-01 a CF-05 completadas y certificadas (incluyendo la línea base automatizada, el recorrido en vivo de los seis roles institucionales en CF-04 y la validación en tiempo real multi-sesión unmocked en CF-05).
 - Compuerta técnica de congelamiento CF-06 consolidada: tag histórico `v1.0.0-rc` registrado localmente sobre `d806822` (candidato inmutable `37ed360`) y publicado en el repositorio remoto `origin` (objeto `9faddd9`, ratificado el 18/11/2026).
 - Convocatoria formal de la mesa evaluadora aceptada en SIU Guaraní: **viernes 11 de diciembre de 2026, 18:00 a 22:00** (Tercer Turno Diciembre 2026 · PP3 Regular TN · ISFT N.º 197 Sede Avellaneda).
-- Producción material de la memoria para la mesa (DF-05 y DF-06 materializados con hallazgos DOC-07 ratificados; restan controles editoriales del checklist y muestra física A4 bajo LG-01).
-- Diapositivas de la presentación de defensa sincronizadas bajo DF-07 (`OneITB23-Defensa.pptx` y `OneITB23-Diapositivas.pdf` con 407 Vitest / 396 xUnit / 38 migraciones reconciliadas).
+- Producción material de la memoria para la mesa (`v3.2`, 84 págs., 30 figuras APA 7, 38 referencias en `882a797`; edición previa `v3.0` de 73 págs. auditada PASS en `MOD-06`; resta delta visual `v3.2` y muestra física A4 `LG-01`).
+- Diapositivas y Paquete Maestro de defensa sincronizados bajo `DF-07` (`OneITB23-Defensa.pptx`, `OneITB23-Diapositivas.pdf` y `OneITB23-Paquete-maestro.pdf` alineados con `420` Vitest / `417` xUnit / `11/11` SQL / `38` migraciones).
 - Ensayos orales cronometrados con banco de preguntas y contingencias (`DF-08`).
 
 ### Brechas técnicas que impiden afirmar producción plena
@@ -227,7 +234,7 @@ como antecedente histórico; no hubo versión presentada en esa fecha. La convoc
 - Microsoft Entra completó el acceso real hasta onboarding/muro; restan cancelación,
   error, logout y aislamiento con una segunda cuenta institucional.
 - SMTP, Redis administrado y Cloudinary en proveedores productivos.
-- Antivirus/CDR para adjuntos y benchmark BCrypt en hardware objetivo.
+- Antivirus/CDR para adjuntos (`PR-07`); el benchmark BCrypt sobre hardware de defensa ya fue ejecutado (`PR-05` `[x] [V]`, `PASS_SCREENING`, costo 12 p50=242 ms).
 
 ### Fuera del alcance entregado
 

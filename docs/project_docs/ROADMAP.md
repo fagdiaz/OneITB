@@ -1,6 +1,6 @@
 # Roadmap único de OneITB23
 
-**Última revisión documental**: 2026-12-02 (Cierre técnico-documental integrado `MOD-00` a `MOD-08` + endurecimiento quirúrgico GraphQL y auditoría modular `A1–A3` sobre rama `release/2026-11-19-etapa-final-code-freeze`; baseline certificada `837/837` core = `417` xUnit + `420` Vitest + `11/11` SQL `GOB12SqlConcurrency`, `6/6` roles verificados en vivo, paquete oficial `v3_OFICIAL` de `103` págs. vigentes y simulacro de tribunal `DF-08` explicados desde cero).
+**Última revisión documental**: 2026-12-07 (Cierre técnico-documental integrado `MOD-00` a `MOD-08`, hardening GraphQL + auditoría modular `A1–A3` certificados en `305fe2b`/`55156ca` [`837/837` core = `417` xUnit + `420` Vitest; más `11/11` SQL `GOB12SqlConcurrency` por separado], Memoria Técnica `v3.2` [`882a797`, `84` págs., `30` figuras, `38` referencias, mesa oficial `11/12/2026 18:00–22:00`] e instalador guiado/offline de Windows [`7ca8fb6`/`e3d1421`] sobre rama `release/2026-11-19-etapa-final-code-freeze`).
 
 ## 1. Estado ejecutivo y criterio de medición
 
@@ -612,13 +612,14 @@ legible en light/dark. Permanecen abiertos: reconciliación cero/múltiples comp
 reduced-motion (**20-30 min**) y red offline + print preview (**20-30 min**). Estos pases
 parciales no cambian `[I]` a `[V]`.
 
-## 6. Plan operativo de cierre académico reprogramable
+## 6. Plan operativo de cierre académico hacia la mesa oficial (11/12/2026)
 
 Este plan no agrega alcance funcional ni modifica el calculo de 117/117 items. Convierte
-el Release Candidate academico en un paquete reproducible para una futura defensa cuya
-fecha todavía no está documentada. Las estimaciones
-representan tiempo efectivo de una persona con el entorno ya instalado; no incluyen
-esperas institucionales, aprobacion de credenciales ni incidentes de terceros.
+el Release Candidate academico en un paquete reproducible para la mesa oficial aceptada
+en SIU Guaraní (**viernes 11/12/2026, 18:00–22:00**, *Tercer Turno Diciembre 2026 · PP3
+Regular TN · ISFT N.º 197 Sede Avellaneda*). Las estimaciones representan tiempo efectivo
+de una persona con el entorno ya instalado; no incluyen esperas institucionales,
+aprobacion de credenciales ni incidentes de terceros.
 
 **Regla de ejecución hasta la próxima mesa:** no incorporar features nuevas. Solo se aceptan
 correcciones de defectos reproducibles que bloqueen la demostración, con prueba de
@@ -669,7 +670,7 @@ representativa de Visitante y seis roles pasó y permitió corregir un payload G
 no-array en el errorLink de Apollo. Logout/relogin Empleador -> Estudiante quedó sin
 identidad residual ni errores de consola. No se creó tag ni se reinició la base.
 
-**Estado y Conciliación de Compuertas de Release Candidate (16/11/2026 - Spec 220):** Se completaron y certificaron las compuertas `CF-01` a `CF-05` sobre el corte inmutable del Release Candidate (`37ed3608887f3871a8ca2c555004ab63fd6d1e6a`). Pasaron en verde la línea base de 785 pruebas automáticas (396 backend xUnit Release + 389 frontend Vitest en 70 suites), la categoría opt-in de concurrencia SQL (11/11 PASS sobre SQL Server 2022), el preflight oficial certificado (`PREFLIGHT_CERTIFIED_91d57f9.json` con `Certified: true`), el recorrido en vivo de los seis roles institucionales (30 PASS / 1 Obs en `CF04_ROLE_WALKTHROUGH.md`, 100% conforme) y la compuerta `CF-05` formalmente ratificada por Astra el 16/11/2026 en `RATIFICACION_CF05_2026-11-16.md` con dictamen APROBADO CON OBSERVACIONES (transporte realtime unmocked con relectura en BD en `CF05_REALTIME_VALIDATION.md`, más recorrido UI multi-sesión acreditado con aserciones rigurosas de DOM, ciclo de badges 5->6->4, reconexión en 591 ms, reemplazo de sesión SPA sin recarga y delimitación de caché en `CF05_UI_WALKTHROUGH.md`). La compuerta `CF-06` queda técnicamente consolidada con el tag `v1.0.0-rc` registrado sobre `d806822` y publicado en el remoto `origin` (objeto `9faddd9`, ratificado formalmente el 18/11/2026 en `RATIFICACION_TAG_ORIGIN_RC_2026-11-18.md`); la convocatoria formal de la mesa evaluadora permanece como evento logístico externo sin fecha institucional documentada. F05 queda formalmente catalogado como alcance diferido para evolución post-defensa y no como interfaz implementada en frontend.
+**Estado y Conciliación de Compuertas de Release Candidate (16/11/2026 - Spec 220):** Se completaron y certificaron las compuertas `CF-01` a `CF-05` sobre el corte inmutable del Release Candidate (`37ed3608887f3871a8ca2c555004ab63fd6d1e6a`). Pasaron en verde la línea base de 785 pruebas automáticas (396 backend xUnit Release + 389 frontend Vitest en 70 suites), la categoría opt-in de concurrencia SQL (11/11 PASS sobre SQL Server 2022), el preflight oficial certificado (`PREFLIGHT_CERTIFIED_91d57f9.json` con `Certified: true`), el recorrido en vivo de los seis roles institucionales (30 PASS / 1 Obs en `CF04_ROLE_WALKTHROUGH.md`, 100% conforme) y la compuerta `CF-05` formalmente ratificada por Astra el 16/11/2026 en `RATIFICACION_CF05_2026-11-16.md` con dictamen APROBADO CON OBSERVACIONES (transporte realtime unmocked con relectura en BD en `CF05_REALTIME_VALIDATION.md`, más recorrido UI multi-sesión acreditado con aserciones rigurosas de DOM, ciclo de badges 5->6->4, reconexión en 591 ms, reemplazo de sesión SPA sin recarga y delimitación de caché en `CF05_UI_WALKTHROUGH.md`). La compuerta `CF-06` quedó consolidada con el tag `v1.0.0-rc` registrado sobre `d806822` y publicado en el remoto `origin` (objeto `9faddd9`, ratificado formalmente el 18/11/2026 en `RATIFICACION_TAG_ORIGIN_RC_2026-11-18.md`); posteriormente la convocatoria oficial de mesa quedó aceptada en SIU Guaraní para el **viernes 11/12/2026, 18:00–22:00**. F05 queda formalmente catalogado como alcance diferido para evolución post-defensa y no como interfaz implementada en frontend.
 
 **Revisión de Consolidación, Tooling y Presentación de UI (17/11/2026 - Specs 221 a 228):**
 Se ejecutaron trabajos de organización, tooling y presentación agrupados bajo la estabilización del Release Candidate (`AUDITORIA_ORGANIZACION.md`):
@@ -685,52 +686,33 @@ Se ejecutaron trabajos de organización, tooling y presentación agrupados bajo 
 
 | ID | Tarea | Estado | Estimacion | Dependencia | Criterio de salida |
 |---|---|---|---:|---|---|
-| `DF-01` | Completar nombre, docentes, fecha y datos institucionales de portada | `[x] [V]` | 20-30 min | Datos oficiales | Portada oficial 2026 (`v3.0`, logos Beltrán y BA Educación) verificada en `p. 01` de `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf` (`MOD-06_ACTA_VISUAL_V3_OFICIAL.md`) |
-| `DF-02` | Sincronizar memoria y guía con el corte documental vigente (`837/837` core + `11/11` SQL, `39` entidades / `67` FKs / `38` migraciones, Constitución `v2.1.0`) y riesgos actuales | `[x] [V]` | 90-120 min | Evidencia canónica | `DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md` v3.0 y `GUIA_MAQUETACION_FINAL.md` v4.1 reconciliados con el endurecimiento GraphQL + auditoría modular `A1–A3` (`417` xUnit + `420` Vitest + smoke HTTP `6/6`), la mesa del 07/08 no realizada, 6 brechas `GAP-*` y proveedores externos explícitos |
-| `DF-03` | Seleccionar, renderizar e insertar los 12 diagramas Mermaid `3x`, infografía 300 DPI y 10 capturas reales de la memoria | `[x] [V]` | 2-3 h | `DF-02` | 12 SVG/PNG `3x`, `oneitb-infografia-v3.png` (`2480×3508 px`) y 10 capturas reales Clean Tech Light (`MOD-04`, QA 10/10 PASS) insertados en `v3_OFICIAL` y auditados visualmente; 16 binarios legacy huérfanos retirados |
+| `DF-01` | Completar nombre, docentes, fecha y datos institucionales de portada | `[x] [V]` | 20-30 min | Datos oficiales | Portada oficial 2026 (`v3.2`, logos Beltrán, BA Educación y OneITB, coautores y mesa oficial 11/12/2026 en `882a797`; edición previa `v3.0` verificada en `p. 01` de `MOD-06_ACTA_VISUAL_V3_OFICIAL.md`) |
+| `DF-02` | Sincronizar memoria y guía con el corte documental vigente (`837/837` core + `11/11` SQL, `39` entidades / `67` FKs / `38` migraciones, Constitución `v2.1.0`) y riesgos actuales | `[x] [V]` | 90-120 min | Evidencia canónica | `DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md` `v3.2` (`882a797`) y `GUIA_MAQUETACION_FINAL.md` reconciliados con el endurecimiento GraphQL + auditoría modular `A1–A3` (`417` xUnit + `420` Vitest + smoke HTTP `6/6`), mesa oficial `11/12/2026`, brechas `GAP-*` y proveedores externos explícitos |
+| `DF-03` | Seleccionar, renderizar e insertar diagramas Mermaid `3x`, infografía 300 DPI y capturas reales de la memoria | `[x] [V]` | 2-3 h | `DF-02` | `30` figuras en `v3.2` (12 SVG/PNG `3x`, `oneitb-infografia-v3.png` `2480×3508 px`, 6 `.drawio` `DF-04` y 11 capturas reales incluyendo `Figura 19 mockup-05b-cv-ats-ejemplo.png`); 16 binarios legacy huérfanos retirados |
 | `DF-04` | Recrear DER Crow's Foot (39 entidades / 67 FKs) y los 3 gráficos de gestión en Draw.io | `[x] [V]` | 4-6 h | Descripciones de la memoria | Generador versionado `scripts/docs-build/generate-df04-diagrams.mjs`, 6 fuentes `.drawio` editables + 6 PNGs (`07a–07c` `2720×3440 px` Crow's Foot + `11–13` `2400×1500 px`) integrados en `v3_OFICIAL` y auditados PASS |
-| `DF-05` | Generar `DOCUMENTO_MAQUETACION.md`, DOCX APA 7 e índice automático vía toolchain versionada | `[x] [V]` | 3-4 h | `DF-03` y `DF-04` | `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx` (`SHA-256: E95C89D3...FD2EFE09`, 73 págs., 29 figuras APA 7, 11 tablas, 40 refs.) + `.provenance.json` (`WorkingTreeClean: true` sobre `8952144`) |
-| `DF-06` | Exportar y auditar el PDF al 100 % de páginas en lotes aislados | `[x] [V]` | 2-3 h | `DF-05` | `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf` (`SHA-256: CEB1F2D3...8F53D964`, 73 págs. auditadas PASS sin bloqueantes en `MOD-06_ACTA_VISUAL_V3_OFICIAL.md`) |
-| `DF-07` | Diseñar y sincronizar presentación de defensa en PPTX/PDF y Paquete Maestro con evidencia vigente | `[x] [V]` | 2 h 30 min-4 h | `DF-03`, `DF-04` y evidencia de `CF-03` | `OneITB23-Defensa.pptx`, `OneITB23-Diapositivas.pdf` (`14/14` + delta S11 `420/420`, `417/417`, `38`, `72` suites + `11/11` SQL) y `OneITB23-Paquete-maestro.pdf` (`16/16` + delta PASS, SHA `8952144`) regenerados desde `defense-content.json` y registrados en `EXPORT_CHECKLIST.md` |
+| `DF-05` | Generar `DOCUMENTO_MAQUETACION.md`, DOCX APA 7 e índice automático vía toolchain versionada | `[x] [V]` | 3-4 h | `DF-03` y `DF-04` | `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx` vigente en edición `v3.2` (`SHA-256: 7F453146...A92A9886`, 84 págs., 30 figuras APA 7, 38 refs.; `.provenance.json` refleja compilación `2026-12-03` sobre `7ca8fb6` con `WorkingTreeClean: false` antes de `882a797`; edición previa `v3.0` 73 págs. `E95C89D3...` auditada en `8952144`) |
+| `DF-06` | Exportar y auditar el PDF al 100 % de páginas en lotes aislados | `[x] [V]` | 2-3 h | `DF-05` | `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf` (`v3.2`, `SHA-256: C0E19A7C...51E5C689B`, 84 págs.); **nota honesta:** el acta visual `MOD-06_ACTA_VISUAL_V3_OFICIAL.md` certifica `73/73` págs. de `v3.0` (`CEB1F2D3...`), mientras el delta visual `MOD-06` de `v3.2` (`84` págs.) permanece registrado como pendiente en `.provenance.json` antes de imprimir (`LG-01`) |
+| `DF-07` | Diseñar y sincronizar presentación de defensa en PPTX/PDF y Paquete Maestro con evidencia vigente | `[x] [V]` | 2 h 30 min-4 h | `DF-03`, `DF-04` y evidencia de `CF-03` | `OneITB23-Defensa.pptx` (`6561C7B2...`), `OneITB23-Diapositivas.pdf` (`D1992272...`, `14/14` PASS) y `OneITB23-Paquete-maestro.pdf` (actualizado `2026-12-03` con portada `v3.2` y mesa `11/12/2026`, `SHA-256: 8602A273...`) sincronizados con `837/837` + `11/11` SQL y registrados en `EXPORT_CHECKLIST.md` |
 | `DF-08` | Preparar guion, contingencias y ejecutar al menos dos ensayos cronometrados | `[ ] [P]` | 1-2 h | `CF-06`, `DF-06` y `DF-07` | Guion maestro de 23 min (23 bloques), banco de 20 Q&A en `OneITB23-Paquete-maestro.pdf`, simulacro adicional de 10 preguntas difíciles explicadas desde cero (`docs/academic/defense/SIMULACRO_TRIBUNAL_EXPLICADO_DESDE_CERO.md`) y `Test-DefenseDemoReadiness.ps1` listos. Resta únicamente realizar los dos ensayos orales cronometrados presenciales (objetivo 22-25 min) |
 
-**Inventario documental al 08/08/2026:** existen fuentes extraídas para 10 figuras de la
-memoria y 13 vistas técnicas. Los 13 bloques de `docs/academic/04-design-diagrams.md`
-fueron auditados estáticamente, pero no tienen render compilado ni QA visual A4. Ese paquete sirve
-como fuente técnica y material de anexo, pero no reemplaza uno a uno las 10 figuras
-Mermaid requeridas por la memoria. `DF-03` se cerrará cuando las figuras definitivas
-hayan sido seleccionadas, insertadas en el Word y revisadas por legibilidad en página A4.
+**Resumen de esfuerzo pendiente real al 2026-12-07:** con `CF-01`–`CF-06` y `DF-01`–`DF-07` cerrados, el trabajo pendiente antes de la mesa oficial del **11/12/2026** se reduce a **1–2 h** de ensayos orales cronometrados (`DF-08`), la verificación visual delta de `v3.2` (`84` págs.) previa a imprenta y la logística presencial `LG-01`–`LG-05` (**~3–4,5 h** efectivas, sin contar plazo de imprenta). *(Antecedente histórico: las estimaciones acumuladas originales de agosto/noviembre de `16 h 50 min–24 h 30 min` y `23 h 35 min–34 h` y la versión `v2_OFICIAL_IMPRENTA` de 63 págs. / 803 pruebas ya fueron completadas y supersedidas por `v3_OFICIAL`.)*
 
-Como antecedente de maquetación al 08/08/2026, se procesó el borrador `v2.3_CODEX_BORRADOR_TEXTO`
-reconstruido determinísticamente. En noviembre de 2026, las compuertas `DF-05` y `DF-06` consolidaron
-la memoria oficial para imprenta (`OneITB23_Memoria_Tecnica_PP3_2026_v2_OFICIAL_IMPRENTA.docx` y `.pdf`
-de 63 páginas) con campos actualizados vía Word COM, tablas APA y diagramas de alta resolución,
-completamente sincronizada con la línea base certificada de 803 pruebas y 38 migraciones (huellas
-registradas en `EXPORT_CHECKLIST.md`). Asimismo, la compuerta `DF-07` completó la regeneración y
-sincronización formal de las diapositivas (`OneITB23-Defensa.pptx` y `OneITB23-Diapositivas.pdf`)
-y notas del orador bajo DOC-05 con la línea base certificada de 803 pruebas y 38 migraciones.
-
-**Subtotal pendiente estimado:** **16 h 50 min a 24 h 30 min**, porque `DF-02` ya
-quedó implementado documentalmente. La entrega académica completa, incluyendo el cierre
-técnico del bloque 6.2, requiere aproximadamente **23 h 35 min a 34 h efectivas**. Es un
-plan exigente de cuatro jornadas: los rangos altos requieren delegar la impresión,
-evitar refactors no bloqueantes y trabajar presentación/documentación en paralelo con
-la regresión manual.
-
-### 6.4 Condiciones históricas y logística para una futura mesa
+### 6.4 Condiciones oficiales y logística para la mesa del 11/12/2026
 
 La mesa originalmente comunicada para el **viernes 7 de agosto de 2026 a las 09:00** no
-se realizó. Se conservan los requisitos logísticos y el rango oficial de exposición de
-**20-30 minutos** como preparación reutilizable, pero no hay nueva fecha, aula ni horario
-documentados. El objetivo interno de **22-25 minutos** sigue siendo una pauta de ensayo.
+se realizó y se conserva solo como antecedente histórico. La mesa oficial vigente quedó
+aceptada en SIU Guaraní para el **viernes 11 de diciembre de 2026, de 18:00 a 22:00**
+(*Tercer Turno Diciembre 2026 · Prácticas Profesionalizantes III Regular TN · ISFT N.º 197
+Sede Avellaneda*). Se mantiene el rango oficial de exposición de **20–30 minutos** con
+objetivo interno de ensayo de **22–25 minutos**.
 
 | ID | Tarea | Estado | Estimacion | Condicion oficial o criterio |
 |---|---|---|---:|---|
-| `LG-01` | Imprimir una copia de la memoria tecnica, preferentemente a color, y anillarla o encuadernarla | `[ ] [P]` | 60-90 min de preparacion, mas plazo de imprenta | Una copia fisica para la mesa |
-| `LG-02` | Preparar notebook propia, cargador y adaptador HDMI compatible | `[ ] [P]` | 60-90 min | Sistema instalado, configurado y probado; el equipo institucional queda como respaldo |
-| `LG-03` | Crear y verificar pendrive de contingencia | `[ ] [P]` | 45-60 min | Sistema, repositorio, memoria DOCX/PDF y presentacion PPTX/PDF; el pendrive no se entrega |
-| `LG-04` | Confirmar repositorio remoto actualizado y conservar un snapshot offline | `[ ] [P]` | 30-45 min | Futuro corte candidato identificable y recuperable sin Internet |
-| `LG-05` | Confirmar horario, aula y equipamiento cuando exista nueva convocatoria | `[ ] [P]` | 15-30 min in situ | Sin fecha ni horario vigentes documentados |
+| `LG-01` | Imprimir una copia de la memoria tecnica (`v3.2`, 84 págs., tras muestra visual), preferentemente a color, y anillarla o encuadernarla | `[ ] [P]` | 60-90 min de preparacion, mas plazo de imprenta | Una copia fisica para la mesa |
+| `LG-02` | Preparar notebook propia (Dell verificada con `e3d1421`), cargador y adaptador HDMI compatible | `[ ] [P]` | 60-90 min | Sistema instalado, configurado y probado; el equipo institucional queda como respaldo |
+| `LG-03` | Crear y verificar pendrive de contingencia (incluyendo kit offline vía `scripts/Preparar-Kit-Offline.cmd`) | `[ ] [P]` | 45-60 min | Sistema, repositorio, memoria DOCX/PDF y presentacion PPTX/PDF; el pendrive no se entrega |
+| `LG-04` | Confirmar repositorio remoto actualizado y conservar un snapshot offline | `[ ] [P]` | 30-45 min | Corte candidato identificable y recuperable sin Internet |
+| `LG-05` | Confirmar aula y equipamiento in situ para la mesa oficial del 11/12/2026 (18:00–22:00) | `[ ] [P]` | 15-30 min in situ | Horario oficial confirmado (18:00–22:00, ISFT N.º 197 Sede Avellaneda); verificar aula y proyector/HDMI al llegar |
 
 Las estimaciones `LG-01` a `LG-04` se solapan con `DF-05` a `DF-08` y no deben sumarse
 por segunda vez al subtotal documental. No se requiere un Manual de Usuario separado:

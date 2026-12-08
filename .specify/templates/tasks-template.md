@@ -17,9 +17,9 @@ alone is insufficient for GraphQL contracts, persistence, authentication, or bro
 
 ## Path Conventions
 
-- **Single project**: `src/`, `tests/` at repository root
-- **Web app**: `backend/src/`, `frontend/src/`
-- Paths shown below assume single project - adjust based on plan.md structure
+- **Backend (.NET 8 / EF Core / HotChocolate)**: `API Graphql/Domain/`, `API Graphql/Data/`, `API Graphql/Services/`, `API Graphql/OneITB/`, `API Graphql/Tests/Services.Tests/`
+- **Frontend (React 18 / Vite 8 / Apollo 3.7)**: `FrontEnd/OneItb-FE/src/`
+- **Documentation & Scripts**: `docs/`, `scripts/`
 
 ---
 
@@ -55,8 +55,8 @@ alone is insufficient for GraphQL contracts, persistence, authentication, or bro
 
 ### Implementation for User Story 1
 
-- [ ] T007 [P] [US1] Create [Entity1] model in src/models/[entity1].py
-- [ ] T010 [US1] Implement [Service] in src/services/[service].py
+- [ ] T007 [P] [US1] Create or update `[Entity1]` in `API Graphql/Domain/Entities/[Entity1].cs` and configure `API Graphql/Data/OneItbContext.cs`
+- [ ] T010 [US1] Implement `[Service]` in `API Graphql/Services/[Area]/[Service].cs` and cover with xUnit tests in `API Graphql/Tests/Services.Tests/`
 
 **Checkpoint**: At this point, User Story 1 should be fully functional and testable independently
 
@@ -92,9 +92,12 @@ alone is insufficient for GraphQL contracts, persistence, authentication, or bro
 
 - [ ] All required tasks are marked `[X]`
 - [ ] Acceptance scenarios were validated with recorded evidence
-- [ ] Backend and frontend builds pass when affected
+- [ ] Backend and frontend builds pass when affected (`dotnet build -c Release`, `npm.cmd run build`)
+- [ ] Core test suites (`dotnet test` filtered + `npm.cmd run test -- --run`) and `oxlint@1.94.0` pass; SQL concurrency reported separately when applicable
+- [ ] `dotnet ef migrations has-pending-model-changes` reports zero model drift when EF Core is touched
 - [ ] GraphQL schema and operation names match when affected
 - [ ] Persistence survives reload when the feature stores data
+- [ ] `speckit-stabilize` preflight passes (9/9 gates) on the target SHA
 - [ ] `ROADMAP.md` reflects checklist evidence
 - [ ] `DEVELOPMENT_LOG.md` contains exactly one new feature entry at the top
 - [ ] Every log entry is ordered newest to oldest
