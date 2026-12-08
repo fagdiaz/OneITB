@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 
+// enabled y propiedades CSS -> condiciona el seguimiento -> containerRef y spotlightHandlers
 export const usePointerSpotlight = ({
   xProperty = '--spotlight-x',
   yProperty = '--spotlight-y',
@@ -9,6 +10,7 @@ export const usePointerSpotlight = ({
   const animationFrameRef = useRef(null);
   const canTrackRef = useRef(enabled);
 
+  // containerRef -> inicia el foco oculto y suscribe cambios si hay soporte -> canTrackRef y estilos
   useEffect(() => {
     const element = containerRef.current;
     if (!element) return undefined;
@@ -20,6 +22,7 @@ export const usePointerSpotlight = ({
       ? window.matchMedia('(pointer: fine)')
       : null;
 
+    // enabled y media queries -> habilita el seguimiento u oculta el foco -> canTrackRef y estilos
     const updateCapability = () => {
       canTrackRef.current = enabled
         && !motionQuery?.matches
@@ -37,6 +40,7 @@ export const usePointerSpotlight = ({
     motionQuery?.addEventListener?.('change', updateCapability);
     pointerQuery?.addEventListener?.('change', updateCapability);
 
+    // Limpieza del efecto -> cancela el frame si hay ID y retira listeners si hay API -> navegador
     return () => {
       if (animationFrameRef.current !== null) {
         cancelAnimationFrame(animationFrameRef.current);
@@ -46,6 +50,7 @@ export const usePointerSpotlight = ({
     };
   }, [enabled, xProperty, yProperty]);
 
+  // event -> si puede seguir el puntero, cancela el frame previo y agenda otro -> requestAnimationFrame
   const onPointerMove = useCallback((event) => {
     if (!canTrackRef.current) return;
     const clientX = event.clientX;
@@ -55,6 +60,7 @@ export const usePointerSpotlight = ({
       cancelAnimationFrame(animationFrameRef.current);
     }
 
+    // clientX y clientY -> calcula la posición relativa si existe el nodo -> xProperty e yProperty
     animationFrameRef.current = requestAnimationFrame(() => {
       const element = containerRef.current;
       if (!element) return;
@@ -65,6 +71,7 @@ export const usePointerSpotlight = ({
     });
   }, [xProperty, yProperty]);
 
+  // Salida del puntero -> cancela el frame si hay ID y oculta el foco si hay nodo -> estilos
   const onPointerLeave = useCallback(() => {
     if (animationFrameRef.current !== null) {
       cancelAnimationFrame(animationFrameRef.current);

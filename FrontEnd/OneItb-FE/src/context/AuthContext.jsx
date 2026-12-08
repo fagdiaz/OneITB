@@ -15,6 +15,7 @@ export const AUTH_IDENTITY_PROVIDERS = Object.freeze({
   MICROSOFT: 'microsoft',
 });
 
+// localStorage -> exige token y user con id o borra ambos -> sesión o null
 const readPersistedSession = () => {
   const storedToken = localStorage.getItem('token');
   const serializedUser = localStorage.getItem('user');
@@ -38,6 +39,7 @@ const readPersistedSession = () => {
   }
 };
 
+// Sesión persistida y eventos de identidad -> coordinan el estado de sesión -> AuthContext.Provider
 export const AuthProvider = ({ children }) => {
   const [auth, setAuth] = useState({});
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -45,6 +47,7 @@ export const AuthProvider = ({ children }) => {
   const [sessionVersion, setSessionVersion] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Montaje -> hidrata la sesión si es válida y finaliza la carga -> estado de AuthProvider
   useEffect(() => {
     const persistedSession = readPersistedSession();
     if (persistedSession) {
@@ -55,6 +58,7 @@ export const AuthProvider = ({ children }) => {
     setIsLoading(false);
   }, []);
 
+  // Cierre o reemplazo -> invalida transporte antes de limpiar MSAL o releer la sesión -> AuthContext
   const terminateLocalSession = useCallback(async (reason = 'manual') => {
     const preserveMicrosoftTransition = reason === 'expired'
       && isMicrosoftRedirectFlowPending();
@@ -106,7 +110,9 @@ export const AuthProvider = ({ children }) => {
     GraphQLProvider.registerSessionTerminationHandler(terminateLocalSession)
   ), [terminateLocalSession]);
 
+  // Montaje y desmontaje -> suscribe y retira el listener de storage -> window
   useEffect(() => {
+    // Evento storage de token -> distingue cierre vigente y reemplazo -> GraphQLProvider
     const handleStorageChange = (event) => {
       if (event.key === 'token') {
         const currentToken = localStorage.getItem('token');
@@ -130,6 +136,7 @@ export const AuthProvider = ({ children }) => {
     return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
+  // Login -> valida e invalida transporte antes de guardar -> GraphQLProvider, localStorage y estado
   const login = useCallback(async (
     authToken,
     userObj,

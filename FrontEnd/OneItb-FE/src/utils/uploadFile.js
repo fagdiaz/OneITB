@@ -27,6 +27,7 @@ export const apiBaseUrl = graphqlUrl.replace(/\/graphql\/?$/, '');
 export const getFileIdentity = (file) => `${file.name}:${file.size}:${file.lastModified}`;
 
 export class UploadRequestError extends Error {
+  // message y details -> aplica valores por defecto y convierte retryable -> UploadRequestError
   constructor(message, details = {}) {
     super(message);
     this.name = 'UploadRequestError';
@@ -38,6 +39,7 @@ export class UploadRequestError extends Error {
   }
 }
 
+// files -> valida hasta 10 archivos únicos, tamaño positivo, MIME y total de 15 MiB -> lista o error
 export const validateAttachmentFiles = (files) => {
   const normalized = Array.from(files ?? []);
   if (normalized.length > MAX_UPLOAD_FILES) {
@@ -54,6 +56,7 @@ export const validateAttachmentFiles = (files) => {
     throw new Error('Los archivos superan el limite total de 15 MB.');
   }
 
+  // file -> rechaza tamaño no positivo o MIME fuera de ALLOWED_UPLOAD_TYPES -> Error o sigue la validación
   normalized.forEach((file) => {
     if (!file || file.size <= 0) throw new Error('No se pueden adjuntar archivos vacios.');
     if (!ALLOWED_UPLOAD_TYPES.has(file.type)) {
@@ -64,6 +67,7 @@ export const validateAttachmentFiles = (files) => {
   return normalized;
 };
 
+// file y token -> valida y envía POST /api/upload con Bearer, exige fileUrl -> descriptor, null o error
 export const uploadAttachmentDescriptor = async (file, token, options = {}) => {
   if (!file) return null;
   if (!token) throw new Error('Tu sesion no esta disponible para subir archivos.');
@@ -115,11 +119,13 @@ export const uploadAttachmentDescriptor = async (file, token, options = {}) => {
   };
 };
 
+// file, token y options -> extrae fileUrl si hay descriptor -> URL o null
 export const uploadAttachment = async (file, token, options = {}) => {
   const descriptor = await uploadAttachmentDescriptor(file, token, options);
   return descriptor?.fileUrl ?? null;
 };
 
+// files y token -> valida el lote y sube en secuencia -> descriptores con sortOrder
 export const uploadAttachments = async (files, token) => {
   const normalized = validateAttachmentFiles(files);
   const uploaded = [];
@@ -133,6 +139,7 @@ export const uploadAttachments = async (files, token) => {
   return uploaded;
 };
 
+// file y token -> valida MIME y 15 MiB para POST /api/upload?purpose=private -> descriptor con uploadId
 export const uploadPrivateAttachment = async (file, token, options = {}) => {
   if (!file) return null;
   if (!token) throw new Error('Tu sesion no esta disponible para subir archivos.');
@@ -183,6 +190,7 @@ export const uploadPrivateAttachment = async (file, token, options = {}) => {
   };
 };
 
+// attachmentId y token -> descarga con Bearer y verifica response.ok -> URL de blob o Error
 export const fetchPrivateAttachmentBlobUrl = async (attachmentId, token, signal) => {
   const response = await fetch(`${apiBaseUrl}/api/message-attachments/${attachmentId}`, {
     headers: { Authorization: `Bearer ${token}` },

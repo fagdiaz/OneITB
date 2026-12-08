@@ -40,11 +40,13 @@ export const microsoftLoginRequest = Object.freeze({
   prompt: 'select_account',
 });
 
+// msalInstance -> inicializa si está pendiente y la descarta ante un fallo -> resultado booleano
 export const initializeMicrosoftIdentity = async () => {
   if (!msalInstance || initialized) return Boolean(msalInstance);
 
   try {
     await msalInstance.initialize();
+    // Evento MSAL -> activa payload.account en LOGIN_SUCCESS o ACQUIRE_TOKEN_SUCCESS -> msalInstance
     accountEventCallbackId ??= msalInstance.addEventCallback((event) => {
       const isAuthenticationSuccess = event.eventType === EventType.LOGIN_SUCCESS
         || event.eventType === EventType.ACQUIRE_TOKEN_SUCCESS;
@@ -69,6 +71,7 @@ export const isMicrosoftIdentityAvailable = () => (
   initialized && Boolean(msalInstance)
 );
 
+// msalInstance -> inicializa si hace falta y, si está lista, ejecuta clearCache -> caché de MSAL
 export const clearMicrosoftIdentitySession = async () => {
   if (!msalInstance) return;
 

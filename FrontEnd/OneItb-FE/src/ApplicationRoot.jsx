@@ -9,6 +9,7 @@ export { initializeMicrosoftIdentity } from './auth/microsoftEntra';
 
 const createDefaultApolloClient = () => new GraphQLProvider().apolloInstance;
 
+// clientFactory -> inicializa apolloClient en useState y anida los proveedores -> children
 export const AppProviders = ({
   children,
   clientFactory = createDefaultApolloClient,
@@ -29,6 +30,7 @@ export const AppProviders = ({
   );
 };
 
+// children -> usa App si recibe null o undefined -> AppProviders dentro de GlobalErrorBoundary
 export const ApplicationRoot = ({ children, ...providerOverrides }) => (
   <GlobalErrorBoundary>
     <AppProviders {...providerOverrides}>

@@ -6,6 +6,7 @@ interface UseCvAtsPrintOptions {
   documentTitle?: string;
 }
 
+// value -> normaliza y limita a 80 caracteres, con respaldo si queda vacío -> título de impresión
 const sanitizeTitle = (value?: string): string => {
   const normalized = value?.trim().replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_-]+/g, '-') ?? '';
   return normalized.replace(/^-+|-+$/g, '').slice(0, 80) || 'OneITB-CV-ATS';
@@ -87,6 +88,7 @@ export const ATS_PAGE_STYLE = `
   .cv-ats-link { color: #000000 !important; text-decoration: underline !important; }
 `;
 
+// contentRef y documentTitle -> configura la impresión ATS y su estado -> controles de impresión
 export const useCvAtsPrint = ({ contentRef, documentTitle }: UseCvAtsPrintOptions) => {
   const [isPrinting, setIsPrinting] = useState(false);
   const [printError, setPrintError] = useState('');
@@ -95,17 +97,20 @@ export const useCvAtsPrint = ({ contentRef, documentTitle }: UseCvAtsPrintOption
     contentRef,
     documentTitle: sanitizeTitle(documentTitle),
     pageStyle: ATS_PAGE_STYLE,
+    // onBeforePrint -> borra printError y activa isPrinting -> estado previo a la impresión
     onBeforePrint: async () => {
       setPrintError('');
       setIsPrinting(true);
     },
     onAfterPrint: () => setIsPrinting(false),
+    // onPrintError -> desactiva isPrinting y registra un mensaje -> printError
     onPrintError: () => {
       setIsPrinting(false);
       setPrintError('No se pudo preparar el CV para imprimir. Intenta nuevamente.');
     },
   });
 
+  // contentRef -> solicita impresión si hay un nodo o informa su ausencia -> triggerPrint o printError
   const printCv = useCallback(() => {
     if (!contentRef.current) {
       setPrintError('La previsualización del CV todavía no está disponible.');

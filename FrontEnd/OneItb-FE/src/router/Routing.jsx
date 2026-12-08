@@ -26,11 +26,13 @@ import { AcademicOnboarding } from '../Components/onboarding/AcademicOnboarding'
 import { MicrosoftRedirectCallback } from '../Components/auth/MicrosoftRedirectCallback'
 import { MicrosoftRedirectBoundary } from '../Components/auth/MicrosoftRedirectBoundary'
 
+// /perfil/:id -> redirige con encodeURIComponent si hay id -> /profile/:id o /profile
 const ProfileRedirect = () => {
   const { id } = useParams()
   return <Navigate to={id ? `/profile/${encodeURIComponent(id)}` : '/profile'} replace />
 }
 
+// BrowserRouter -> agrupa rutas y aplica RequireAcademicOnboarding a privadas -> vista o NotFound
 export const Routing = () => {
   return (
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>

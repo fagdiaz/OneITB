@@ -2,6 +2,7 @@ import { NetworkStatus, useQuery } from '@apollo/client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GET_INQUIRIES_PAGE } from '../data/graphql/queries/inquiries';
 
+// values -> convierte, filtra y ordena enteros positivos sin duplicados -> lista o null
 const normalizeIds = (values) => {
   if (!Array.isArray(values) || values.length === 0) return null;
   const normalized = [...new Set(values.map(Number).filter((value) => Number.isInteger(value) && value > 0))]
@@ -9,18 +10,21 @@ const normalizeIds = (values) => {
   return normalized.length > 0 ? normalized : null;
 };
 
+// value -> convierte a número y exige un entero positivo -> ID o null
 const normalizeOptionalId = (value) => {
   if (value === null || value === undefined || value === '') return null;
   const numeric = Number(value);
   return Number.isInteger(numeric) && numeric > 0 ? numeric : null;
 };
 
+// previous e incoming -> conserva previous sin página o anexa objetos con id nuevo -> consulta
 export const mergeInquiryPages = (previous, incoming) => {
   if (!incoming?.inquiriesPage) return previous;
 
   const existingItems = previous?.inquiriesPage?.items ?? [];
   const incomingItems = incoming.inquiriesPage.items ?? [];
   const existingIds = new Set(existingItems.map((item) => item.id));
+  // incomingItems -> descarta IDs ausentes o ya vistos y registra los nuevos -> uniqueIncoming
   const uniqueIncoming = incomingItems.filter((item) => {
     if (!item?.id || existingIds.has(item.id)) return false;
     existingIds.add(item.id);
@@ -36,6 +40,7 @@ export const mergeInquiryPages = (previous, incoming) => {
   };
 };
 
+// Filtros y pageSize -> normaliza filtros y coordina consulta y paginación -> estado de consultas
 export const useInquiryPage = ({
   pageSize = 10,
   searchTerm = null,
@@ -79,6 +84,7 @@ export const useInquiryPage = ({
     appendedCount: 0,
   });
 
+  // Ciclo de vida del hook -> marca montaje y desmontaje -> mountedRef
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -86,6 +92,7 @@ export const useInquiryPage = ({
     };
   }, []);
 
+  // filterKey -> actualiza el filtro e invalida la paginación en curso -> refs y loadMoreState
   useEffect(() => {
     currentFilterRef.current = filterKey;
     inFlightTokenRef.current = null;
@@ -93,6 +100,7 @@ export const useInquiryPage = ({
     setLoadMoreState({ status: 'idle', error: null, appendedCount: 0 });
   }, [filterKey]);
 
+  // page e inFlightTokenRef -> exige página siguiente, cursor y ausencia de token -> fetchMore
   const loadMore = useCallback(async () => {
     const requestFilterKey = filterKey;
     const requestGeneration = generationRef.current;
@@ -115,6 +123,7 @@ export const useInquiryPage = ({
       const result = await query.fetchMore({
         variables: { ...variables, after: page.nextCursor },
         context: { queryDeduplication: false },
+        // fetchMoreResult -> fusiona si sigue montado y coinciden filtro y generación -> inquiriesPage
         updateQuery: (previous, { fetchMoreResult }) => {
           if (
             !mountedRef.current ||
@@ -157,6 +166,7 @@ export const useInquiryPage = ({
     }
   }, [filterKey, page?.hasNextPage, page?.items, page?.nextCursor, query.fetchMore, variables]);
 
+  // refetchVariables -> invalida la paginación y reinicia su estado si está montado -> query.refetch
   const refetch = useCallback(async (refetchVariables) => {
     inFlightTokenRef.current = null;
     generationRef.current += 1;

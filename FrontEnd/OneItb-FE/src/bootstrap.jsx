@@ -8,6 +8,7 @@ import {
 
 const loadDefaultApplication = () => import('./ApplicationRoot');
 
+// documentRef -> reutiliza #root o crea y agrega un div si falta -> elemento raíz
 export const ensureApplicationRoot = (documentRef = document) => {
   const existingRoot = documentRef.getElementById('root');
   if (existingRoot) return existingRoot;
@@ -18,6 +19,7 @@ export const ensureApplicationRoot = (documentRef = document) => {
   return rootElement;
 };
 
+// rootElement y errorId -> reemplaza el contenido con una alerta y botón de recarga -> DOM
 const renderStaticFailure = (rootElement, errorId) => {
   const documentRef = rootElement.ownerDocument;
   const container = documentRef.createElement('main');
@@ -53,6 +55,7 @@ const renderStaticFailure = (rootElement, errorId) => {
   rootElement.replaceChildren(container);
 };
 
+// loadApplication -> inicia identidad si hay inicializador y monta -> ApplicationRoot o vista de error
 export const bootstrapApplication = async ({
   rootElement = null,
   loadApplication = loadDefaultApplication,

@@ -6,6 +6,7 @@ const trimmed = (value) => (
   typeof value === 'string' ? value.trim() : ''
 );
 
+// url -> admite HTTPS o HTTP en localhost o 127.0.0.1 -> validación del origen
 const isSecureRedirectOrigin = (url) => (
   url.protocol === 'https:'
   || (
@@ -14,6 +15,7 @@ const isSecureRedirectOrigin = (url) => (
   )
 );
 
+// configuredValue u origin -> exige callback seguro sin credenciales, consulta ni hash -> redirectUri
 const resolveRedirectUri = (configuredValue, origin) => {
   const configured = trimmed(configuredValue);
 
@@ -39,6 +41,7 @@ const resolveRedirectUri = (configuredValue, origin) => {
   }
 };
 
+// redirectUri -> resuelve MICROSOFT_LOGIN_PATH si la URI es válida -> loginUri o cadena vacía
 const resolveLoginUri = (redirectUri) => {
   try {
     return redirectUri
@@ -49,6 +52,7 @@ const resolveLoginUri = (redirectUri) => {
   }
 };
 
+// environment y origin -> valida tenantId, clientId, apiScope y redirectUri -> configuración Entra
 export const resolveMicrosoftEntraConfig = (
   environment = {},
   origin = '',
@@ -97,6 +101,7 @@ export const resolveMicrosoftEntraConfig = (
   });
 };
 
+// value -> admite un GUID según guidPattern o common sin distinguir mayúsculas -> booleano
 export const isMicrosoftEntraTenantSupported = (value) => {
   const tenantId = trimmed(value);
   return tenantId.toLowerCase() === 'common' || guidPattern.test(tenantId);

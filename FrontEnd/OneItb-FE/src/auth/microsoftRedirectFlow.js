@@ -8,16 +8,19 @@ const FLOW_CHANGE_EVENT = 'oneitb:microsoft-redirect-flow-change';
 const FLOW_TTL_MS = 15 * 60 * 1000;
 const completionRegistry = new Map();
 
+// storage -> usa el recibido o consulta window si existe -> storage, sessionStorage o null
 const currentStorage = (storage) => (
   storage ?? (typeof window === 'undefined' ? null : window.sessionStorage)
 );
 
+// Cambio de flujo -> emite FLOW_CHANGE_EVENT si existe window -> listeners del navegador
 const notifyFlowChange = () => {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event(FLOW_CHANGE_EVENT));
   }
 };
 
+// value -> recorta texto o une pathname, search y hash de un objeto -> destino o cadena vacía
 const destinationFromValue = (value) => {
   if (typeof value === 'string') return value.trim();
   if (!value || typeof value !== 'object') return '';
@@ -28,6 +31,7 @@ const destinationFromValue = (value) => {
   return `${pathname}${search}${hash}`.trim();
 };
 
+// value -> exige origen interno y desvía /login, /logout y el callback de Microsoft -> ruta o /feed
 export const sanitizeMicrosoftReturnTo = (value) => {
   const candidate = destinationFromValue(value);
   if (!candidate.startsWith('/') || candidate.startsWith('//')) return '/feed';
@@ -48,6 +52,7 @@ export const sanitizeMicrosoftReturnTo = (value) => {
   }
 };
 
+// crypto -> usa crypto.randomUUID si está disponible o combina fecha y azar -> id del flujo
 const createFlowId = () => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
@@ -55,6 +60,7 @@ const createFlowId = () => {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 };
 
+// returnTo -> crea el flujo, lo guarda si hay storage y avisa del cambio -> flujo iniciado
 export const beginMicrosoftRedirectFlow = (
   returnTo,
   storage,
@@ -71,6 +77,7 @@ export const beginMicrosoftRedirectFlow = (
   return flow;
 };
 
+// FLOW_STORAGE_KEY -> valida id y vigencia, descarta el registro inválido -> flujo saneado o null
 export const readMicrosoftRedirectFlow = (
   storage,
   now = Date.now(),
@@ -99,6 +106,7 @@ export const readMicrosoftRedirectFlow = (
   }
 };
 
+// flow -> marca completed y avisa del cambio si hay id y storage -> FLOW_STORAGE_KEY
 export const markMicrosoftRedirectFlowCompleted = (flow, storage) => {
   const target = currentStorage(storage);
   if (!flow?.id || !target) return;
@@ -110,6 +118,7 @@ export const markMicrosoftRedirectFlowCompleted = (flow, storage) => {
   notifyFlowChange();
 };
 
+// flowId -> borra y avisa si hay storage y flowId falta o coincide -> FLOW_STORAGE_KEY
 export const clearMicrosoftRedirectFlow = (flowId, storage) => {
   const target = currentStorage(storage);
   if (!target) return;
@@ -120,11 +129,13 @@ export const clearMicrosoftRedirectFlow = (flowId, storage) => {
   }
 };
 
+// storage y now -> comprueba si existe un flujo con completed falso -> indicador de flujo pendiente
 export const isMicrosoftRedirectFlowPending = (storage, now = Date.now()) => {
   const flow = readMicrosoftRedirectFlow(storage, now);
   return Boolean(flow && !flow.completed);
 };
 
+// listener -> se suscribe si hay window y listener es función -> función de baja o función vacía
 export const subscribeToMicrosoftRedirectFlow = (listener) => {
   if (typeof window === 'undefined' || typeof listener !== 'function') {
     return () => {};
@@ -134,6 +145,7 @@ export const subscribeToMicrosoftRedirectFlow = (listener) => {
   return () => window.removeEventListener(FLOW_CHANGE_EVENT, listener);
 };
 
+// flowId y operation -> reutiliza la promesa por id o la registra y retira si falla -> promesa
 export const completeMicrosoftRedirectFlowOnce = (flowId, operation) => {
   if (!flowId || typeof operation !== 'function') {
     return Promise.reject(new Error('El flujo de autenticación no es válido.'));

@@ -3,6 +3,7 @@ export const YOUTUBE_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
 export const URL_PATTERN = /https?:\/\/[^\s<>"']+/gi;
 export const TRAILING_PUNCTUATION = /[),.!?;:]+$/;
 
+// rawUrl -> extrae según host y ruta, y valida con YOUTUBE_ID_PATTERN -> ID o null
 export const getYouTubeId = (rawUrl) => {
   try {
     const url = new URL(rawUrl);
@@ -28,8 +29,10 @@ export const getYouTubeId = (rawUrl) => {
   }
 };
 
+// content -> extrae enlaces de YouTube y limpia espacios -> text, videoId, videoIds y youtubeLinkCount
 export const parseYouTubeContent = (content = '') => {
   const videoIds = [];
+  // match -> retira la URL si getYouTubeId devuelve un ID -> videoIds y puntuación, o match intacto
   const text = content.replace(URL_PATTERN, (match) => {
     const trailing = match.match(TRAILING_PUNCTUATION)?.[0] ?? '';
     const candidate = trailing ? match.slice(0, -trailing.length) : match;
@@ -51,6 +54,7 @@ export const parseYouTubeContent = (content = '') => {
   };
 };
 
+// fileUrl -> busca el último punto del nombre en pathname -> extensión en minúsculas o cadena vacía
 export const getFileExtension = (fileUrl = '') => {
   try {
     const pathname = new URL(fileUrl, 'https://oneitb.local').pathname;
@@ -62,6 +66,7 @@ export const getFileExtension = (fileUrl = '') => {
   }
 };
 
+// contentType y fileUrl -> clasifica por MIME o por extensión si no coincide -> tipo o document
 export const getMediaType = (fileUrl, contentType = '') => {
   const normalizedContentType = contentType.toLowerCase();
   if (normalizedContentType.startsWith('image/')) return 'image';
@@ -77,6 +82,7 @@ export const getMediaType = (fileUrl, contentType = '') => {
   return 'document';
 };
 
+// originalFileName y fileUrl -> prioriza el nombre o decodifica el segmento final -> nombre o Archivo adjunto
 export const getFileName = (fileUrl = '', originalFileName = '') => {
   if (originalFileName?.trim()) return originalFileName.trim();
   try {
