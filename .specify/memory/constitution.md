@@ -1,18 +1,18 @@
 <!--
-SYNC IMPACT REPORT · GOB-20261201-03 · 2026-12-01
-Version 2.0.0 -> 2.1.0 (MINOR). Backward-compatible governance expansion in Principle X:
-institutes a resilient 3-Pool Multi-Model Routing & Cross-Family Fallback Architecture across
-Pool A (Codex CLI: 6.2 Astra, 6.2 Sol), Pool B (Antigravity Gemini 4: Hydrogen, Neon, Carbon),
-and Pool C (Antigravity Anthropic: Claude Sonnet, Claude Opus — independent quota pool).
-Establishes non-blocking cross-pool continuity when Codex quota is exhausted (prioritizing
-Pool C for independent cross-family audits to prevent self-ratification, with isolated-context
-Pool B Carbon/Neon fallback), and unifies reasoning effort discipline across all pools
-(prohibiting Bajo/Low everywhere and reserving Muy Alto/xHigh/Max-Extended strictly for
-exclusive high-complexity security/architecture needs). Principles I-IX unchanged.
-Updated: AGENTS.md, docs/project_docs/MULTI_AGENT_FRAMEWORK.md,
-.agents/skills/agent-orchestrator/SKILL.md, and docs/audit/DOCUMENTATION_STATUS.md.
-Prior ratification retained: v2.0.0 ratified by Canal 1 (6.2 Astra, Alto) in GOB-20261201-01-R2;
-v2.1.0 subject to cross-family ratification (Pool A 6.2 Astra or Pool C Claude Opus).
+SYNC IMPACT REPORT · GOB-20261208-04 · 2026-12-08
+Version 2.1.0 -> 2.2.0 (MINOR). Backward-compatible governance expansion adding Principle XI
+(Flow Clarity, Safe Top-Down Ordering, and Mandatory Closeout Traceability):
+institutes the canonical 1-line flow comment standard (<= 110 chars, Spanish prose with English
+technical identifiers, `// <origen o entrada> -> <verbo en presente + decisión> -> <resultado,
+consumidor o efecto>`) for non-trivial production functions, explicit exclusions against code
+bloat (DTOs/POCOs, trivial getters/setters/DI constructors, Migrations, generated code, Tests,
+obvious callbacks), safe Mode L (comment-only) vs Mode T (top-down helper ordering without
+behavioral changes, TDZ, React Hooks, middleware, DI, EF configuration, or CallerLineNumber
+regressions), and reinforces automatic per-spec minute logging in `docs/audit/DEVELOPMENT_LOG.md`.
+Principles I-X unchanged.
+Updated: AGENTS.md, GUIA_SPECKIT.md, docs/audit/DOCUMENTATION_STATUS.md.
+Prior ratifications retained: v2.0.0 (`GOB-20261201-01-R2`), v2.1.0 (`GOB-20261201-03` /
+`GOB-20261207-02`); v2.2.0 ratified by `Pool A · 6.2 Astra` (`GOB-20261208-04-R3`).
 -->
 
 # OneITB23 Constitution
@@ -217,6 +217,24 @@ Under the Antigravity Pro ecosystem, **Gemini 4 Neon (High)** (replacing the ret
    - Agents MUST proactively protect context fidelity by isolating heavy reads/visual inspections in subagents and recommending `/compact` or a clean handoff via `prompt.txt` BEFORE context pressure or at major module boundaries (as a qualitative preventive rule without asserting unexposed percentages).
    - Cada agente devuelve el contenido de continuidad (bloque formal de consola y texto de relevo) indicando canal/pool/agente de destino, modelo recomendado, nivel de razonamiento, estado preventivo de contexto y objetivo inmediato acotado; únicamente **Local AGY (Orquestador)** lo persiste en `prompt.txt` de forma serializada. Los agentes `read-only` no escriben en el repositorio.
 
+### XI. Flow Clarity, Safe Top-Down Ordering, and Mandatory Closeout Traceability
+
+Production code MUST remain lightweight, readable, and self-explanatory for technical review and academic defense without introducing runtime overhead or behavioral drift:
+
+1. **Canonical One-Line Flow Comment Standard:**
+   - Every non-trivial production method, GraphQL resolver, controller action, service operation, hook, component, or utility helper SHOULD carry a single concise flow comment immediately above its declaration (or above its primary attribute/export line) using the exact format:
+     `// <origen o entrada> -> <verbo en presente + decisión> -> <resultado, consumidor o efecto>`
+   - Comments MUST be written in Spanish while preserving English technical identifiers, MUST NOT exceed **110 characters** (total line length excluding leading indentation, and preferring `<= 110` characters including indentation when practical), and MUST describe real runtime behavior rather than restating parameter names.
+   - Comments are stripped by the C# compiler and Vite production bundler and MUST NEVER be accompanied by speculative refactors or runtime changes.
+2. **Explicit Anti-Bloat Exclusions:**
+   - Declarative DTOs, EF Core POCO entities without non-trivial domain logic, auto-properties, trivial getters/setters, simple DI assignment constructors, `Migrations/`, generated code, test suites (`Tests/`, `*.test.*`), and self-evident inline callbacks are EXCLUDED to prevent noise and line inflation.
+3. **Safe Top-Down Ordering (`Mode L` vs `Mode T`):**
+   - **Mode `L` (Comments Only):** Zero code movement; mandatory for security, auth, GraphQL schemas/resolvers, realtime/Apollo state, DI/Startup pipelines, and EF Core configuration.
+   - **Mode `T` (Safe Top-Down Ordering):** Permitted ONLY when explicitly scoped by the active spec and audited for zero behavioral change. High-level public entrypoints appear first, followed by independent supporting helpers below. Moving JS/TS `const`/`let` bindings with Temporal Dead Zone (TDZ) risk, React Hooks, `memo`/`forwardRef` wrappers, ASP.NET middleware order, DI registrations, EF Core configuration order, or C# code relying on `CallerLineNumber` is STRICTLY PROHIBITED.
+   - Whenever line shifts affect tracked code citations in defense/audit documents (such as `docs/academic/defense/SIMULACRO_TRIBUNAL_EXPLICADO_DESDE_CERO.md`), those citations MUST be synchronized before release closeout.
+4. **Mandatory Automatic Closeout Minute:**
+   - At the end of EVERY spec execution—after completing implementation, validation, and audit checks, and reconciled with the final `speckit-stabilize` preflight outcome before declaring the spec closed—the orchestrator MUST record a single concise reverse-chronological minute immediately below the introductory block of `docs/audit/DEVELOPMENT_LOG.md` (preserving all historical entries intact) summarizing scope executed, validation evidence, audit verdict, and residual items.
+
 ## Development Workflow and Quality Gates
 
 - Resolve the active feature from `.specify/feature.json`; do not hardcode a spec path.
@@ -261,4 +279,4 @@ Direct commits to `main` or `master` are forbidden. Integration uses a feature b
 review. Existing gaps do not weaken a principle: they remain visible until remediated,
 accepted with compensating controls, or removed from the deployment scope.
 
-**Version**: 2.1.0 | **Ratified**: 2026-06-05 | **Last Amended**: 2026-12-01
+**Version**: 2.2.0 | **Ratified**: 2026-06-05 | **Last Amended**: 2026-12-08

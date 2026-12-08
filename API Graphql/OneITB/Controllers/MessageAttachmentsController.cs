@@ -27,6 +27,7 @@ namespace OneItb.Controllers
             _logger = logger;
         }
 
+        // attachmentId e identidad autenticada -> exige ser emisor o receptor -> descarga privada con rangos
         [HttpGet("{attachmentId:guid}")]
         public async Task<IActionResult> Download(Guid attachmentId, CancellationToken cancellationToken)
         {

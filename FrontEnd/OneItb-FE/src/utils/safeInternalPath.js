@@ -1,6 +1,7 @@
 const SAFE_ORIGIN = 'https://oneitb.local';
 const ENCODED_BACKSLASH_PATTERN = /%5c/i;
 
+// value y fallback -> acepta solo rutas del origen interno -> devuelve la ruta normalizada o fallback
 export const getSafeInternalPath = (value, fallback = null) => {
   if (typeof value !== 'string') return fallback;
 

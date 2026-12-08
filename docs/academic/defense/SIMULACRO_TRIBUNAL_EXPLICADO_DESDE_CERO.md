@@ -58,7 +58,7 @@ Pensá en un edificio con dos puertas:
 
 ### 2.4 Dónde ir a buscar la prueba en vivo
 - **Código:**
-  - `API Graphql/OneITB/Controllers/MessageAttachmentsController.cs` (línea `14` `[Authorize]`, línea `46` control emisor/receptor -> `403`, línea `52–62` apertura segura + `Cache-Control` + `enableRangeProcessing: true`).
+  - `API Graphql/OneITB/Controllers/MessageAttachmentsController.cs` (línea `14` `[Authorize]`, líneas `47–49` control emisor/receptor -> `403`, líneas `53–65` apertura segura + `Cache-Control` + `enableRangeProcessing: true`).
   - `API Graphql/OneITB/Controllers/UploadController.cs` (líneas `150–210`, carpeta `private_uploads` fuera de `wwwroot` y limpieza si falla BD).
 - **Tests exactos (`API Graphql/Tests/Services.Tests/Messaging/PrivateMessageAttachmentTests.cs`):**
   - `DownloadAttachment_ParticipantCanDownload_NonParticipantIsForbidden` (línea `223`)

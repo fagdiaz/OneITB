@@ -1,7 +1,7 @@
 <!-- SPECKIT START -->
 # OneITB23 Agent Instructions
 
-**Operational cut-off:** 2026-12-07
+**Operational cut-off:** 2026-12-08
 **Project state:** academic Release Candidate on `release/2026-11-19-etapa-final-code-freeze`;
 functional scope 117/117, `CF-01` to `CF-06` and `DF-01` to `DF-07` certified, tag `v1.0.0-rc`
 published in `origin`, certified baseline `837/837` core + `11/11` SQL concurrency archived on
@@ -72,7 +72,7 @@ in its manifest. Report SQL Server concurrency separately from ordinary regressi
 
 ## Model Workload, 3-Pool Routing, Cross-Family Fallback & Preventive Context Protocol
 
-1. **Three Independent Quota Pools (Constitución v2.1.0 §X):**
+1. **Three Independent Quota Pools (Constitución v2.2.0 §X):**
    - **Pool B — Antigravity Gemini 4 (`Hydrogen`, `Neon`, `Carbon`)**:
      - **`Gemini 4 Neon (High)`** (default; `Medium` only for bounded low-complexity steps): **Master Orchestrator & Disk Integrator** in Local AGY for architecture synthesis, disk integration, dual-stack validation (`speckit-stabilize`), canonical tracking, and serialized `prompt.txt` dispatching.
      - **`Gemini 4 Hydrogen` (`Medium` / `High`)**: High-speed, quota-efficient tier for mechanical read-only scans, log parsing, and high-volume file surveys.
@@ -159,6 +159,12 @@ acceptance from academic closure alone:
   clear subscriptions, purge cache, and hydrate only the new identity.
 - Do not silence browser, compiler, GraphQL, or infrastructure errors to obtain a clean
   result. Fix owned failures; classify third-party noise honestly.
+- Apply Constitution `v2.2.0` Principle XI (**Flow Clarity & Safe Ordering**): document
+  non-trivial production functions with a single-line Spanish flow comment (`<= 110` chars,
+  `// <origen> -> <acción> -> <destino>`, preserving English identifiers), exclude
+  declarative DTOs/POCOs, trivial DI constructors, `Migrations/`, and tests, and restrict
+  top-down helper reordering to audited Mode `T` scopes without TDZ, Hooks, middleware,
+  DI, EF, or `CallerLineNumber` risks.
 
 ## 5. Required Validation
 
@@ -220,8 +226,9 @@ Every implemented spec must:
 3. Store commands, environment, results, deviations, and cleanup in evidence.
 4. Run risk-proportional tests and negative authorization/security cases.
 5. Update `docs/project_docs/ROADMAP.md` only from evidence.
-6. Add exactly one entry to `docs/audit/DEVELOPMENT_LOG.md` immediately below its
-   introductory block; keep entries newest to oldest.
+6. **Mandatory Automatic Minute:** add exactly one concise reverse-chronological entry to
+   `docs/audit/DEVELOPMENT_LOG.md` immediately below its introductory block at the end of
+   every spec run (never omitting it and never editing historical entries).
 7. Update `docs/audit/DOCUMENTATION_STATUS.md` when canonical documents or status change.
 8. Synchronize scope, architecture, runbook, audit, academic summaries, and final memory
    when their owned contracts change.

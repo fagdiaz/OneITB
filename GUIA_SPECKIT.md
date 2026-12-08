@@ -1,6 +1,6 @@
 # Guía Operativa de Spec Kit para OneITB23
 
-**Corte de revisión:** Diciembre 2026 (Alineación Constitución `v2.1.0`, Gobernanza 3-Pools y Compuerta `speckit-stabilize`)
+**Corte de revisión:** Diciembre 2026 (Alineación Constitución `v2.2.0`, Gobernanza 3-Pools §X, Claridad del flujo §XI y Compuerta `speckit-stabilize`)
 **Ámbito:** guía metodológica operativa para planificar, implementar y verificar cambios
 mediante las skills de Spec Kit en el repositorio (`.agents/skills/`). No sustituye las
 fuentes canónicas del proyecto ni forma parte de la entrega académica institucional.
@@ -224,7 +224,7 @@ Estas skills complementan el plan o la implementación; no sustituyen el flujo p
 | `speckit-constitution` | Solo para enmendar principios de gobierno y sincronizar artefactos dependientes |
 | `speckit-taskstoissues` | Convertir tareas cerradas documentalmente en issues cuando el equipo lo requiera |
 | skills `speckit-git-*` | Operaciones Git explícitas; nunca implican autorización automática para commit/push |
-| skills `agent-*` (`orchestrator`, `auditor-architect`, `hardening-tester`, `debugger`, `ui-ux`, `notebook-sync`) | Roles especializados bajo Constitución `v2.1.0` §X (enrutamiento 3-Pools) |
+| skills `agent-*` (`orchestrator`, `auditor-architect`, `hardening-tester`, `debugger`, `ui-ux`, `notebook-sync`) | Roles especializados bajo Constitución `v2.2.0` §X–§XI (enrutamiento 3-Pools y claridad del flujo) |
 
 Las reglas especializadas se contrastan con el código actual. Si una recomendación genérica
 choca con una decisión aceptada del proyecto, prevalecen Constitución y arquitectura.
@@ -298,7 +298,9 @@ Al completar una spec:
 1. cerrar o bloquear explícitamente cada tarea;
 2. completar `evidence.md` con resultados reales;
 3. actualizar el Roadmap solo desde esa evidencia;
-4. insertar una única entrada en `DEVELOPMENT_LOG.md`, arriba y en cronología inversa;
+4. **minuta obligatoria automática:** insertar inmediatamente una única entrada concisa en
+   `docs/audit/DEVELOPMENT_LOG.md`, arriba (debajo de la introducción) y en cronología
+   inversa, sin omitir ninguna corrida de spec ni alterar entradas históricas;
 5. actualizar `DOCUMENTATION_STATUS.md` si cambió un documento o estado canónico;
 6. propagar cambios de contrato a scope, arquitectura, runbook, auditoría, resúmenes y
    memoria final según su responsabilidad;
@@ -321,6 +323,7 @@ Una spec está cerrada cuando:
   correspondía y el entorno lo permitió;
 - no quedaron procesos temporales ni recursos de prueba sin limpiar;
 - documentación y evidencia coinciden con el resultado;
+- la minuta de cierre quedó registrada en el tope de `docs/audit/DEVELOPMENT_LOG.md` y el código productivo respeta el Principio XI de la Constitución `v2.2.0` (comentarios de flujo de 1 línea y ordenamiento seguro sin alterar comportamiento);
 - `git diff --check` no reporta errores;
 - el cierre no usa “verificado”, “producción” o “cero deuda” más allá de la evidencia.
 

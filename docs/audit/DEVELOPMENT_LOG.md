@@ -19,6 +19,28 @@ antigua; cada nuevo cierre debe incorporarse inmediatamente debajo de este bloqu
   como registro histórico de ramas y pueden mencionar nombres o rutas ya reemplazados.
 
 ---
+## [2026-12-08] - Spec 230 · Gobernanza `v2.2.0` (Principio XI), Higiene M0 y Pilotos Modo `L` - branch: feature/2026-12-08-code-clarity-final-polish
+
+- **Aislamiento y limpieza M0 (`T001`–`T002`):** creada rama dedicada `feature/2026-12-08-code-clarity-final-polish` desde `847f36c` (preservando `release/2026-11-19-etapa-final-code-freeze` intacta) y activado `.specify/feature.json -> specs/230-code-clarity-governance-and-hygiene`. Verificados `0` locks `~$*.docx` y `0` carpetas vacías accidentales fuera de `App_Data/Acceptance` y subcarpetas históricas de `specs/`; bajo Code Freeze se preservan `scripts/scratch/` y `API Graphql/OneITB/.github/copilot-instructions.md` salvo orden explícita.
+- **Pilotos Modo `L` (`T003`–`T006`, ejecutados por `Pool A · Canal 3 · gpt-6.2-sol`, `Alto`):** agregado comentario de 1 línea (`<= 110` chars, `0` cambios funcionales) en `FrontEnd/OneItb-FE/src/utils/safeInternalPath.js` (`102` chars; `vite build` PASS `3.55s`, `safeInternalPath.test.js` `7/7`, `oxlint@1.94.0` `0/0`) y `API Graphql/OneITB/Controllers/MessageAttachmentsController.cs` (`101` chars sin sangría / `109` con sangría, `0` usos de `CallerLineNumber`; previa detención autorizada del proceso local bloqueante `PID 15084`, `dotnet build -c Release` `0/0`, `PrivateMessageAttachmentTests` `7/7`). Sincronizada la cita de líneas en `docs/academic/defense/SIMULACRO_TRIBUNAL_EXPLICADO_DESDE_CERO.md:61` (`14`, `47–49`, `53–65`).
+- **Enmienda Constitucional `v2.2.0` y Ratificación (`T007`–`T010`):** incorporado **Principio XI (Flow Clarity, Safe Top-Down Ordering, and Mandatory Closeout Traceability)** en `.specify/memory/constitution.md` (`v2.1.0 -> v2.2.0`, `GOB-20261208-04`) y propagado a `AGENTS.md`, `GUIA_SPECKIT.md` y `docs/audit/DOCUMENTATION_STATUS.md`. Auditoría `read-only` de `Pool A · Canal 1 · gpt-6.2-astra (Alto)` emitió `OBSERVADO` en R2 (`R2-01` momento de minuta vs §IX y `R2-02` estado pendiente de ratificación en índice), resueltas ambas y **ratificadas formalmente en `GOB-20261208-04-R3` (`RATIFICADO`)** con `git diff --check = 0`.
+- **Estabilización `speckit-stabilize` (`T012`, `2026-12-08 12:34:45`):** **`9/9` PASS** sobre rama `feature/2026-12-08-code-clarity-final-polish` (árbol con cambios locales previos a commit, `WorkingTreeClean: false`): `dotnet build -c Release` (`0/0`, `7.29s`), `vite build` (`1.82s`), `417/417` xUnit Release + `420/420` Vitest (`837/837` core, `0` omitidos), `oxlint@1.94.0` (`0/0`), EF Core (`0` drift), `git diff --check` PASS y `speckit-dod-compliance` PASS. *(La corrida opt-in `GOB12SqlConcurrency` 11/11 SQL no se ejecutó en Spec 230 por no haber cambios de persistencia/concurrencia; se revalida en Spec 243 sobre SHA limpio.)*
+
+---
+## [2026-12-08] - Gobernanza SpecKit (`847f36c`), Higiene M0 y Planificación Modular de Claridad de Código (Specs 230–243) - branch: release/2026-11-19-etapa-final-code-freeze
+
+- **Normalización documental y SpecKit (`GOB-20261207-02`, commit `847f36c`, ratificado `R3` por `Pool A · 6.2 Astra`):** se alinearon 38 archivos de gobernanza, raíz, `.specify/`, `.agents/skills/` y `docs/` con la Constitución `v2.1.0`, baseline `837/837` core (`417` xUnit + `420` Vitest en `72` suites) + `11/11` SQL por separado (`305fe2b`/`55156ca`), Memoria `v3.2` (`84` págs., `30` figuras, `38` referencias, mesa oficial `11/12/2026 18:00–22:00`, delta visual `MOD-06` pendiente) e instalador Windows (`7ca8fb6`/`e3d1421`). Se endureció la guarda de ramas protegidas (`Test-NotProtectedGitBranch` en `common.ps1`, `check-prerequisites.ps1`, `setup-plan.ps1`, `setup-tasks.ps1`) bloqueando `main`/`master` incluso con `SPECIFY_FEATURE` y puntero válido, y se actualizaron los defaults de `preflight_stabilize.ps1` a `417`/`420`.
+- **Higiene estructural Módulo 0 (`GOB-20261208-02`, auditado por `6.2 Astra`):** retiradas 6 carpetas vacías no trackeadas (`API Graphql\OneITB\API Graphql`, `API Graphql\BcryptTool`, `docs\audit\evidence`, `logs`, `.antigravitycli`, `.codex`) y 3 archivos lock temporales de Word (`~$eITB23_Memoria_*.docx`), preservando `App_Data\Acceptance`, código de aplicación intacto y `0` cambios en Code Freeze.
+- **Diseño modular de Specs 230–243 (`GOB-20261208-03`, auditado por `6.2 Astra` + ajustes verificados con `6.2 Sol`):** relevado el inventario real productivo (`312` archivos = `162` C# + `150` JS/JSX/TS/TSX; `< 1 %` comentados hoy) y generadas las 14 specs en estado `Draft` (`specs/230` gobernanza `v2.2.0` + pilotos, `specs/231–236` Backend `B1–B6`, `specs/237–242` Frontend `F1–F6`, `specs/243` estabilización final same-SHA) más `specs/230-code-clarity-governance-and-hygiene/MASTER_INDEX.md` (`43` archivos, `312/312` rutas verificadas sin omisiones ni solapamientos). Ejecución secuencial prevista en rama dedicada `feature/2026-12-08-code-clarity-final-polish` (preservando `.specify/feature.json` en `specs/220` y `0` ediciones en `API Graphql/` y `FrontEnd/`), con dosificación `6.2 Sol` / `6.2 Astra`, `speckit-stabilize`, minuta obligatoria en `DEVELOPMENT_LOG.md` y `/compact` tras cada spec.
+
+---
+## [2026-12-07] - Instalador de Windows, transferencia a la Dell y arranque local - branch: release/2026-11-19-etapa-final-code-freeze
+
+* El instalador modular de `7ca8fb6` incorporó detección de herramientas, preparación de un kit offline y verificación del entorno. El commit `e3d1421` agregó la elección entre descargar, actualizar o configurar el proyecto, con vista previa de la ruta exacta. El pull exige una copia limpia y un avance rápido. Una instancia en uso bloquea la preparación antes de tocar sus dependencias.
+* En la Dell se comprobó el arranque desde `Escritorio/Desarrollo/OneITB` con HTTP, GraphQL y SQL Server. La base de prueba conservó sus 38 migraciones y el volumen anterior se preservó por separado. La instalación de prerrequisitos y el reinicio en un Windows limpio quedaron fuera de esa prueba.
+* Para `e3d1421`, `speckit-stabilize` aprobó 9/9 controles sobre el mismo árbol que se publicó en `origin`, con 417/417 xUnit y 420/420 Vitest sin omisiones. También se probaron la clonación en la carpeta elegida, el pull y la protección de cambios locales en un repositorio de ensayo. Esta corrida cubrió la regresión ordinaria y las comprobaciones del instalador.
+
+---
 ## [2026-12-02] - Spec 220 · Cierre Técnico-Documental Integrado (`MOD-00` a `MOD-08`), Gobernanza `v2.1.0` y Paquete Oficial `v3_OFICIAL` - branch: release/2026-11-19-etapa-final-code-freeze
 
 ### Cierre Técnico-Documental Integrado (`MOD-00` a `MOD-08`, Spec 220)
@@ -2680,6 +2702,13 @@ fueron confirmados mediante pruebas controladas.
   - `FrontEnd/OneItb-FE/src/Components/profile/UserProfile.tsx`
   - `FrontEnd/OneItb-FE/src/Components/notifications/NotificationProvider.jsx`
 
+### Alcance paralelo del 2026-07-07 · Empleos y seeder empresarial
+
+* La [spec de empleos con numeración 175](../../specs/175-jobs-module-and-enterprise-seeder/spec.md) registra la bolsa institucional, el flujo GraphQL de ofertas con notificación en tiempo real y los datos demo. El cambio está en `8b1baab`. La [spec de privacidad y SMTP](../../specs/175-privacy-controls-and-smoke-tests/spec.md) corresponde al alcance del encabezado principal.
+* La [evidencia de empleos](../../specs/175-jobs-module-and-enterprise-seeder/evidence.md) registra builds backend y frontend, 38/38 pruebas de backend y comprobaciones GraphQL. Vitest quedó bloqueado por un error `EPERM` en la caché temporal de Vite para ese corte.
+
+
+
 ## [2026-07-08] - Documentation Audit and Institutional Alignment
 
 * **Objetivo**: Auditar `/docs` tras las specs recientes, eliminar ambiguedades documentales, alinear entregables academicos con el codigo actual y registrar quick wins de infraestructura sin abrir alcance funcional nuevo.
@@ -3897,6 +3926,13 @@ fueron confirmados mediante pruebas controladas.
   - `FrontEnd/OneItb-FE/src/Components/publication/MediaComponent.jsx`
   - `specs/133-media-preview-stabilization/evidence.md`
 
+## [2026-06-23] - Spec 132 · Ciclo de vida de WebSockets en el chat
+
+* La propuesta buscó limitar las suscripciones del minichat colapsado y distinguir los cierres esperados al navegar de los fallos reales de autenticación o de entrega.
+* Evidencia histórica en [Spec 132](../../specs/132-realtime-chat-console-contract/spec.md). El corte `810afec` contiene ajustes del minichat en la estabilización de consola.
+* La spec quedó en borrador. Su verificación propia requería navegación en navegador y entrega real de mensajes, y no figura una corrida independiente asociada a este corte.
+
+---
 ## [2026-06-23] - Media Embed Console Contract (Spec: 131-media-embed-console-contract)
 
 * **Objetivo**: reducir los warnings masivos de consola provocados por iframes/scripts de YouTube sin ocultarlos localmente ni relajar politicas de seguridad.
@@ -4021,6 +4057,13 @@ fueron confirmados mediante pruebas controladas.
   - `API Graphql/OneITB/Controllers/MetadataController.cs`
   - `FrontEnd/OneItb-FE/src/Components/publication/MediaComponent.jsx`
 
+## [2026-06-19] - Spec 124 · CORS y CSP en la previsualización de enlaces
+
+* La spec abordó el consumo de `/api/metadata` desde Vite y las restricciones del navegador que afectaban la previsualización de imágenes.
+* Evidencia histórica en [Spec 124](../../specs/124-cors-and-csp-fix/spec.md). El endpoint de partida está en `9d449a1`. La bitácora del mismo día documenta por separado las correcciones posteriores de CORS y los cambios de endpoint en las Specs 125 a 129.
+* El registro histórico permite reconstruir el problema y su evolución. La ficha carece de una corrida de aceptación propia.
+
+---
 ## [2026-06-19] - Link Preview via Open Graph (Spec: 123-link-preview)
 
 * **Objetivo**: Implementar previsualizacion automatica de enlaces en tiempo real al redactar publicaciones y unificar el renderizado de medios.
@@ -4087,6 +4130,37 @@ fueron confirmados mediante pruebas controladas.
   - `FrontEnd/OneItb-FE/src/data/graphql/queries/inquiries.js`
   - `FrontEnd/OneItb-FE/src/data/graphql/mutations/inquiries.js`
 
+## [2026-06-19] - Spec 120 · Ajustes de administración y ampliación del seeder
+
+* La especificación consolidó la tabla de administración de solo lectura, los enlaces a perfiles y la edición mediante un modal. El seeder amplió los datos de prueba para revisar paginación y volumen del muro.
+* Evidencia histórica en [Spec 120](../../specs/120-admin-ux-and-megaseed/spec.md). `cfa8ec8` inicializó la spec y `984b496` modificó `UserManagement.jsx`, incorporó `EditUserModal.jsx` y ajustó `DbInitializer.cs`. No se conserva en la ficha una corrida independiente de aceptación.
+
+---
+## [2026-06-19] - Spec 117 · Refactor de gestión de usuarios y datos de prueba
+
+* La propuesta trasladó los cambios de rol, estado y silencio a un modal, mantuvo la navegación al perfil desde la tabla y planteó un conjunto de datos para probar búsqueda y paginación.
+* Evidencia histórica en [Spec 117](../../specs/117-usermanagement-refactor-and-megaseed/spec.md). El alcance quedó recogido en el cambio de administración y seeder de `984b496`, compartido con la Spec 120. El commit respalda la implementación de ese conjunto de cambios.
+
+---
+## [2026-06-19] - Spec 116 · Recuperación del buscador y variables del feed
+
+* El ajuste reubicó el buscador en la cabecera y revisó cómo el feed convertía los parámetros de la URL en variables de Apollo. La ficha también registró un reinicio local de base como parte del plan de diagnóstico.
+* Evidencia histórica en [Spec 116](../../specs/116-search-rescue-and-db-reset/spec.md). `d01967b` respalda la reubicación y el refactor del estado de `Feed.jsx`. El commit no aporta evidencia de ejecución del reinicio de base.
+
+---
+## [2026-06-19] - Spec 115 · Buscador en la cabecera y filtros en cascada
+
+* La spec del 18 de junio definió un panel desplegable en la cabecera, limpieza de filtros y selección de materias dependiente de las carreras, con búsqueda también por código.
+* Evidencia histórica en [Spec 115](../../specs/115-header-search-and-cascading-filters/spec.md). `d01967b` incorporó `GlobalSearch.jsx` en la cabecera y modificó el feed y la consulta de carreras. El registro de este corte documenta el cambio en código.
+
+---
+## [2026-06-19] - Spec 114 · Filtros múltiples e inscripción a carreras
+
+* La ficha propuso filtros de carreras y materias con selección múltiple, junto con una interfaz de perfil para gestionar la inscripción a carreras.
+* Evidencia histórica en [Spec 114](../../specs/114-excel-filters-and-career-enrollment/spec.md). El corte `b52be77` incorporó `MultiSelectDropdown.jsx` y modificó `EditProfile.jsx` y la mutación de carreras. El mismo ciclo contiene `d01967b` para el flujo de búsqueda del feed.
+* El historial de esos commits respalda cambios en los componentes involucrados. No hay una ejecución de aceptación integral atribuida a esta spec.
+
+---
 ## [2026-06-18] - Superadmin Security (Spec: 119-superadmin-security)
 
 * **Objetivo**: proteger cuentas administradoras existentes y exigir revalidacion de contraseña antes de promover otro usuario a Administrador.
@@ -4135,6 +4209,8 @@ fueron confirmados mediante pruebas controladas.
   - `FrontEnd/OneItb-FE/src/data/graphql/mutations/subjects.js`
 
 ## [2026-06-17] - Rediseño UI de Página 404 (NotFound)
+
+* Referencia a [Spec 113](../../specs/113-dynamic-routing-and-404-redesign/spec.md). El rediseño se vincula al registro de esta entrada. La ficha también definió la navegación mediante `/profile/:id`, y el corte `b52be77` conserva cambios en `NotFound.jsx` y `Routing.jsx`.
 
 * **Objetivo**: Rediseñar la interfaz de usuario de la página de error 404 para hacerla más profesional, dinámica y atractiva utilizando Tailwind CSS.
 * **Resultado**:
@@ -4223,6 +4299,18 @@ fueron confirmados mediante pruebas controladas.
   - `FrontEnd/OneItb-FE/src/Components/chat/chatCache.js`
   - `FrontEnd/OneItb-FE/src/Components/profile/UserProfile.tsx`
 
+## [2026-06-15] - Spec 109 · DTO de conversaciones activas y corrección del renderizado
+
+* El cambio introdujo `ActiveConversationDto` para devolver el contacto y un resumen del último mensaje. El cliente pasó a consumir esa forma en el chat completo y el minichat.
+* Evidencia histórica en [Spec 109](../../specs/109-chat-bugfixes-and-dto/spec.md). `080c64e` registró los cambios de servicio, resolver y componentes para resolver el aviso de actualización durante el renderizado. La ficha no conserva una validación separada en navegador.
+
+---
+## [2026-06-15] - Spec 108 · Minichat flotante
+
+* La propuesta convirtió el acceso flotante al chat en un panel desplegable para revisar conversaciones y mensajes desde las rutas privadas.
+* Evidencia histórica en [Spec 108](../../specs/108-mini-chat-widget/spec.md). `080c64e` incluye `MiniChatWidget.jsx` y sus componentes de conversación. La persistencia de una conversación al navegar era un criterio de la spec, sin validación independiente asentada en esa ficha.
+
+---
 ## [2026-06-14] - Chat UX Refinement (Spec: 107-chat-ux-refinement)
 
 * **Objetivo**: Corregir la usabilidad de la interfaz de chat en tres aspectos críticos: el estado de búsqueda persistente, la falta de reactividad al contactar nuevos usuarios, y el manejo de envíos por teclado.
@@ -4253,6 +4341,12 @@ fueron confirmados mediante pruebas controladas.
   - `FrontEnd/OneItb-FE/src/Components/chat/PrivateChat.jsx`
   - `FrontEnd/OneItb-FE/src/data/graphql/chat.js`
 
+## [2026-06-14] - Spec 105 · Auditoría del chat y datos de conversación
+
+* El ciclo revisó el orden del middleware WebSocket, las relaciones de remitente y destinatario, la separación HTTP/WS de Apollo y el seeding de mensajes.
+* Evidencia histórica en [Spec 105](../../specs/105-chat-audit-and-seeding/spec.md). `3ba4c31` incluye cambios en `Startup.cs` y `DbInitializer.cs`. La [lista de tareas](../../specs/105-chat-audit-and-seeding/tasks.md) registra 4/4 ítems, sin una aceptación de navegador independiente para este corte.
+
+---
 ## [2026-06-14] - Mensajeria Privada en Tiempo Real (Spec: 104-realtime-private-messaging)
 
 * **Objetivo**: Implementar conversaciones privadas uno a uno con historial persistente, entrega en tiempo real mediante GraphQL Subscriptions y una interfaz responsive integrada al frontend.
@@ -4279,6 +4373,12 @@ fueron confirmados mediante pruebas controladas.
   - `FrontEnd/OneItb-FE/src/data/graphql/chat.js`
   - `FrontEnd/OneItb-FE/src/data/graphql/GraphqlProvider.js`
 
+## [2026-06-13] - Spec 103 · Diseño de carga desacoplada de archivos
+
+* La propuesta del CU-07 separó la carga y previsualización física por REST de la vinculación de archivos a publicaciones mediante GraphQL.
+* Evidencia histórica en [Spec 103](../../specs/103-decoupled-file-uploads/spec.md). La ficha conserva el diseño del 13 de junio. La implementación posterior de publicación con adjuntos quedó asentada en la Spec 121 con su propia evidencia.
+
+---
 ## [2026-06-13] - Admin Dashboard UX Refinement (Spec: 102-admin-ux-refinement)
 
 * **Objetivo**: Refinar la Experiencia de Usuario (UX) en el AdminDashboard.jsx, implementando modales dedicados para la edición de materias y reestructurando la pestaña de moderación para mostrar un historial completo de reportes divididos por estado.
@@ -4403,6 +4503,12 @@ como descripción del contrato o del estado operativo actual.
 
 ---
 
+## [2026-06-13] - Spec 096 · Alineación preliminar de Inquiry y User
+
+* La ficha describe un ajuste de `GET_INQUIRIES` y del mapeo de nombres que el feed usaba para mostrar al autor, a partir de los campos observados entonces.
+* Evidencia histórica en [Spec 096](../../specs/096-align-inquiry-user-schema/spec.md). La [lista de tareas](../../specs/096-align-inquiry-user-schema/tasks.md) registra los dos ajustes. La ficha conserva el estado «In Progress», y las entradas de las Specs 097 a 098 documentan los cambios posteriores del contrato.
+
+---
 ## [2026-06-13] - Bugfix: Alineación de Nomenclatura Frontend/HotChocolate (Rama: 095-fix-graphql-query-names)
 
 * **Objetivo**: Resolver el Error 400 provocado por el rechazo de consultas mal nombradas en Apollo Client, producto del auto-formateo del esquema de HotChocolate.
@@ -4433,6 +4539,12 @@ como descripción del contrato o del estado operativo actual.
 
 ---
 
+## [2026-06-13] - Spec 092 · Consultas de materias, feed y política de caché
+
+* La ficha registra una iteración con `getSubjects` y `getInquiries`, política de consulta a red y renderizado de publicaciones reales en lugar de datos de prueba.
+* Evidencia histórica en [Spec 092](../../specs/092-queries-alignment-and-cache/spec.md). La [lista de tareas](../../specs/092-queries-alignment-and-cache/tasks.md) marca 3/3 ítems para ese intento y la ficha conserva el estado «In Progress». La Spec 095 registra la posterior corrección de nombres según HotChocolate.
+
+---
 ## [2026-06-13] - Bugfix/Feature: Mutación Plana y Formulario de Publicación (Rama: 091-build-flat-mutation)
 
 * **Objetivo**: Reconstruir el formulario de creación de consultas en el feed tras el rollback y conectarlo al backend asegurando el envío de variables planas para evitar el Error 400 documentado con HotChocolate.
@@ -4467,6 +4579,12 @@ como descripción del contrato o del estado operativo actual.
 
 ---
 
+## [2026-06-13] - Spec 087 · Sincronización histórica del entorno tras un rollback
+
+* El registro de ese momento documenta la limpieza del entorno local tras volver a `ed7d950` y la aplicación del esquema de ese corte a una base de desarrollo.
+* Evidencia histórica en [Spec 087](../../specs/087-environment-rollback-sync/spec.md). La [lista de tareas](../../specs/087-environment-rollback-sync/tasks.md) registra 3/3 ítems. Es un antecedente histórico del entorno y el procedimiento operativo vigente está en el [Runbook](RUNBOOK_DEV.md).
+
+---
 ## [2026-06-13] - Bugfix: Actualización de Font Awesome para Zero Warnings (Rama: 081-fontawesome-upgrade)
 
 * **Objetivo**: Erradicar el warning recurrente de Chromium (`Glyph bbox was incorrect; adjusting`) provocado por errores internos de cálculo en Font Awesome 6.1.x, actualizando la librería a la versión 6.6.0.
@@ -4485,6 +4603,18 @@ como descripción del contrato o del estado operativo actual.
 
 ---
 
+## [2026-06-10] - Spec 048 · Mapa de arquitectura y dependencias del backend
+
+* La auditoría relevó los proyectos .NET 8, las entidades del contexto de EF Core y la superficie GraphQL para identificar dependencias y orientar el desarrollo.
+* Evidencia histórica en [Spec 048](../../specs/048-backend-audit-report/spec.md). `BACKEND_AUDIT_REPORT.md` se conserva históricamente en `ed7d950`. La [lista de tareas](../../specs/048-backend-audit-report/tasks.md) marca 6/6 ítems de relevamiento y documentación.
+
+---
+## [2026-06-10] - Spec 047 · Sincronización de documentación técnica
+
+* La tarea actualizó la documentación del sistema, el informe de frontend y el roadmap de aquel corte para reflejar .NET 8, Tailwind CSS v4 y el alcance de empleadores y moderación.
+* Evidencia histórica en [Spec 047](../../specs/047-global-docs-sync/spec.md). La [lista de tareas](../../specs/047-global-docs-sync/tasks.md) registra 6/6 ítems y el commit `ed7d950` conserva las modificaciones del período.
+
+---
 ## [2026-06-10] - Frontend: Interfaz Rol Empleador y Moderación Comunitaria (Rama: 046-frontend-employer-and-moderation)
 
 * **Objetivo**: Integrar las nuevas funcionalidades de acceso "Passwordless" y reportes de contenido en la interfaz de React utilizando Tailwind v4.
@@ -4657,6 +4787,12 @@ como descripción del contrato o del estado operativo actual.
 
 ---
 
+## [2026-06-10] - Spec 028 · Migración de estilos y dependencias del CV
+
+* La tarea trasladó al frontend principal la configuración de Tailwind CSS v4, los estilos globales y de impresión, y la dependencia de impresión del CV.
+* Evidencia histórica en [Spec 028](../../specs/028-cv-ui-styles-migration/spec.md). La ficha se abrió el 9 de junio y la [lista de tareas](../../specs/028-cv-ui-styles-migration/tasks.md) registra 6/6 ítems. El commit `3b38f69` corresponde al corte de integración de Tailwind del 10 de junio.
+
+---
 ## [2026-06-09] - UI: Corrección de Consulta GraphQL en Perfil (Rama: 027-fix-profile-graphql-400)
 
 * **Objetivo**: Solventar el error HTTP 400 (Bad Request) al cargar la vista del Perfil alineando las consultas del frontend con el esquema de HotChocolate.
@@ -4670,6 +4806,12 @@ como descripción del contrato o del estado operativo actual.
 
 ---
 
+## [2026-06-09] - Spec 026 · Diseño del montaje del CV en dos columnas
+
+* El diseño ubicó `ResumePreview` a la izquierda y `PersonalForm` a la derecha en la ruta de perfil, con datos de entrada estables para probar la composición visual.
+* Evidencia histórica en [Spec 026](../../specs/026-force-mount-cv-ui/spec.md). La ficha y el [plan](../../specs/026-force-mount-cv-ui/plan.md) delimitan el alcance. El trasplante posterior del CV quedó registrado en la rama 035, con su propia descripción y validación.
+
+---
 ## [2026-06-09] - UI: Corrección de SRI y Reflow de Layout (Rama: 025-hotfix-console-warnings)
 
 * **Objetivo**: Solucionar bloqueos de seguridad SRI de Font Awesome y eliminar advertencias de "Layout Forced" en la consola del navegador.
@@ -4718,6 +4860,11 @@ como descripción del contrato o del estado operativo actual.
   - `specs/022-header-ux-cv-profile/spec.md`
   - `specs/022-header-ux-cv-profile/plan.md`
   - `specs/022-header-ux-cv-profile/tasks.md`
+
+### Alcance relacionado · Header, navegación y perfil
+
+* El número 022 identifica tanto [el rediseño de navegación y perfil](../../specs/022-navigation-profile-revamp/spec.md) como [la ficha de cabecera y CV](../../specs/022-header-ux-cv-profile/spec.md). La segunda registra el enlace del logotipo, el acceso a `/social/feed` y la revisión del perfil de dos columnas. Su [lista de tareas](../../specs/022-header-ux-cv-profile/tasks.md) conserva 4/4 ítems, incluida la compilación de frontend.
+
 
 ---
 
@@ -4805,6 +4952,8 @@ como descripción del contrato o del estado operativo actual.
 
 ## [2026-06-09] - UI/Auth-Routing: Persistencia de Token y Redirección en Frontend (Rama: 010-frontend-tracing)
 
+* Referencia a [Spec 014](../../specs/014-frontend-auth-routing/spec.md). El commit `b4cd595` respalda la integración de sesión en React y la redirección descritas aquí. La ficha histórica conserva su checklist sin cerrar.
+
 * **Objetivo**: Implementar la inyección automática del token Bearer en el cliente Apollo, el estado de sesión global en React y la redirección programática al Feed tras Login (T1.5).
 * **Descripción**: Se configuró `setContext` (authLink) en `GraphqlProvider.js` para adjuntar dinámicamente el header `Authorization` con el JWT de localStorage. En `Login.jsx` se modificó el callback de la mutación para guardar el token/usuario en el almacenamiento y utilizar `useNavigate('/social')` para redirección SPA.
 * **Archivos Modificados**:
@@ -4819,7 +4968,15 @@ como descripción del contrato o del estado operativo actual.
 
 ---
 
+## [2026-06-09] - Spec 013 · Alineación de la mutación Login y su respuesta
+
+* La revisión concilió el resolver `Login`, su entrada `LoginInput` y la respuesta `AuthPayload` con los campos pedidos por el cliente GraphQL.
+* Evidencia histórica en [Spec 013](../../specs/013-fix-login-mutation/spec.md). La [lista de tareas](../../specs/013-fix-login-mutation/tasks.md) da por revisados sus 3/3 ítems. El contrato forma parte del corte de autenticación `b4cd595`, compartido con las Specs 012 y 014.
+
+---
 ## [2026-06-09] - API/Auth: Implementación Criptográfica de JWT para Login (Rama: 010-frontend-tracing)
+
+* Referencia a [Spec 012](../../specs/012-login-jwt-feature/spec.md). El registro de tareas conserva 4/4 ítems para CU-04 y el corte `b4cd595` respalda la autenticación de esa etapa.
 
 * **Objetivo**: Reemplazar el token estático de prueba placeholder por una generación criptográfica de JWT válida, alineando firmas y DTOs al estándar en inglés.
 * **Descripción**: Se inyectó `IConfiguration` en `AccountsService.cs` y se programó la firma de tokens HS256 utilizando `System.IdentityModel.Tokens.Jwt` con los Claims correspondientes de ID, nombre y rol. Además, se renombró `LoginPayload` a `AuthPayload` y `LoginAsync` a `Login` en `DTOs.cs`, `Mutation.cs`, y en las interfaces de servicios para cumplir con las directivas de nomenclatura.
@@ -4834,6 +4991,8 @@ como descripción del contrato o del estado operativo actual.
 ---
 
 ## [2026-06-08] - BD/Entidades: Refactorización Completa de Entidades al Inglés y Hard Reset de DB (Rama: 010-frontend-tracing)
+
+* Referencia a [Spec 011](../../specs/011-refactor-all-entities-to-english/spec.md). El alcance vinculado es el cambio histórico a las entidades Subject e Inquiry. La ficha mantiene su checklist sin cerrar y la ejecución que se conserva es la narrada en esta entrada.
 
 * **Objetivo**: Traducir todas las entidades y columnas de la base de datos física al inglés para alinearse a la directiva de nomenclatura AD-006.
 * **Descripción**: Se eliminaron las entidades en español `Materia.cs` y `Consulta.cs`, reemplazándolas por `Subject.cs` e `Inquiry.cs` con propiedades en inglés. Se eliminaron los mapeos explícitos (workarounds) de nombres en español en `OneItbContext.cs`. Finalmente, se borró el historial de migraciones físicas, se aplicó un drop de base de datos y se actualizó el esquema físico desde cero en SQL Server.
