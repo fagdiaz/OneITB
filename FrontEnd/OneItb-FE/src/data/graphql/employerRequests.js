@@ -1,5 +1,6 @@
 import { gql } from '@apollo/client';
 
+// EmployerRequestForm -> ejecuta SubmitEmployerRequest -> confirmación y código de referencia
 export const SUBMIT_EMPLOYER_REQUEST = gql`
   mutation SubmitEmployerRequest($input: EmployerRequestInput!) {
     submitEmployerRequest(input: $input) {
@@ -10,6 +11,7 @@ export const SUBMIT_EMPLOYER_REQUEST = gql`
   }
 `;
 
+// EmployerRequestManagement -> consulta EmployerRequests -> solicitudes paginadas por estado
 export const GET_EMPLOYER_REQUESTS = gql`
   query EmployerRequests($status: EmployerRequestStatus, $first: Int!, $offset: Int!) {
     employerRequests(status: $status, first: $first, offset: $offset) {
@@ -58,6 +60,7 @@ const EMPLOYER_REQUEST_ACTION_FIELDS = gql`
   }
 `;
 
+// EmployerRequestManagement -> ejecuta ApproveEmployerRequest -> estado y cuenta aprovisionada
 export const APPROVE_EMPLOYER_REQUEST = gql`
   ${EMPLOYER_REQUEST_ACTION_FIELDS}
   mutation ApproveEmployerRequest($requestId: UUID!) {
@@ -67,6 +70,7 @@ export const APPROVE_EMPLOYER_REQUEST = gql`
   }
 `;
 
+// EmployerRequestManagement -> ejecuta RejectEmployerRequest -> rechazo y motivo registrado
 export const REJECT_EMPLOYER_REQUEST = gql`
   ${EMPLOYER_REQUEST_ACTION_FIELDS}
   mutation RejectEmployerRequest($requestId: UUID!, $reason: String!) {
@@ -76,6 +80,7 @@ export const REJECT_EMPLOYER_REQUEST = gql`
   }
 `;
 
+// EmployerRequestManagement -> ejecuta ResendEmployerWelcome -> estado del correo de bienvenida
 export const RESEND_EMPLOYER_WELCOME = gql`
   ${EMPLOYER_REQUEST_ACTION_FIELDS}
   mutation ResendEmployerWelcome($requestId: UUID!) {

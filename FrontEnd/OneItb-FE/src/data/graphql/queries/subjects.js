@@ -1,5 +1,6 @@
 import { gql } from '@apollo/client';
 
+// AcademicDashboard, SubjectManagement, GlobalSearch y Feed -> consultan GetSubjects -> materias
 export const GET_SUBJECTS = gql`
   query GetSubjects($careerId: Int) {
     subjects(careerId: $careerId) {

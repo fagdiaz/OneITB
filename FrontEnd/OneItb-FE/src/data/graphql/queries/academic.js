@@ -1,5 +1,6 @@
 import { gql } from '@apollo/client';
 
+// AcademicDashboard -> consulta GetAcademicResources -> recursos de la materia filtrados por categoría
 export const GET_ACADEMIC_RESOURCES = gql`
   query GetAcademicResources($subjectId: Int!, $searchTerm: String, $category: AcademicResourceCategory) {
     academicResources(subjectId: $subjectId, searchTerm: $searchTerm, category: $category) {
@@ -34,6 +35,7 @@ export const GET_ACADEMIC_RESOURCES = gql`
   }
 `;
 
+// queries/academic -> declara GetResourcesBySubject -> recursos por materia sin consumidor directo
 export const GET_RESOURCES_BY_SUBJECT = gql`
   query GetResourcesBySubject($subjectId: Int!, $searchTerm: String, $category: AcademicResourceCategory) {
     resourcesBySubject(subjectId: $subjectId, searchTerm: $searchTerm, category: $category) {
@@ -68,6 +70,7 @@ export const GET_RESOURCES_BY_SUBJECT = gql`
   }
 `;
 
+// AcademicDashboard y UserProfile -> consultan GetMyAcademicProgress -> progreso propio por materia
 export const GET_MY_ACADEMIC_PROGRESS = gql`
   query GetMyAcademicProgress {
     myAcademicProgress {
@@ -96,6 +99,7 @@ export const GET_MY_ACADEMIC_PROGRESS = gql`
   }
 `;
 
+// AcademicDashboard -> consulta GetAcademicProgressForUser -> progreso del estudiante seleccionado
 export const GET_ACADEMIC_PROGRESS_FOR_USER = gql`
   query GetAcademicProgressForUser($userId: UUID!) {
     academicProgressForUser(userId: $userId) {
@@ -124,6 +128,7 @@ export const GET_ACADEMIC_PROGRESS_FOR_USER = gql`
   }
 `;
 
+// AcademicDashboard -> consulta GetAcademicStudents -> páginas de estudiantes de la materia
 export const GET_ACADEMIC_STUDENTS = gql`
   query GetAcademicStudents($subjectId: Int!, $first: Int!, $after: String) {
     academicStudents(subjectId: $subjectId, first: $first, after: $after) {
@@ -140,6 +145,7 @@ export const GET_ACADEMIC_STUDENTS = gql`
   }
 `;
 
+// AcademicDashboard -> consulta GetAcademicTarget -> destino académico indicado en la URL
 export const GET_ACADEMIC_TARGET = gql`
   query GetAcademicTarget($subjectId: Int!, $resourceId: UUID, $progressId: UUID) {
     academicTarget(subjectId: $subjectId, resourceId: $resourceId, progressId: $progressId) {

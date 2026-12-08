@@ -1,5 +1,6 @@
 import { gql } from '@apollo/client';
 
+// CvEditorProfile -> consulta GetUserProfile -> perfil y secciones del CV del usuario
 export const GET_USER_PROFILE = gql`
   query GetUserProfile {
     me {

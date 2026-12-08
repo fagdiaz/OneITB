@@ -1,5 +1,6 @@
 import { gql } from '@apollo/client';
 
+// SubjectManagement -> consulta GetCareers -> carreras para el selector de materias
 export const GET_CAREERS = gql`
   query GetCareers {
     careers {
@@ -11,6 +12,7 @@ export const GET_CAREERS = gql`
   }
 `;
 
+// AcademicDashboard -> consulta GetMyCareers -> carreras asignadas al usuario
 export const GET_MY_CAREERS = gql`
   query GetMyCareers {
     myCareers {

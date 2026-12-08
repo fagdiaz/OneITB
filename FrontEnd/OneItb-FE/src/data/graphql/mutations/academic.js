@@ -1,5 +1,6 @@
 import { gql } from '@apollo/client';
 
+// academic.js (sin consumidor en src) -> define AddAcademicResource -> recurso de la materia
 export const ADD_ACADEMIC_RESOURCE = gql`
   mutation AddAcademicResource(
     $subjectId: Int!
@@ -50,6 +51,7 @@ export const ADD_ACADEMIC_RESOURCE = gql`
   }
 `;
 
+// AcademicDashboard -> ejecuta UploadAcademicResource -> inserción en caché de recursos según categoría
 export const UPLOAD_ACADEMIC_RESOURCE = gql`
   mutation UploadAcademicResource(
     $subjectId: Int!
@@ -100,6 +102,7 @@ export const UPLOAD_ACADEMIC_RESOURCE = gql`
   }
 `;
 
+// AcademicDashboard -> ejecuta DeleteResource -> retiro del recurso de la lista en caché
 export const DELETE_RESOURCE = gql`
   mutation DeleteResource($resourceId: UUID!) {
     deleteResource(resourceId: $resourceId) {
@@ -110,6 +113,7 @@ export const DELETE_RESOURCE = gql`
   }
 `;
 
+// academic.js (sin consumidor en src) -> define ToggleAcademicResourceStatus -> isActive y updatedAt
 export const TOGGLE_ACADEMIC_RESOURCE_STATUS = gql`
   mutation ToggleAcademicResourceStatus($resourceId: UUID!) {
     toggleAcademicResourceStatus(resourceId: $resourceId) {
@@ -120,6 +124,7 @@ export const TOGGLE_ACADEMIC_RESOURCE_STATUS = gql`
   }
 `;
 
+// AcademicDashboard -> ejecuta UpsertAcademicProgress -> progreso guardado y recarga de consultas
 export const UPSERT_ACADEMIC_PROGRESS = gql`
   mutation UpsertAcademicProgress(
     $userId: UUID!
@@ -161,6 +166,7 @@ export const UPSERT_ACADEMIC_PROGRESS = gql`
   }
 `;
 
+// AcademicDashboard -> ejecuta SyncSiuGrades -> resumen de importación y recarga del progreso
 export const SYNC_SIU_GRADES = gql`
   mutation SyncSiuGrades($subjectId: Int!) {
     syncSiuGrades(subjectId: $subjectId) {

@@ -1,5 +1,6 @@
 import { gql } from '@apollo/client';
 
+// useInquiryPage -> ejecuta GetInquiriesPage con filtros -> página de publicaciones y cursor
 export const GET_INQUIRIES_PAGE = gql`
   query GetInquiriesPage($searchTerm: String, $careerId: Int, $careerIds: [Int!], $subjectIds: [Int!], $inquiryId: UUID, $authorId: UUID, $first: Int!, $after: String) {
     inquiriesPage(searchTerm: $searchTerm, careerId: $careerId, careerIds: $careerIds, subjectIds: $subjectIds, inquiryId: $inquiryId, authorId: $authorId, first: $first, after: $after) {
@@ -89,6 +90,7 @@ export const GET_INQUIRIES_PAGE = gql`
   }
 `;
 
+// ReactionUsersModal -> ejecuta GetInquiryReactionUsersPage -> página de usuarios que reaccionaron
 export const GET_INQUIRY_REACTION_USERS_PAGE = gql`
   query GetInquiryReactionUsersPage($inquiryId: UUID!, $first: Int!, $after: String) {
     inquiryReactionUsersPage(inquiryId: $inquiryId, first: $first, after: $after) {

@@ -1,5 +1,6 @@
 import { gql } from '@apollo/client';
 
+// PrivateChat, MiniChatWidget y Nav -> consultan MessagingContacts -> contactos y conteos sin leer
 export const GET_MESSAGING_CONTACTS = gql`
   query MessagingContacts($first: Int, $after: String) {
     messagingContacts(first: $first, after: $after) {
@@ -21,6 +22,7 @@ export const GET_MESSAGING_CONTACTS = gql`
   }
 `;
 
+// PrivateChat y MiniChatWidget -> consultan Conversation -> historial paginado del contacto
 export const GET_CONVERSATION = gql`
   query Conversation($otherUserId: UUID!, $first: Int, $after: String) {
     conversation(otherUserId: $otherUserId, first: $first, after: $after) {
@@ -58,6 +60,7 @@ export const GET_CONVERSATION = gql`
   }
 `;
 
+// chat.js (sin consumidor en src) -> define SendMessage -> mensaje de texto enviado
 export const SEND_MESSAGE = gql`
   mutation SendMessage($receiverId: UUID!, $content: String!) {
     sendMessage(receiverId: $receiverId, content: $content) {
@@ -89,6 +92,7 @@ export const SEND_MESSAGE = gql`
   }
 `;
 
+// PrivateChat y MiniChatWidget -> ejecutan SendPrivateMessage -> mensaje y contactos en caché
 export const SEND_PRIVATE_MESSAGE = gql`
   mutation SendPrivateMessage($input: PrivateMessageInput!) {
     sendPrivateMessage(input: $input) {
@@ -120,6 +124,7 @@ export const SEND_PRIVATE_MESSAGE = gql`
   }
 `;
 
+// useChatSubscription -> ejecuta MarkConversationRead -> mensajes leídos y contador en caché
 export const MARK_CONVERSATION_READ = gql`
   mutation MarkConversationRead($otherUserId: UUID!) {
     markConversationRead(otherUserId: $otherUserId) {
@@ -129,6 +134,7 @@ export const MARK_CONVERSATION_READ = gql`
   }
 `;
 
+// useChatSubscription -> se suscribe a MessageReceived -> conversación y contactos en caché
 export const MESSAGE_RECEIVED = gql`
   subscription MessageReceived {
     messageReceived {
@@ -160,6 +166,7 @@ export const MESSAGE_RECEIVED = gql`
   }
 `;
 
+// PrivateChat y MiniChatWidget -> consultan ActiveConversations -> contactos y último mensaje
 export const GET_ACTIVE_CONVERSATIONS = gql`
   query ActiveConversations($first: Int, $after: String) {
     activeConversations(first: $first, after: $after) {
@@ -181,6 +188,7 @@ export const GET_ACTIVE_CONVERSATIONS = gql`
   }
 `;
 
+// PrivateChat y MiniChatWidget -> consultan SearchMyMessages -> coincidencias paginadas
 export const SEARCH_MY_MESSAGES = gql`
   query SearchMyMessages($searchTerm: String!, $first: Int, $after: String) {
     searchMyMessages(searchTerm: $searchTerm, first: $first, after: $after) {
@@ -217,6 +225,7 @@ export const SEARCH_MY_MESSAGES = gql`
   }
 `;
 
+// PrivateChat -> consulta MessagingPeer -> perfil básico del contacto
 export const GET_MESSAGING_PEER = gql`
   query MessagingPeer($id: UUID!) {
     messagingPeer(id: $id) {

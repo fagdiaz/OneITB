@@ -38,6 +38,7 @@ const JOB_APPLICATION_FIELDS = gql`
   }
 `;
 
+// JobBoard -> consulta JobOffers con onlyActive -> página de ofertas activas
 export const GET_JOB_OFFERS = gql`
   ${JOB_OFFER_FIELDS}
   query JobOffers($onlyActive: Boolean, $first: Int, $after: String) {
@@ -54,6 +55,7 @@ export const GET_JOB_OFFERS = gql`
   }
 `;
 
+// JobBoard -> ejecuta CreateJobOffer -> nueva oferta en la caché de JobOffers
 export const CREATE_JOB_OFFER = gql`
   ${JOB_OFFER_FIELDS}
   mutation CreateJobOffer(
@@ -73,6 +75,7 @@ export const CREATE_JOB_OFFER = gql`
   }
 `;
 
+// EmployerJobOffers -> consulta MyJobOffers -> página de ofertas propias con postulaciones
 export const GET_MY_JOB_OFFERS = gql`
   ${JOB_OFFER_FIELDS}
   ${JOB_APPLICATION_FIELDS}
@@ -93,6 +96,7 @@ export const GET_MY_JOB_OFFERS = gql`
   }
 `;
 
+// jobs.js (sin consumidor en src) -> define ApplyToJob -> postulación por jobOfferId
 export const APPLY_TO_JOB = gql`
   ${JOB_APPLICATION_FIELDS}
   mutation ApplyToJob($jobOfferId: UUID!) {
@@ -102,6 +106,7 @@ export const APPLY_TO_JOB = gql`
   }
 `;
 
+// EmployerJobOffers -> ejecuta UpdateApplicationStatus -> postulación seleccionada con nuevo estado
 export const UPDATE_APPLICATION_STATUS = gql`
   ${JOB_APPLICATION_FIELDS}
   mutation UpdateApplicationStatus($applicationId: UUID!, $status: JobApplicationStatus!) {
@@ -111,6 +116,7 @@ export const UPDATE_APPLICATION_STATUS = gql`
   }
 `;
 
+// JobBoard y Nav -> se suscriben a JobOfferCreated -> ofertas en vivo y contador de empleos
 export const JOB_OFFER_CREATED = gql`
   ${JOB_OFFER_FIELDS}
   subscription JobOfferCreated {
@@ -131,6 +137,7 @@ const APPLICATION_CV_FIELDS = gql`
   }
 `;
 
+// ApplyCvDialog -> consulta MyApplicationCvPreview sin caché -> CV, versión y permiso de envío
 export const MY_APPLICATION_CV_PREVIEW = gql`
   ${APPLICATION_CV_FIELDS}
   query MyApplicationCvPreview {
@@ -138,6 +145,7 @@ export const MY_APPLICATION_CV_PREVIEW = gql`
   }
 `;
 
+// CandidateCvDialog -> consulta ApplicationCvById sin caché -> CV guardado de la postulación
 export const APPLICATION_CV = gql`
   ${APPLICATION_CV_FIELDS}
   query ApplicationCvById($applicationId: UUID!) {
@@ -145,6 +153,7 @@ export const APPLICATION_CV = gql`
   }
 `;
 
+// JobBoard -> ejecuta ApplyWithCv con expectedCvVersion -> postulación en la caché de JobOffers
 export const APPLY_WITH_CV = gql`
   mutation ApplyWithCv($jobOfferId: UUID!, $expectedCvVersion: String!) {
     applyWithCv(jobOfferId: $jobOfferId, expectedCvVersion: $expectedCvVersion) {
@@ -153,6 +162,7 @@ export const APPLY_WITH_CV = gql`
   }
 `;
 
+// EmployerJobOffers -> consulta GetEmploymentApplication por ID -> selección desde enlace directo
 export const GET_EMPLOYMENT_APPLICATION = gql`
   query GetEmploymentApplication($applicationId: UUID!) {
     employmentApplication(applicationId: $applicationId) {

@@ -1,5 +1,6 @@
 import { gql } from '@apollo/client';
 
+// UserManagement -> consulta GetAdminUsers -> tabla de usuarios, cuentas y métricas
 export const GET_ADMIN_USERS = gql`
   query GetAdminUsers {
     users {
@@ -20,6 +21,7 @@ export const GET_ADMIN_USERS = gql`
   }
 `;
 
+// ModerationManagement -> consulta GetCommunityReports -> reportes pendientes e historial
 export const GET_COMMUNITY_REPORTS = gql`
   query GetCommunityReports {
     communityReports {
@@ -50,6 +52,7 @@ export const GET_COMMUNITY_REPORTS = gql`
   }
 `;
 
+// ModerationAuditManagement -> consulta GetModerationAudits -> historial de acciones de moderación
 export const GET_MODERATION_AUDITS = gql`
   query GetModerationAudits($first: Int!) {
     moderationAudits(first: $first) {

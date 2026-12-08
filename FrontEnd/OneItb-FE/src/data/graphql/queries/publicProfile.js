@@ -1,5 +1,6 @@
 import { gql } from '@apollo/client';
 
+// UserProfile -> consulta PublicProfile por userId -> perfil y CV visible del usuario
 export const GET_PUBLIC_PROFILE = gql`
   query PublicProfile($userId: UUID!) {
     publicProfile(userId: $userId) {
