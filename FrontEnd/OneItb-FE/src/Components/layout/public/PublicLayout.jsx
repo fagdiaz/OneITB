@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { Header } from '../private/Header'
 import useAuth from '../../../hooks/useAuth'
 
+// Sesión y ruta pública -> permite certificados o redirige autenticados -> arma layout.
 export const PublicLayout = () => {
 
   const {auth} = useAuth();

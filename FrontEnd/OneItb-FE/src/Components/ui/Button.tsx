@@ -5,6 +5,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   size?: 'sm' | 'md' | 'lg';
 }
 
+// Props variant y size -> combina clases Tailwind base y variantes -> renderiza button.
 export const Button: React.FC<ButtonProps> = ({
   children,
   variant = 'primary',

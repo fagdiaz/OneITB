@@ -5,12 +5,14 @@ import useAuth from '../../../hooks/useAuth';
 import { GET_USER_PROFILE } from '../../../data/graphql/queries/getUserProfile';
 import { apiBaseUrl } from '../../../utils/uploadFile';
 
+// Ruta de avatar -> normaliza URL absoluta o prefija apiBaseUrl -> alimenta img.
 const resolveAvatarUrl = (avatarUrl) => {
   if (!avatarUrl) return null;
   if (/^https?:\/\//i.test(avatarUrl) || avatarUrl.startsWith('data:')) return avatarUrl;
   return avatarUrl.startsWith('/') ? `${apiBaseUrl}${avatarUrl}` : avatarUrl;
 };
 
+// Perfil actual -> extrae iniciales de nombre y apellido -> nutre avatar fallback.
 const initials = (profile) => (
   `${profile?.firstName?.[0] ?? ''}${profile?.lastName?.[0] ?? ''}`.toUpperCase() || 'U'
 );
@@ -22,6 +24,7 @@ const quickLinks = [
   { to: '/empleos', icon: 'fa-briefcase', label: 'Empleos' },
 ];
 
+// Perfil en caché y accesos rápidos -> arma tarjeta lateral de cuenta -> muestra carreras.
 export const SideBar = () => {
   const { auth } = useAuth();
   const [avatarFailed, setAvatarFailed] = useState(false);

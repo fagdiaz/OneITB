@@ -2,6 +2,7 @@ import React from 'react'
 import { NavLink } from 'react-router-dom'
 
 
+// Navegación pública legacy -> lista accesos de Login y Registro -> renderiza NavLinks.
 export const Nav = () => {
     return (
         <nav className="navbar__container-lists">

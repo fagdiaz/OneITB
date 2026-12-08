@@ -35,6 +35,7 @@ const ROLE_PATHS = [
 
 const focusClasses = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 dark:focus-visible:ring-cyan-300 dark:focus-visible:ring-offset-slate-900';
 
+// Portada pública -> coordina spotlight, áreas, roles y servicios externos -> guía al acceso.
 export const Landing = () => {
   const { containerRef, spotlightHandlers } = usePointerSpotlight();
 

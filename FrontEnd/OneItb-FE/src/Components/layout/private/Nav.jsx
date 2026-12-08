@@ -30,6 +30,7 @@ const MENU_LINK_BASE = 'flex w-full items-center gap-3 rounded-xl px-3 py-2 text
 const MENU_LINK_ACTIVE = 'bg-blue-500/15 text-white ring-1 ring-blue-300/25';
 const MENU_LINK_INACTIVE = 'text-slate-300 hover:bg-white/10 hover:text-white';
 
+// Ruta de avatar -> normaliza URL absoluta o prefija apiBaseUrl -> alimenta img.
 const resolveAssetUrl = (value) => {
   if (!value) return null;
   if (/^https?:\/\//i.test(value) || value.startsWith('data:')) return value;
@@ -37,6 +38,7 @@ const resolveAssetUrl = (value) => {
   return value;
 };
 
+// Nombre de usuario -> extrae hasta dos iniciales en mayúscula -> nutre avatar fallback.
 const getInitials = (name = 'Usuario') => name
   .split(/\s+/)
   .filter(Boolean)
@@ -44,6 +46,7 @@ const getInitials = (name = 'Usuario') => name
   .map((part) => part[0]?.toUpperCase())
   .join('') || 'U';
 
+// Conteo en ítem -> formatea badge compacto o flotante -> indica novedades sin leer.
 const NavigationBadge = ({ item, compact = false }) => {
   const value = formatNavigationBadge(item.badge);
   if (!value) return null;
@@ -60,6 +63,7 @@ const NavigationBadge = ({ item, compact = false }) => {
   );
 };
 
+// Ítem de navegación y ruta actual -> marca estado activo -> renderiza NavLink con badge.
 const NavigationItem = ({ item, pathname, compact = false, onNavigate }) => {
   const active = isNavigationItemActive(item, pathname);
   return (
@@ -82,6 +86,7 @@ const NavigationItem = ({ item, pathname, compact = false, onNavigate }) => {
   );
 };
 
+// Sesión, consultas y suscripciones -> arma barra progresiva y menú usuario -> gestiona UX.
 export const Nav = () => {
   const { auth, isAuthenticated, token, sessionVersion } = useAuth();
   const { theme, toggleTheme } = useTheme();

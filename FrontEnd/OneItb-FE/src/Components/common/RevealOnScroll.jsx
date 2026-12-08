@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 
+// Visibilidad en viewport -> observa intersección respetando reduced-motion -> revela nodo.
 export const RevealOnScroll = ({
   as: Component = 'div',
   children,

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 
+// Opciones y valores elegidos -> gestiona popover, cierre externo y resumen -> emite onChange.
 export const MultiSelectDropdown = ({ options, selectedValues, onChange, placeholder = "Seleccionar..." }) => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
@@ -17,6 +18,7 @@ export const MultiSelectDropdown = ({ options, selectedValues, onChange, placeho
     };
   }, []);
 
+  // ID de opción -> agrega o quita valor en selectedValues -> notifica mediante onChange.
   const handleToggleOption = (id) => {
     if (selectedValues.includes(id)) {
       onChange(selectedValues.filter(val => val !== id));
@@ -27,6 +29,7 @@ export const MultiSelectDropdown = ({ options, selectedValues, onChange, placeho
 
   const isAllSelected = options.length > 0 && selectedValues.length === options.length;
 
+  // Checkbox Seleccionar Todos -> vacía o marca todas las opciones -> notifica onChange.
   const handleToggleAll = () => {
     if (isAllSelected) {
       onChange([]);

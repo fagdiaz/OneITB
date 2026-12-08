@@ -5,6 +5,7 @@ interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement
   error?: string;
 }
 
+// Props label, error y rows -> aplica estilo redimensionable -> renderiza campo multilínea.
 export const Textarea: React.FC<TextareaProps> = ({ label, error, className = '', id, rows = 3, ...props }) => {
   return (
     <div className="w-full">

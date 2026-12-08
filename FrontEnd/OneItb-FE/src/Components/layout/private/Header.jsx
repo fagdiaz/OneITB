@@ -6,6 +6,7 @@ import useAuth from '../../../hooks/useAuth';
 import { GlobalSearch } from './GlobalSearch';
 import { Nav } from './Nav';
 
+// Barra superior privada -> gestiona elevación por scroll y spotlight -> aloja búsqueda y Nav.
 export const Header = () => {
   const { isAuthenticated, token } = useAuth();
   const location = useLocation();
@@ -43,6 +44,7 @@ export const Header = () => {
     };
   }, [isLoggedIn]);
 
+  // Foco o puntero en borde superior -> limpia estado oculto -> muestra barra sticky.
   const revealHeader = () => setIsHidden(false);
 
   return (

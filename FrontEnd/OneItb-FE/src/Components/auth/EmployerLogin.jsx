@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { REQUEST_MAGIC_LINK, LOGIN_WITH_MAGIC_LINK } from '../../data/graphql/mutations/employer';
 import useAuth from '../../hooks/useAuth';
 
+// JWT de empleador -> decodifica claims Base64URL en UTF-8 -> retorna identidad básica.
 const decodeJwtPayload = (jwt) => {
   if (typeof jwt !== 'string' || !jwt.trim()) {
     throw new Error('El servidor devolvio una sesion invalida.');
@@ -48,6 +49,7 @@ const decodeJwtPayload = (jwt) => {
   };
 };
 
+// Flujo magic-link de empleador -> gestiona solicitud, hash y login -> redirige a ofertas.
 export const EmployerLogin = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
@@ -92,6 +94,7 @@ export const EmployerLogin = () => {
     }
   }, []);
 
+  // Formulario paso 1 -> normaliza email y CUIT y pide magic-link -> dispara REQUEST_MAGIC_LINK.
   const handleRequest = (event) => {
     event.preventDefault();
     setMessage('');
@@ -103,6 +106,7 @@ export const EmployerLogin = () => {
     });
   };
 
+  // Confirmación paso 2 -> canjea token, valida JWT y abre sesión -> navega a mis ofertas.
   const handleLogin = async (event) => {
     event.preventDefault();
     setMessage('');

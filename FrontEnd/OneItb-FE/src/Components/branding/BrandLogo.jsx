@@ -16,11 +16,13 @@ const LogoImage = ({ source, alt, decorative, className, loading, fetchpriority 
   />
 );
 
+// Tema activo en ThemeContext -> selecciona logo claro u oscuro -> renderiza LogoImage.
 const ThemedFullLogo = (props) => {
   const { isDark } = useTheme();
   return <LogoImage {...props} source={isDark ? darkFullLogo : fullLogo} />;
 };
 
+// Variante symbol/full -> resuelve imagen estática o temática -> renderiza marca OneITB.
 export const BrandLogo = ({
   variant = 'full',
   alt = 'OneITB',

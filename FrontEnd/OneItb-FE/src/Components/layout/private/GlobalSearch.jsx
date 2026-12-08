@@ -8,6 +8,7 @@ import { GET_CAREERS } from '../../../data/graphql/queries/careers';
 import { SEARCH_PUBLIC_PROFILES } from '../../../data/graphql/queries/searchPublicProfiles';
 import { apiBaseUrl } from '../../../utils/uploadFile';
 
+// Ruta de avatar -> normaliza URL absoluta o prefija apiBaseUrl -> alimenta img.
 const resolveAssetUrl = (value) => {
   if (!value) return null;
   if (/^https?:\/\//i.test(value) || value.startsWith('data:')) return value;
@@ -15,6 +16,7 @@ const resolveAssetUrl = (value) => {
   return value;
 };
 
+// Nombre de perfil -> extrae hasta dos iniciales en mayúscula -> nutre avatar fallback.
 const getInitials = (name = 'U') =>
   name
     .split(' ')
@@ -23,9 +25,11 @@ const getInitials = (name = 'U') =>
     .map((part) => part[0]?.toUpperCase())
     .join('') || 'U';
 
+// Lista de IDs y valor -> agrega o quita elemento sin mutar -> actualiza selección.
 const toggleNumber = (items, id) =>
   items.includes(id) ? items.filter((item) => item !== id) : [...items, id];
 
+// Buscador global privado -> combina filtros de carrera/materia y perfiles -> navega a /feed.
 export const GlobalSearch = () => {
   const { auth, isAuthenticated, token, sessionVersion } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
@@ -168,6 +172,7 @@ export const GlobalSearch = () => {
     });
   }, [allSubjectsSelected, subjects]);
 
+  // Envío del buscador -> serializa término, carreras y materias -> redirige a /feed.
   const handleSearch = (event) => {
     event.preventDefault();
     const params = new URLSearchParams();
@@ -181,11 +186,13 @@ export const GlobalSearch = () => {
     navigate(params.toString() ? `/feed?${params.toString()}` : '/feed');
   };
 
+  // Selección de perfil -> cierra popover y navega -> abre /profile/:userId.
   const handleProfileNavigate = (userId) => {
     setIsOpen(false);
     navigate(`/profile/${userId}`);
   };
 
+  // Checkbox de carrera -> alterna carrera activa y resetea materias -> recalcula filtro.
   const handleCareerToggle = (careerId) => {
     const currentEffective = selectedCareerIds.length > 0
       ? selectedCareerIds
@@ -201,6 +208,7 @@ export const GlobalSearch = () => {
     setAllSubjectsSelected(true);
   };
 
+  // Botón limpiar -> reinicia término, carreras y materias -> restaura estado inicial.
   const handleClear = () => {
     setSearchTerm('');
     setSelectedCareerIds([]);
@@ -208,6 +216,7 @@ export const GlobalSearch = () => {
     setAllSubjectsSelected(true);
   };
 
+  // Opción Todas las materias -> alterna selección completa o vacía -> sincroniza filtros.
   const handleAllSubjectsToggle = () => {
     if (allSubjectsSelected) {
       setAllSubjectsSelected(false);
@@ -219,6 +228,7 @@ export const GlobalSearch = () => {
     setSelectedSubjectIds(subjects.map((subject) => subject.id));
   };
 
+  // Checkbox de materia -> alterna ID individual sin bloquear Todas -> actualiza filtro.
   const handleSubjectToggle = (subjectId) => {
     if (allSubjectsSelected) {
       setAllSubjectsSelected(false);

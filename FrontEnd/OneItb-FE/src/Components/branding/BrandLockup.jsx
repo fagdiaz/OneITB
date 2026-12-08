@@ -6,6 +6,7 @@ const SIZE_CLASSES = {
   full: 'h-28 w-60 sm:h-32 sm:w-72',
 };
 
+// Variante compact/full -> aplica dimensiones y accesibilidad -> envuelve BrandLogo.
 export const BrandLockup = ({
   variant = 'compact',
   decorative = false,

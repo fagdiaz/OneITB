@@ -9,6 +9,7 @@ import {
 import { MICROSOFT_CALLBACK_PATH } from '../../auth/microsoftEntraConfig';
 import { MicrosoftRedirectCallback } from './MicrosoftRedirectCallback';
 
+// Estado MSAL y flujo pendiente -> intercepta retorno fuera del callback -> delega a callback.
 export const MicrosoftRedirectBoundary = ({ children }) => {
   const { accounts, inProgress, instance } = useMsal();
   const location = useLocation();

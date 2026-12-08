@@ -13,6 +13,7 @@ import {
   readMicrosoftRedirectFlow,
 } from '../../auth/microsoftRedirectFlow';
 
+// Botón Entra ID -> inicia loginRedirect o retoma callback pendiente -> protege doble clic.
 export const MicrosoftInstitutionalLogin = ({
   onError = () => {},
   returnTo = '/feed',
@@ -34,6 +35,7 @@ export const MicrosoftInstitutionalLogin = ({
     }
   }, [accounts, inProgress, instance, isRedirecting, navigate]);
 
+  // Clic del usuario -> registra flujo PKCE y redirige a MSAL -> limpia estado ante error.
   const handleMicrosoftLogin = async () => {
     if (isRedirecting || inProgress !== InteractionStatus.None) return;
 

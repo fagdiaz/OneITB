@@ -13,6 +13,7 @@ import { isMicrosoftIdentityAvailable } from '../../auth/microsoftEntra'
  * content__posts, form-login, form-group, btn, alert classes.
  * Logic is 100% preserved — only className attributes changed.
  */
+// Acceso local y Microsoft 365 -> gestiona sesión expirada, alta y auth -> redirige a /feed.
 export const Login = () => {
   const { form, changed } = useForm({});
   const [saved, setSaved] = useState('not_sended');
@@ -49,6 +50,7 @@ export const Login = () => {
     navigate('/feed', { replace: true });
   }, [auth?.id, isAuthenticated, isSessionLoading, navigate, token]);
 
+  // Formulario de login -> ejecuta AUTHENTICATE_USER y valida respuesta -> delega completeLogin.
   const loginUser = async (e) => {
     e.preventDefault();
     setLoginError('');
@@ -88,6 +90,7 @@ export const Login = () => {
     }
   };
 
+  // Payload autenticado -> verifica token e id y abre sesión en AuthContext -> marca login.
   const completeLogin = async (payload, fallbackEmail = '') => {
     const {
       token: authToken,
@@ -110,6 +113,7 @@ export const Login = () => {
     setSaved('login');
   };
 
+  // Callback de error MSAL -> limpia o muestra alerta institucional -> actualiza estado local.
   const handleMicrosoftError = (message) => {
     if (!message) {
       setSaved('not_sended');

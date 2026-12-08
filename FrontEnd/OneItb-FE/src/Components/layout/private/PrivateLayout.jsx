@@ -24,6 +24,7 @@ import useAuth from '../../../hooks/useAuth'
  * when the user presses F5 on a protected route, before AuthContext finishes
  * reading the token from localStorage.
  */
+// Estado de AuthContext y ruta -> bloquea redirect en carga -> arma shell, sidebar y minichat.
 export const PrivateLayout = () => {
 
   const { auth, isLoading } = useAuth();

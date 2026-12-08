@@ -4,6 +4,7 @@ interface SectionTitleProps {
   children: React.ReactNode;
 }
 
+// Título de sección editorial -> aplica tipografía serif y divisor -> evita salto en print.
 export const SectionTitle: React.FC<SectionTitleProps> = ({ children }) => {
   return (
     <div className="mb-3 print-avoid-break">

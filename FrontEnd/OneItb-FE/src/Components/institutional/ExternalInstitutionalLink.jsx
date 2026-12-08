@@ -5,6 +5,7 @@ const VARIANTS = {
   compact: 'inline-flex items-center gap-1.5 rounded-md text-xs font-semibold text-slate-600 transition hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 dark:text-slate-300 dark:hover:text-cyan-300',
 };
 
+// Servicio y variante card/compact -> arma enlace externo seguro -> abre en pestaña nueva.
 export const ExternalInstitutionalLink = ({ service, variant = 'card' }) => {
   const accessibleName = `${service.name}, sitio externo, se abre en una pestaña nueva`;
 

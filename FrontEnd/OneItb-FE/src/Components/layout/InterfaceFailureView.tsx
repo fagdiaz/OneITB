@@ -5,10 +5,12 @@ type InterfaceFailureViewProps = {
   onReload?: () => void;
 };
 
+// Sin crypto.randomUUID -> genera código ui-timestamp-aleatorio -> identifica incidente.
 const fallbackErrorId = (): string => (
   `ui-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 );
 
+// Web Crypto disponible -> emite UUID o usa fallback seguro -> entrega errorId único.
 export const createInterfaceErrorId = (
   cryptoApi: Pick<Crypto, 'randomUUID'> | null | undefined = globalThis.crypto,
 ): string => {
@@ -23,6 +25,7 @@ export const createInterfaceErrorId = (
   return fallbackErrorId();
 };
 
+// Error de interfaz y errorId -> redacta diagnóstico sin PII -> escribe en console.error.
 export const reportInterfaceError = (
   error: unknown,
   errorId: string | null,
@@ -44,6 +47,7 @@ export const reportInterfaceError = (
   console.error('Unhandled OneITB interface error', diagnostic);
 };
 
+// Falla irrecuperable de UI -> presenta código y botón recargar -> preserva sesión activa.
 export const InterfaceFailureView = ({
   errorId,
   onReload = () => window.location.reload(),

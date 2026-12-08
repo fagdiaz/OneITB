@@ -4,6 +4,7 @@ import { BrandLockup } from '../branding/BrandLockup';
 import { ExternalInstitutionalLink } from '../institutional/ExternalInstitutionalLink';
 import { INSTITUTIONAL_SERVICES } from '../institutional/institutionalLinks';
 
+// Enlaces internos e institucionales -> arma pie de página responsive -> oculta en impresión.
 export const Footer = () => (
   <footer className="print:hidden relative z-10 mt-auto border-t border-slate-300/60 bg-slate-100/75 px-5 py-8 backdrop-blur-xl dark:border-white/10 dark:bg-slate-800/80">
     <div className="mx-auto grid w-full max-w-7xl gap-6 sm:grid-cols-[1fr_auto] sm:items-center">

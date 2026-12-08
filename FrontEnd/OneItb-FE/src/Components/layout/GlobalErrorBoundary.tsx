@@ -14,12 +14,14 @@ type GlobalErrorBoundaryState = {
   errorId: string | null;
 };
 
+// Subárbol React -> intercepta excepciones de render no capturadas -> muestra vista de falla.
 export class GlobalErrorBoundary extends Component<GlobalErrorBoundaryProps, GlobalErrorBoundaryState> {
   public state: GlobalErrorBoundaryState = {
     hasError: false,
     errorId: null,
   };
 
+  // Error en render hijo -> activa estado de falla con UUID -> conmuta a InterfaceFailureView.
   public static getDerivedStateFromError(): GlobalErrorBoundaryState {
     return {
       hasError: true,
@@ -27,10 +29,12 @@ export class GlobalErrorBoundary extends Component<GlobalErrorBoundaryProps, Glo
     };
   }
 
+  // Excepción capturada y stack -> delega diagnóstico seguro -> registra en consola.
   public componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     reportInterfaceError(error, this.state.errorId, errorInfo.componentStack);
   }
 
+  // Estado de error del boundary -> decide entre children o fallback -> mantiene UI estable.
   public render(): ReactNode {
     if (!this.state.hasError) {
       return this.props.children;

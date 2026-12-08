@@ -5,6 +5,7 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   error?: string;
 }
 
+// Props label, error e id -> aplica estilo de validación -> renderiza campo de texto.
 export const Input: React.FC<InputProps> = ({ label, error, className = '', id, ...props }) => {
   return (
     <div className="w-full">

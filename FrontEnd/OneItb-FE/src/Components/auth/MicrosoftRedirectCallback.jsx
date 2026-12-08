@@ -31,6 +31,7 @@ const SAFE_AUTH_MESSAGE_PREFIXES = Object.freeze([
   'OneITB no respondió a tiempo',
 ]);
 
+// Error GraphQL o local -> filtra prefijos seguros de auth -> retorna mensaje legible.
 const authenticationErrorMessage = (error) => {
   const graphMessage = error?.graphQLErrors
     ?.map((item) => item.message)
@@ -46,6 +47,7 @@ const authenticationErrorMessage = (error) => {
   return 'No se pudo completar el acceso institucional. Volvé a intentarlo.';
 };
 
+// Fase de callback y estado MSAL -> selecciona texto de progreso -> alimenta UI accesible.
 const interactionLabel = (phase, inProgress) => {
   if (phase === CALLBACK_PHASES.SESSION_COMMIT) {
     return 'Preparando tu sesión institucional...';
@@ -62,6 +64,7 @@ const interactionLabel = (phase, inProgress) => {
   return 'Autenticando con Microsoft...';
 };
 
+// Retorno PKCE de Entra ID -> canjea token con OneITB y confirma sesión -> redirige destino.
 export const MicrosoftRedirectCallback = () => {
   const { instance, accounts, inProgress } = useMsal();
   const {
@@ -255,6 +258,7 @@ export const MicrosoftRedirectCallback = () => {
     token,
   ]);
 
+  // Acción de recuperación -> limpia flujo y sesión MSAL local -> redirige a /login.
   const returnToLogin = async () => {
     clearMicrosoftRedirectFlow();
     await clearMicrosoftIdentitySession();

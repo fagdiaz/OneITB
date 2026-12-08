@@ -7,6 +7,7 @@ import { GET_CAREERS } from '../../data/graphql/queries/careers'
 
 const PUBLIC_ROLES = ['Estudiante']
 
+// Alta pública de Estudiante -> carga carreras activas y valida formulario -> navega a /login.
 export const Register = () => {
   const { form, changed } = useForm({ role: 'Estudiante' })
   const navigate = useNavigate()
@@ -32,16 +33,19 @@ export const Register = () => {
     form.password !== form.confirmPassword,
   )
 
+  // Regla de formulario incumplida -> guarda mensaje y estado -> muestra alerta de validación.
   const setValidationError = (message) => {
     setErrorMessage(message)
     setSaved('validation_error')
   }
 
+  // Selección única de carrera -> limpia estado previo y fija careerId -> actualiza selección.
   const handleCareerToggle = (careerId) => {
     setSaved('not_sended')
     setSelectedCareerIds([careerId])
   }
 
+  // Envío de alta -> valida dominio @itbeltran, clave y carrera -> ejecuta ADD_USER y redirige.
   const saveUser = async (e) => {
     e.preventDefault()
     setSaved('not_sended')
