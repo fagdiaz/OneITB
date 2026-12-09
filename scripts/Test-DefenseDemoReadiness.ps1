@@ -8,7 +8,8 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$RepositoryRoot = ''
+    [string]$RepositoryRoot = '',
+    [switch]$SkipTestAssembly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -16,7 +17,7 @@ if (-not $RepositoryRoot) {
     $RepositoryRoot = if ($PSScriptRoot) { Split-Path -Parent $PSScriptRoot } else { (Get-Location).Path }
 }
 $repo = (Resolve-Path -LiteralPath $RepositoryRoot).Path
-Set-Location $repo
+Set-Location -LiteralPath $repo
 
 $stopwatch = [Diagnostics.Stopwatch]::StartNew()
 $checks = @()
@@ -25,24 +26,56 @@ function Test-Component {
     param(
         [string]$Pillar,
         [string]$Name,
-        [scriptblock]$Check
+        [scriptblock]$Check,
+        [switch]$Skip,
+        [string]$SkipReason = ''
     )
-    $passed = $false
+    $status = 'FAIL'
     $detail = ""
-    try {
-        $result = & $Check
-        $passed = $true
-        $detail = if ($result) { [string]$result } else { "OK" }
-    } catch {
-        $passed = $false
-        $detail = $_.Exception.Message
+    if ($Skip) {
+        $status = 'SKIP'
+        $detail = $SkipReason
+    } else {
+        try {
+            $result = & $Check
+            $status = 'PASS'
+            $detail = if ($result) { [string]$result } else { "OK" }
+        } catch {
+            $status = 'FAIL'
+            $detail = $_.Exception.Message
+        }
     }
     $script:checks += [pscustomobject]@{
         Pillar = $Pillar
         Name   = $Name
-        Passed = $passed
+        Status = $status
+        Passed = ($status -ne 'FAIL')
         Detail = $detail
     }
+}
+
+# RepoPath -> verifica .git y consulta Git -> devuelve SHA y rama o valores de contingencia
+function Get-SafeGitMetadata {
+    param([string]$RepoPath)
+
+    try {
+        if (Test-Path -LiteralPath (Join-Path $RepoPath '.git')) {
+            $git = Get-Command git -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($git) {
+                $sha = & $git.Source -C $RepoPath rev-parse --short HEAD 2>$null
+                if ($LASTEXITCODE -eq 0 -and $sha) {
+                    $branch = & $git.Source -C $RepoPath rev-parse --abbrev-ref HEAD 2>$null
+                    if ($LASTEXITCODE -eq 0 -and $branch) {
+                        return @{ Sha = $sha.Trim(); Branch = $branch.Trim() }
+                    }
+                }
+            }
+        }
+    } catch {
+        # Mantiene disponible el comprobador si Git falla.
+    }
+
+    @{ Sha = 'copia-sin-git'; Branch = 'sin-rama' }
 }
 
 # --- 1. Runtimes y Herramientas ---
@@ -65,14 +98,16 @@ Test-Component "Runtimes" "Node.js Runtime" {
 Test-Component "Binarios" "Backend Release Assembly (GraphQL.dll)" {
     $dll = Join-Path $repo "API Graphql/OneITB/bin/Release/net8.0/GraphQL.dll"
     if (-not (Test-Path -LiteralPath $dll)) { throw "Falta compilar en Release: $dll" }
-    $sz = [Math]::Round((Get-Item $dll).Length / 1024)
+    $sz = [Math]::Round((Get-Item -LiteralPath $dll).Length / 1024)
     "$sz KB"
 }
 
-Test-Component "Binarios" "Test Release Assembly (Services.Tests.dll)" {
+Test-Component "Binarios" "Test Release Assembly (Services.Tests.dll)" -Skip:$SkipTestAssembly -SkipReason "Omitido por -SkipTestAssembly (compilar con dotnet build Services.Tests.csproj -c Release para suite completa)" {
     $testDll = Join-Path $repo "API Graphql/Tests/Services.Tests/bin/Release/net8.0/Services.Tests.dll"
-    if (-not (Test-Path -LiteralPath $testDll)) { throw "Falta compilar tests en Release: $testDll" }
-    $sz = [Math]::Round((Get-Item $testDll).Length / 1024)
+    if (-not (Test-Path -LiteralPath $testDll)) {
+        throw "Falta compilar tests en Release: $testDll. Ejecutar desde la raiz del repositorio: dotnet build 'API Graphql/Tests/Services.Tests/Services.Tests.csproj' -c Release"
+    }
+    $sz = [Math]::Round((Get-Item -LiteralPath $testDll).Length / 1024)
     "$sz KB"
 }
 
@@ -85,7 +120,7 @@ Test-Component "Binarios" "Frontend Production Bundle (dist/index.html)" {
 # --- 3. Los 4 Pilares de la Demostracion ---
 Test-Component "Pilar 1: Identidad" "BCrypt Costo 12 & Hash Policy" {
     $settingsPath = Join-Path $repo "API Graphql/OneITB/appsettings.json"
-    $json = Get-Content -Raw $settingsPath | ConvertFrom-Json
+    $json = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
     $wf = $json.PasswordHashing.WorkFactor
     if ($wf -ne 12) { throw "WorkFactor esperado: 12 (configurado: $wf)" }
     "WorkFactor = 12 verificado"
@@ -94,7 +129,7 @@ Test-Component "Pilar 1: Identidad" "BCrypt Costo 12 & Hash Policy" {
 Test-Component "Pilar 2: Empleo" "Captura Inmutable de CV (JobApplicationCv)" {
     $domainFile = Join-Path $repo "API Graphql/Entities/Models/JobApplicationCv.cs"
     $serviceFile = Join-Path $repo "API Graphql/Services/Jobs/JobService.ApplicationCv.cs"
-    if (-not (Test-Path $domainFile) -or -not (Test-Path $serviceFile)) {
+    if (-not (Test-Path -LiteralPath $domainFile) -or -not (Test-Path -LiteralPath $serviceFile)) {
         throw "Faltan archivos de persistencia inmutable de CV"
     }
     "Esquema JSON inmutable presente"
@@ -103,8 +138,8 @@ Test-Component "Pilar 2: Empleo" "Captura Inmutable de CV (JobApplicationCv)" {
 Test-Component "Pilar 3: Academico" "Concurrencia Optimista (RowVersion)" {
     $sectionGrade = Join-Path $repo "API Graphql/Entities/Models/SectionGrade.cs"
     $academicService = Join-Path $repo "API Graphql/Services/Academic/AcademicService.cs"
-    $hasRowVersion = Select-String -Path $sectionGrade -Pattern "RowVersion" -SimpleMatch
-    $hasExpectedVersion = Select-String -Path $academicService -Pattern "ExpectedVersion" -SimpleMatch
+    $hasRowVersion = Select-String -LiteralPath $sectionGrade -Pattern "RowVersion" -SimpleMatch
+    $hasExpectedVersion = Select-String -LiteralPath $academicService -Pattern "ExpectedVersion" -SimpleMatch
     if (-not $hasRowVersion -or -not $hasExpectedVersion) {
         throw "Faltan tokens de concurrencia RowVersion en SectionGrade o ExpectedVersion en AcademicService"
     }
@@ -113,8 +148,8 @@ Test-Component "Pilar 3: Academico" "Concurrencia Optimista (RowVersion)" {
 
 Test-Component "Pilar 4: Chat" "Adjunto Privado y Rango HTTP 206" {
     $controller = Join-Path $repo "API Graphql/OneITB/Controllers/MessageAttachmentsController.cs"
-    if (-not (Test-Path $controller)) { throw "Falta MessageAttachmentsController.cs" }
-    $hasRange = Select-String -Path $controller -Pattern "enableRangeProcessing: true" -SimpleMatch
+    if (-not (Test-Path -LiteralPath $controller)) { throw "Falta MessageAttachmentsController.cs" }
+    $hasRange = Select-String -LiteralPath $controller -Pattern "enableRangeProcessing: true" -SimpleMatch
     if (-not $hasRange) { throw "El controlador debe habilitar procesamiento de rangos HTTP 206" }
     "Procesamiento de rangos HTTP 206 configurado en controlador"
 }
@@ -124,10 +159,10 @@ Test-Component "Presentacion" "Diapositivas y Guion de 20 Preguntas" {
     $pptx = Join-Path $repo "docs/academic/defense/OneITB23-Defensa.pptx"
     $pdf = Join-Path $repo "docs/academic/defense/OneITB23-Diapositivas.pdf"
     $jsonQa = Join-Path $repo "docs/academic/defense/defense-content.json"
-    if (-not (Test-Path $pptx) -or -not (Test-Path $pdf) -or -not (Test-Path $jsonQa)) {
+    if (-not (Test-Path -LiteralPath $pptx) -or -not (Test-Path -LiteralPath $pdf) -or -not (Test-Path -LiteralPath $jsonQa)) {
         throw "Falta algun archivo del paquete de defensa"
     }
-    $qaData = Get-Content -Raw $jsonQa | ConvertFrom-Json
+    $qaData = Get-Content -LiteralPath $jsonQa -Raw | ConvertFrom-Json
     $qaCount = $qaData.qa.Count
     if ($qaCount -lt 20) { throw "Se esperaban 20 preguntas (detectadas: $qaCount)" }
     "PPTX, PDF y $qaCount preguntas presentes en disco"
@@ -140,28 +175,35 @@ Write-Host ""
 Write-Host "================================================================================" -ForegroundColor Cyan
 Write-Host "         OneITB23 -- COMPROBADOR ESTÁTICO DE PRERREQUISITOS DE DEFENSA           " -ForegroundColor White
 Write-Host "================================================================================" -ForegroundColor Cyan
-$shaShort = (git rev-parse --short HEAD).Trim()
-$branchReal = (git rev-parse --abbrev-ref HEAD).Trim()
+$gitMetadata = Get-SafeGitMetadata -RepoPath $repo
+$shaShort = $gitMetadata.Sha
+$branchReal = $gitMetadata.Branch
 Write-Host " HEAD Consultado: $shaShort (árbol de trabajo)" -ForegroundColor Gray
 Write-Host " Rama Activa    : $branchReal" -ForegroundColor Gray
 Write-Host " Tiempo Medido  : $($stopwatch.ElapsedMilliseconds) ms" -ForegroundColor Gray
 Write-Host "--------------------------------------------------------------------------------" -ForegroundColor Cyan
 
 foreach ($check in $checks) {
-    $glyph = if ($check.Passed) { "[PASS]" } else { "[FAIL]" }
-    $color = if ($check.Passed) { "Green" } else { "Red" }
+    $glyph = switch ($check.Status) { 'PASS' { '[PASS]' } 'SKIP' { '[SKIP]' } default { '[FAIL]' } }
+    $color = switch ($check.Status) { 'PASS' { 'Green' } 'SKIP' { 'Yellow' } default { 'Red' } }
     $pill = $check.Pillar.PadRight(18)
     $nm = $check.Name.PadRight(42)
     Write-Host "$glyph $pill $nm : $($check.Detail)" -ForegroundColor $color
 }
 
+$skippedCount = @($checks | Where-Object { $_.Status -eq 'SKIP' }).Count
 Write-Host "================================================================================" -ForegroundColor Cyan
-if ($allPassed) {
+if ($allPassed -and $skippedCount -eq 0) {
     Write-Host "  VEREDICTO: PRERREQUISITOS ESTÁTICOS 100% DISPONIBLES (RUNTIME/SYNC PENDIENTES)" -ForegroundColor Green
     Write-Host "================================================================================" -ForegroundColor Cyan
     exit 0
+} elseif ($allPassed) {
+    Write-Host "  VEREDICTO: PRERREQUISITOS DE APP DISPONIBLES ($skippedCount OMITIDO POR -SkipTestAssembly)" -ForegroundColor Yellow
+    Write-Host "================================================================================" -ForegroundColor Cyan
+    exit 0
 } else {
-    Write-Host "  VEREDICTO: SE DETECTARON COMPONENTES FALTANTES O NO COMPILADOS              " -ForegroundColor Red
+    $skipSuffix = if ($skippedCount -gt 0) { " ($skippedCount OMITIDO POR -SkipTestAssembly)" } else { '' }
+    Write-Host "  VEREDICTO: SE DETECTARON COMPONENTES FALTANTES O NO COMPILADOS$skipSuffix" -ForegroundColor Red
     Write-Host "================================================================================" -ForegroundColor Cyan
     exit 1
 }

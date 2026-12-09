@@ -70,7 +70,7 @@ if ($Resume) {
         if (-not [string]::IsNullOrWhiteSpace($resumeState.InstallPolicy)) {
             $installPolicy = $resumeState.InstallPolicy
         }
-        if ([string]::IsNullOrWhiteSpace($OfflineKitPath) -and (-not [string]::IsNullOrWhiteSpace($resumeState.OfflineKitPath))) {
+        if (-not $PSBoundParameters.ContainsKey('OfflineKitPath') -and (-not [string]::IsNullOrWhiteSpace($resumeState.OfflineKitPath))) {
             $OfflineKitPath = $resumeState.OfflineKitPath
         }
         $resumeAttempts = [int]$resumeState.ResumeAttempts + 1
@@ -180,6 +180,17 @@ Write-StageHeader -Step 1 -Total $totalStages -Title 'Diagnostico de Hardware, C
 $baseline = Get-OneItbBaselineManifest
 $hw = Get-WorkstationHardwareProfile -RepositoryRoot $RepositoryRoot -ForceOffline:$OfflineMode
 $offlineKit = Find-OneItbOfflineKit -RepositoryRoot $RepositoryRoot -ExplicitPath $OfflineKitPath
+$explicitKitRequested = $PSBoundParameters.ContainsKey('OfflineKitPath') -or (-not [string]::IsNullOrWhiteSpace($OfflineKitPath))
+if ($explicitKitRequested) {
+    if ([string]::IsNullOrWhiteSpace($OfflineKitPath)) {
+        throw 'El parametro -OfflineKitPath no puede estar vacio.'
+    }
+    $resolvedExplicitKit = Resolve-Path -LiteralPath $OfflineKitPath -ErrorAction SilentlyContinue
+    if (-not $offlineKit.Found -or $null -eq $resolvedExplicitKit -or
+        -not $resolvedExplicitKit.Path.Equals($offlineKit.KitRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "El kit offline especificado no es valido o ya no esta disponible: $OfflineKitPath"
+    }
+}
 
 Write-StatusLine -Level 'INFO' -Label 'Repositorio' -Detail $RepositoryRoot
 Write-StatusLine -Level 'INFO' -Label 'Hardware detectado' -Detail "$($hw.CpuCores) nucleos logicos | $($hw.TotalRamGb) GB RAM | $($hw.FreeDiskGb) GB libres en disco"
@@ -329,7 +340,7 @@ if ($rebootRequired) {
         Read-YesNoPrompt -Question '  Desea reiniciar la PC ahora y reanudar automaticamente?' -DefaultYes $true
     }
 
-    $persistedKitPath = if ($offlineKit.Found) { $offlineKit.KitRoot } else { $OfflineKitPath }
+    $persistedKitPath = if ($explicitKitRequested -or $OfflineMode) { $offlineKit.KitRoot } else { '' }
 
     if ($doReboot) {
         Register-OneItbResumeOnBoot `

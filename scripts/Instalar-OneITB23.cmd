@@ -10,7 +10,11 @@ if "%~1"=="" (
 )
 set "EXIT_CODE=%ERRORLEVEL%"
 
-if not "%EXIT_CODE%"=="0" (
+if "%EXIT_CODE%"=="3010" (
+    echo.
+    echo [OneITB23] Reinicio de Windows requerido. Reinicie para continuar.
+    pause
+) else if not "%EXIT_CODE%"=="0" (
     echo.
     echo [OneITB23] El proceso finalizo con codigo %EXIT_CODE%.
     pause

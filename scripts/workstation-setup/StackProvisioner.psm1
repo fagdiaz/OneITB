@@ -94,7 +94,7 @@ function Set-DotnetUserSecretsFromMap {
         $stderr = $proc.StandardError.ReadToEnd()
         $proc.WaitForExit()
         if ($proc.ExitCode -ne 0) {
-            throw "Fallo dotnet user-secrets set (codigo $($proc.ExitCode)): $($stderr.Trim())"
+            throw "No se pudieron guardar los secretos locales de .NET mediante dotnet user-secrets set (codigo $($proc.ExitCode))."
         }
     }
     finally {
@@ -334,12 +334,8 @@ function Start-DockerAndDatabase {
     )
 
     # 1. Ensure Docker Engine is running
-    $engineReady = $false
-    & docker info *> $null
-    if ($LASTEXITCODE -eq 0) {
-        $engineReady = $true
-    }
-    else {
+    $engineReady = (Invoke-SafeNativeCheck -FilePath 'docker.exe' -Arguments @('info')).ExitCode -eq 0
+    if (-not $engineReady) {
         if (-not [string]::IsNullOrWhiteSpace($DockerDesktopPath) -and (Test-Path -LiteralPath $DockerDesktopPath)) {
             Write-Host '  -> Iniciando Docker Desktop en segundo plano y esperando al motor...' -ForegroundColor Cyan
             Start-Process -FilePath $DockerDesktopPath -WindowStyle Hidden | Out-Null
@@ -353,9 +349,8 @@ function Start-DockerAndDatabase {
             Start-Sleep -Seconds 3
             $elapsed += 3
             Write-Progress -Activity 'Iniciando Docker Engine' -Status "Esperando respuesta ($elapsed/$DockerWaitSeconds s)..." -PercentComplete ([Math]::Min(100, [int](($elapsed * 100) / $DockerWaitSeconds)))
-            & docker info *> $null
-            if ($LASTEXITCODE -eq 0) {
-                $engineReady = $true
+            $engineReady = (Invoke-SafeNativeCheck -FilePath 'docker.exe' -Arguments @('info')).ExitCode -eq 0
+            if ($engineReady) {
                 break
             }
         }
@@ -368,8 +363,7 @@ function Start-DockerAndDatabase {
 
     # 2. Load prepackaged SQL Server 2022 Docker image from OfflineKit if not already present locally
     $sqlImage = if ($null -ne $Baseline -and (-not [string]::IsNullOrWhiteSpace($Baseline.SqlDockerImage))) { $Baseline.SqlDockerImage } else { 'mcr.microsoft.com/mssql/server:2022-latest' }
-    & docker image inspect $sqlImage *> $null
-    $hasLocalSqlImage = ($LASTEXITCODE -eq 0)
+    $hasLocalSqlImage = (Invoke-SafeNativeCheck -FilePath 'docker.exe' -Arguments @('image', 'inspect', $sqlImage)).ExitCode -eq 0
     if (-not $hasLocalSqlImage -and $null -ne $OfflineKit -and $OfflineKit.Found -and (-not [string]::IsNullOrWhiteSpace($OfflineKit.DockerSqlTarPath))) {
         $tarVerified = Test-OfflineKitFileIntegrity -OfflineKit $OfflineKit -FilePath $OfflineKit.DockerSqlTarPath -NonInteractive:$NonInteractive
         if (-not $tarVerified) {

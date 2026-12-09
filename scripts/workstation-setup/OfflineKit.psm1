@@ -265,7 +265,7 @@ function Install-OfflineToolBinary {
         if ($ext -eq '.msi') {
             $msiExe = Join-Path $env:SystemRoot 'System32\msiexec.exe'
             $msiArgs = @('/i', "`"$InstallerPath`"") + $quotedSilent
-            $proc = Start-Process -FilePath $msiExe -ArgumentList $msiArgs -Wait -PassThru -ErrorAction Stop
+            $proc = Start-Process -FilePath $msiExe -Verb RunAs -ArgumentList $msiArgs -Wait -PassThru -ErrorAction Stop
         }
         elseif ($ext -eq '.exe') {
             if ($quotedSilent.Count -gt 0) {
@@ -535,14 +535,10 @@ function Export-OneItbOfflineKit {
                 if (-not (Test-Path -LiteralPath $toolSubDir)) { New-Item -ItemType Directory -Path $toolSubDir -Force | Out-Null }
 
                 Write-Host "  -> Descargando instalador certificado $($t.DisplayName) ($($t.CertifiedWingetId) v$($t.CertifiedVersion))..." -ForegroundColor Cyan
-                & winget download --id $t.CertifiedWingetId --version $t.CertifiedVersion --exact --source winget --download-directory $toolSubDir --accept-package-agreements --accept-source-agreements 2>&1 | ForEach-Object {
-                    Write-Host "    $_" -ForegroundColor DarkGray
-                }
+                & winget download --id $t.CertifiedWingetId --version $t.CertifiedVersion --exact --source winget --download-directory $toolSubDir --accept-package-agreements --accept-source-agreements | Out-Host
                 if ($LASTEXITCODE -ne 0) {
                     Write-Host "  [WARN] Version exacta $($t.CertifiedVersion) no disponible para $($t.CertifiedWingetId); intentando ultima compatible de esa rama..." -ForegroundColor Yellow
-                    & winget download --id $t.CertifiedWingetId --exact --source winget --download-directory $toolSubDir --accept-package-agreements --accept-source-agreements 2>&1 | ForEach-Object {
-                        Write-Host "    $_" -ForegroundColor DarkGray
-                    }
+                    & winget download --id $t.CertifiedWingetId --exact --source winget --download-directory $toolSubDir --accept-package-agreements --accept-source-agreements | Out-Host
                     if ($LASTEXITCODE -ne 0) {
                         $exportErrors.Add("Fallo winget download para $($t.DisplayName) ($($t.CertifiedWingetId), codigo $LASTEXITCODE).")
                         continue
@@ -578,9 +574,7 @@ function Export-OneItbOfflineKit {
     $backendProj = Join-Path $RepositoryRoot 'API Graphql\OneITB\GraphQL.csproj'
     if (Test-Path -LiteralPath $backendProj) {
         Write-Host '  -> Empaquetando cache local de NuGet para restauracion offline...' -ForegroundColor Cyan
-        & dotnet restore $backendProj --packages $nugetDir 2>&1 | ForEach-Object {
-            Write-Host "    $_" -ForegroundColor DarkGray
-        }
+        & dotnet restore $backendProj --packages $nugetDir | Out-Host
         if ($LASTEXITCODE -ne 0) {
             $exportErrors.Add("Fallo dotnet restore al empaquetar nuget-cache (codigo $LASTEXITCODE).")
         }
@@ -592,9 +586,7 @@ function Export-OneItbOfflineKit {
         Write-Host '  -> Empaquetando cache offline de npm (FrontEnd/OneItb-FE)...' -ForegroundColor Cyan
         Push-Location $feDir
         try {
-            & npm.cmd ci --cache $npmDir --prefer-offline --no-audit --no-fund 2>&1 | ForEach-Object {
-                Write-Host "    $_" -ForegroundColor DarkGray
-            }
+            & npm.cmd ci --cache $npmDir --prefer-offline --no-audit --no-fund | Out-Host
             if ($LASTEXITCODE -ne 0) {
                 $exportErrors.Add("Fallo npm ci al empaquetar npm-cache (codigo $LASTEXITCODE).")
             }
@@ -608,16 +600,14 @@ function Export-OneItbOfflineKit {
     if (-not $SkipDockerImage) {
         $sqlImage = $baseline.SqlDockerImage
         $tarPath = Join-Path $dockerDir $baseline.SqlDockerTarName
-        & docker info *> $null
-        if ($LASTEXITCODE -eq 0) {
+        if ((Invoke-SafeNativeCheck -FilePath 'docker.exe' -Arguments @('info')).ExitCode -eq 0) {
             Write-Host "  -> Exportando imagen Docker $sqlImage a $($baseline.SqlDockerTarName)..." -ForegroundColor Cyan
             $dockerImageAvailable = $false
-            & docker image inspect $sqlImage *> $null
-            if ($LASTEXITCODE -eq 0) {
+            if ((Invoke-SafeNativeCheck -FilePath 'docker.exe' -Arguments @('image', 'inspect', $sqlImage)).ExitCode -eq 0) {
                 $dockerImageAvailable = $true
             }
             else {
-                & docker pull $sqlImage 2>&1 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+                & docker pull $sqlImage | Out-Host
                 if ($LASTEXITCODE -eq 0) {
                     $dockerImageAvailable = $true
                 }
@@ -626,7 +616,7 @@ function Export-OneItbOfflineKit {
                 }
             }
             if ($dockerImageAvailable) {
-                & docker save -o $tarPath $sqlImage 2>&1 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+                & docker save -o $tarPath $sqlImage | Out-Host
                 if ($LASTEXITCODE -ne 0) {
                     if (Test-Path -LiteralPath $tarPath) { Remove-Item -LiteralPath $tarPath -Force -ErrorAction SilentlyContinue }
                     $exportErrors.Add("Fallo docker save de $sqlImage (codigo $LASTEXITCODE).")

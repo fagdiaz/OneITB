@@ -12,8 +12,8 @@ param(
     [int]$ExpectedFrontendBaseline = 420
 )
 
-$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path
-Set-Location $repoRoot
+$repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+Set-Location -LiteralPath $repoRoot
 
 $shouldRunTests = ($RunTests -eq $true -or "$RunTests" -eq 'true' -or "$RunTests" -eq '1' -or "$RunTests" -eq '$true')
 
@@ -47,7 +47,29 @@ if (-not $FeatureDir) {
     $FeatureDir = if ($activePointer) { $activePointer } else { '' }
 }
 
-$resolvedFeature = if ($FeatureDir -and (Test-Path -LiteralPath $FeatureDir)) { (Resolve-Path $FeatureDir).Path } else { $null }
+$resolvedFeature = if ($FeatureDir -and (Test-Path -LiteralPath $FeatureDir)) { (Resolve-Path -LiteralPath $FeatureDir).Path } else { $null }
+
+$repoPrefix = $repoRoot.TrimEnd([char[]]'\/') + [IO.Path]::DirectorySeparatorChar
+$hasReparsePoint = $false
+if ($resolvedFeature) {
+    $curCheck = $resolvedFeature.TrimEnd('\')
+    while ($curCheck.Length -ge $repoRoot.TrimEnd('\').Length) {
+        $itemCheck = Get-Item -LiteralPath $curCheck -Force -ErrorAction SilentlyContinue
+        if ($null -ne $itemCheck -and (($itemCheck.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0)) {
+            $hasReparsePoint = $true
+            break
+        }
+        if ($curCheck.Equals($repoRoot.TrimEnd('\'), [StringComparison]::OrdinalIgnoreCase)) { break }
+        $parentCheck = Split-Path -Parent $curCheck
+        if (-not $parentCheck -or $parentCheck.Equals($curCheck, [StringComparison]::OrdinalIgnoreCase)) { break }
+        $curCheck = $parentCheck.TrimEnd('\')
+    }
+}
+$relativeFeatureDir = if (-not $hasReparsePoint -and $resolvedFeature -and $resolvedFeature.StartsWith($repoPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+    $resolvedFeature.Substring($repoPrefix.Length).Replace('\', '/')
+} else {
+    $null
+}
 
 # 2. Gate Runner Helper
 function Invoke-StabilizationGate {
@@ -304,14 +326,16 @@ $gates += Invoke-StabilizationGate 'speckit-dod-compliance' {
         }
     }
 
-    if (-not $resolvedFeature -or -not (Test-Path $resolvedFeature)) {
+    if (-not $resolvedFeature -or -not (Test-Path -LiteralPath $resolvedFeature)) {
         $errors += "Feature directory does not exist or cannot be resolved: '$FeatureDir'"
+    } elseif (-not $relativeFeatureDir) {
+        $errors += "Feature directory must reside inside the repository root: '$FeatureDir'"
     } else {
         $tasksPath = Join-Path $resolvedFeature 'tasks.md'
-        if (-not (Test-Path $tasksPath)) {
-            $errors += "Active feature directory is missing tasks.md: '$tasksPath'"
+        if (-not (Test-Path -LiteralPath $tasksPath)) {
+            $errors += "Active feature directory is missing tasks.md: '$relativeFeatureDir/tasks.md'"
         } else {
-            $taskLines = Get-Content $tasksPath
+            $taskLines = Get-Content -LiteralPath $tasksPath
             $openTasks = @($taskLines | Where-Object { $_ -match '^- \[ \]' }).Count
             if ($openTasks -gt 0) {
                 $errors += "Feature has $openTasks open incomplete task(s) in tasks.md"
@@ -365,7 +389,7 @@ $report = [ordered]@{
     GitCommitSha       = $currentSha
     GitBranch          = $currentBranch
     ActivePointer      = $activePointer
-    FeatureDir         = $resolvedFeature
+    FeatureDir         = $relativeFeatureDir
     WorkingTreeClean   = ($porcelain.Length -eq 0)
     StagedFilesCount   = $stagedFiles.Count
     UnstagedFilesCount = $unstagedFiles.Count
@@ -378,7 +402,12 @@ $report = [ordered]@{
     Gates              = $gates
 }
 
-$report | ConvertTo-Json -Depth 6
+$reportJson = $report | ConvertTo-Json -Depth 6
+if ($report.Certified -and $reportJson -match '[A-Z]:(?:\\\\|/)Users(?:\\\\|/)') {
+    throw 'Certification rejected: The JSON receipt contains a local user-profile path.'
+}
+
+$reportJson
 if ($overallStatus -ne 'PASS') {
     exit 1
 }

@@ -67,6 +67,7 @@ function Invoke-SafeNativeCheck {
     )
 
     try {
+        $ErrorActionPreference = 'Continue'
         $cmd = Get-Command $FilePath -ErrorAction Stop
         $out = & $cmd.Source @Arguments 2>&1
         return [pscustomobject]@{
@@ -402,12 +403,25 @@ function Install-MissingWorkstationTools {
                     $efOk = Test-OfflineKitFileIntegrity -OfflineKit $OfflineKit -FilePath $efNupkg -NonInteractive:$NonInteractive
                     if ($efOk) {
                         Write-Host "  -> Instalando dotnet-ef $efVer desde kit offline (origen aislado)..." -ForegroundColor Cyan
-                        # AUD-05: Use --source + --no-http-cache to strictly isolate installation to local kit directory
-                        & dotnet tool install --global dotnet-ef --version $efVer --source $OfflineKit.ToolsDir --no-http-cache --ignore-failed-sources | Out-Host
-                        if ($LASTEXITCODE -ne 0) {
-                            & dotnet tool update --global dotnet-ef --version $efVer --source $OfflineKit.ToolsDir --no-http-cache --ignore-failed-sources | Out-Host
+                        # AUD-05: Isolate installation to local kit directory via temporary NuGet.Config
+                        $config = New-TemporaryFile
+                        $efExit = 1
+                        try {
+                            $source = [System.Security.SecurityElement]::Escape($OfflineKit.ToolsDir)
+                            $xml = '<configuration><packageSources><clear/><add key="OneITBKit" value="{0}"/></packageSources></configuration>' -f $source
+                            Set-Content -LiteralPath $config.FullName -Value $xml -Encoding UTF8 -ErrorAction Stop
+
+                            $toolArgs = @('--global', 'dotnet-ef', '--version', $efVer, '--configfile', $config.FullName)
+                            & dotnet tool install @toolArgs | Out-Host
+                            if ($LASTEXITCODE -ne 0) {
+                                & dotnet tool update @toolArgs | Out-Host
+                            }
+                            $efExit = $LASTEXITCODE
                         }
-                        if ($LASTEXITCODE -eq 0) {
+                        finally {
+                            Remove-Item -LiteralPath $config.FullName -Force -ErrorAction SilentlyContinue
+                        }
+                        if ($efExit -eq 0) {
                             $installed.Add("dotnet-ef $efVer")
                             $efInstalledOffline = $true
                             Update-SessionPathFromRegistry
@@ -450,14 +464,20 @@ function Install-MissingWorkstationTools {
             }
             else {
                 Write-Host '  -> Habilitando subsistema WSL2 (requerido por Docker Desktop en Windows)...' -ForegroundColor Cyan
-                & wsl.exe --install --no-distribution | Out-Host
-                $wslExit = $LASTEXITCODE
-                if ($wslExit -eq 0 -or $wslExit -eq 3010) {
-                    $installed.Add('WSL2')
-                    $needsReboot = $true
+                try {
+                    $wslExe = Join-Path $env:SystemRoot 'System32\wsl.exe'
+                    $wsl = Start-Process -FilePath $wslExe -Verb RunAs -Wait -PassThru -ErrorAction Stop `
+                        -ArgumentList @('--install', '--no-distribution')
+                    if ($wsl.ExitCode -in @(0, 3010)) {
+                        $installed.Add('WSL2')
+                        $needsReboot = $true
+                    }
+                    else {
+                        $errors.Add("Fallo wsl.exe --install (codigo $($wsl.ExitCode)).")
+                    }
                 }
-                else {
-                    $errors.Add("Fallo wsl.exe --install (codigo $wslExit). Ejecute el instalador como Administrador para habilitar WSL2.")
+                catch {
+                    $errors.Add("No se pudo iniciar la instalacion elevada de WSL2: $($_.Exception.Message)")
                 }
             }
         }
@@ -495,6 +515,7 @@ function Install-MissingWorkstationTools {
 
 Export-ModuleMember -Function @(
     'Update-SessionPathFromRegistry',
+    'Invoke-SafeNativeCheck',
     'Invoke-WingetPackageInstall',
     'Test-NodeVersionSupported',
     'Get-DockerDesktopExecutablePath',

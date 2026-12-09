@@ -24,6 +24,7 @@ $modulesDir = Join-Path $scriptDir 'workstation-setup'
 
 Import-Module (Join-Path $modulesDir 'HardwareProfile.psm1') -Force
 Import-Module (Join-Path $modulesDir 'OfflineKit.psm1') -Force
+Import-Module (Join-Path $modulesDir 'ToolChecks.psm1') -Force
 
 Write-Host ''
 Write-Host '========================================================================' -ForegroundColor Cyan
