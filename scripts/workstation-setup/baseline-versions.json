@@ -39,6 +39,13 @@
       "OfflineFilePatterns": ["node-v22*.msi", "Node.js*22*.msi", "Node.js*22*.exe"],
       "SilentArgs": ["/qn", "/norestart"]
     },
+    "Wsl": {
+      "DisplayName": "Windows Subsystem for Linux (x64)",
+      "CertifiedWingetId": "Microsoft.WSL",
+      "CertifiedVersion": "2.6.3",
+      "InstallerUrl": "https://github.com/microsoft/WSL/releases/download/2.6.3/wsl.2.6.3.0.x64.msi",
+      "InstallerSha256": "562C79ABA6CE9B6E9170F069D31E3717F10D76DD8BFBEE39B07EAE0CA4A02CA0"
+    },
     "DockerDesktop": {
       "DisplayName": "Docker Desktop",
       "CertifiedWingetId": "Docker.DockerDesktop",

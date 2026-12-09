@@ -460,7 +460,29 @@ function Install-MissingWorkstationTools {
         # RES-01: Check and repair WSL2 independently even if Docker Desktop is already installed
         if (-not $Status.HasWsl) {
             if (-not $HardwareProfile.IsOnline) {
-                $errors.Add('WSL2 no esta habilitado y requiere Windows Features/internet la primera vez. Habilite "Subsistema de Windows para Linux" y "Plataforma de maquina virtual" en Windows.')
+                if ($null -ne $OfflineKit -and $OfflineKit.PSObject.Properties['WslInstallerPath'] -and $OfflineKit.WslInstallerPath) {
+                    try {
+                        $msi = $OfflineKit.WslInstallerPath
+                        if (-not (Test-OfflineKitFileIntegrity -OfflineKit $OfflineKit -FilePath $msi -NonInteractive) -or
+                            (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash -ne $Baseline.Tools.Wsl.InstallerSha256) {
+                            throw 'El MSI difiere del SHA-256 oficial de Microsoft.'
+                        }
+                        $quotedMsi = "'" + $msi.Replace("'", "''") + "'"
+                        $errors.Add((@(
+                            "WSL2 no esta habilitado. MSI oficial x64 verificado: $msi",
+                            'En PowerShell como administrador, ejecute manualmente:',
+                            'dism.exe /online /enable-feature /featurename:Microsoft-Windows-Subsystem-Linux /all /norestart',
+                            'dism.exe /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart',
+                            'Reinicie manualmente para aplicar las caracteristicas. Luego ejecute como administrador:',
+                            "msiexec.exe /i $quotedMsi /norestart",
+                            'Verifique wsl.exe --status y vuelva a abrir el instalador.'
+                        ) -join [Environment]::NewLine))
+                    }
+                    catch { $errors.Add("WSL2 pendiente. Contingencia rechazada: $($_.Exception.Message)") }
+                }
+                else {
+                    $errors.Add('WSL2 no esta habilitado. Falta el MSI x64 de Microsoft.WSL en installers\WSL. Prepare el kit en una PC con internet.')
+                }
             }
             else {
                 Write-Host '  -> Habilitando subsistema WSL2 (requerido por Docker Desktop en Windows)...' -ForegroundColor Cyan

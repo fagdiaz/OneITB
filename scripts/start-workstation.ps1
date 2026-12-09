@@ -7,14 +7,7 @@ $ErrorActionPreference = 'Stop'
 $officialRepository = 'https://github.com/fagdiaz/OneITB.git'
 $officialBranch = 'release/2026-11-19-etapa-final-code-freeze'
 
-function Test-OneItbProject {
-    param([Parameter(Mandatory = $true)][string]$Root)
-
-    foreach ($file in @('API Graphql\OneITB\GraphQL.csproj', 'FrontEnd\OneItb-FE\package.json', 'docker-compose.yml')) {
-        if (-not (Test-Path -LiteralPath (Join-Path $Root $file) -PathType Leaf)) { return $false }
-    }
-    return $true
-}
+Import-Module (Join-Path $PSScriptRoot 'workstation-setup\OfflineKit.psm1') -Scope Local
 
 function Get-OneItbInstallPlan {
     param(
@@ -31,12 +24,17 @@ function Get-OneItbInstallPlan {
     $root = $folder.FullName
     $hasProject = Test-OneItbProject -Root $root
     $action = $Mode
-    if ($Mode -in @('Configure', 'Offline') -and -not $hasProject) {
+    if ($Mode -eq 'Configure' -and -not $hasProject) {
         throw 'No se encontró OneITB23 en esa carpeta. Elegí la raíz del proyecto.'
     }
 
     if ($Mode -eq 'Offline') {
-        Import-Module (Join-Path $PSScriptRoot 'workstation-setup\OfflineKit.psm1') -Scope Local
+        if ([IO.File]::Exists((Join-Path $root '.oneitb-offline-extract.lock'))) {
+            throw 'Hay una extracción offline en curso o interrumpida. Verificá la carpeta antes de continuar.'
+        }
+        if (-not $hasProject -and (Get-ChildItem -LiteralPath $root -Force | Select-Object -First 1)) {
+            throw 'La carpeta contiene archivos y no es OneITB23. Elegí una carpeta vacía u otra copia del proyecto.'
+        }
         $kit = Find-OneItbOfflineKit -RepositoryRoot $root -ExplicitPath $OfflineKitPath
         $kitError = 'Elegí la carpeta del kit offline generado con Preparar-Kit-Offline.cmd.'
         if (-not $kit.Found) {
@@ -49,7 +47,13 @@ function Get-OneItbInstallPlan {
             }
         }
 
-        return [pscustomobject]@{ Root = $root; Action = $action; OfflineKitPath = $kit.KitRoot }
+        if (-not $hasProject) {
+            if (-not $kit.SourceArchivePath -or -not $kit.ChecksumsPath) {
+                throw 'Para instalar en una carpeta vacía, el kit necesita repo\OneITB23-source.zip y SHA256SUMS.txt.'
+            }
+            $action = 'OfflineExtract'
+        }
+        return [pscustomobject]@{ Root = $root; Action = $action; OfflineKitPath = $kit.KitRoot; OfflineKit = $kit }
     }
 
     if ($Mode -eq 'Sync') {
@@ -85,6 +89,11 @@ function Get-OneItbInstallPreview {
             "Kit offline: $($Plan.OfflineKitPath)"
             'Antes de continuar, asegurate de que WSL2 y Docker Desktop estén activos.'
         }
+        'OfflineExtract' {
+            'Verificar el SHA-256 y extraer OneITB23 en la carpeta vacía.'
+            "Origen: $(Join-Path $Plan.OfflineKitPath 'repo\OneITB23-source.zip')"
+            'Antes de continuar, asegurate de que WSL2 y Docker Desktop estén activos.'
+        }
     }
     return @(
         $details
@@ -102,6 +111,20 @@ function Get-OneItbInstallPreview {
         ''
         'Luego se configurará el entorno y se abrirá la aplicación web cuando esté lista.'
     ) -join [Environment]::NewLine
+}
+
+# Vista previa confirmada -> revalidar el destino y el kit -> ejecutar el instalador de la copia local.
+function Invoke-OneItbOfflineInstall {
+    param([Parameter(Mandatory = $true)][pscustomobject]$Plan)
+
+    $current = Get-OneItbInstallPlan -Directory $Plan.Root -Mode Offline -OfflineKitPath $Plan.OfflineKitPath
+    if ($current.Action -ne $Plan.Action) { throw 'La carpeta cambió después de la vista previa. Volvé a elegirla.' }
+    if ($current.Action -eq 'OfflineExtract') {
+        Expand-OneItbSourceArchive -OfflineKit $current.OfflineKit -DestinationPath $current.Root
+    }
+    $setup = Join-Path $current.Root 'scripts\setup-workstation.ps1'
+    if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Falta scripts\setup-workstation.ps1 en la carpeta de destino.' }
+    & $setup -OneClick -OfflineMode -OfflineKitPath $current.OfflineKitPath -RepositoryRoot $current.Root
 }
 
 function Get-OneItbGit {
@@ -180,13 +203,14 @@ Add-Type -AssemblyName System.Windows.Forms
 $defaultFolder = Split-Path -Parent $PSScriptRoot
 if (-not (Test-OneItbProject -Root $defaultFolder)) {
     $defaultFolder = [Environment]::GetFolderPath([Environment+SpecialFolder]::DesktopDirectory)
+    if (-not $defaultFolder -or -not [IO.Directory]::Exists($defaultFolder)) { $defaultFolder = "$env:SystemDrive\" }
 }
 
 while ($true) {
     Write-Host ''
     Write-Host '  [1] Online - Descargar o actualizar OneITB23 con Git'
     Write-Host '  [2] Online - Configurar una copia existente'
-    Write-Host '  [3] Offline - Configurar una copia existente con el kit'
+    Write-Host '  [3] Offline - Instalar en una carpeta vacía o configurar una copia existente'
     Write-Host '  [0] Salir'
     $choice = Read-Host 'Elegí una opción'
     if ($choice -eq '0' -or $null -eq $choice) { exit 0 }
@@ -201,10 +225,11 @@ while ($true) {
     $picker = New-Object System.Windows.Forms.FolderBrowserDialog
     try {
         $picker.SelectedPath = $defaultFolder
-        $picker.ShowNewFolderButton = $mode -eq 'Sync'
+        $picker.ShowNewFolderButton = $mode -in @('Sync', 'Offline')
         $picker.Description = if ($mode -eq 'Sync') {
             'Elegí la raíz exacta del repo a actualizar o una carpeta vacía para descargar.'
         }
+        elseif ($mode -eq 'Offline') { 'Elegí o creá una carpeta vacía, o elegí una copia existente de OneITB23.' }
         else { 'Elegí la carpeta que contiene el proyecto OneITB23.' }
         if ($picker.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { continue }
         $defaultFolder = $picker.SelectedPath
@@ -213,11 +238,6 @@ while ($true) {
 
     try {
         if ($mode -eq 'Offline') {
-            if (-not (Test-OneItbProject -Root $defaultFolder)) {
-                throw 'No se encontró OneITB23 en esa carpeta. Elegí la raíz del proyecto.'
-            }
-
-            Import-Module (Join-Path $PSScriptRoot 'workstation-setup\OfflineKit.psm1') -Scope Local
             $detectedKit = Find-OneItbOfflineKit -RepositoryRoot $defaultFolder
             $kitPicker = New-Object System.Windows.Forms.FolderBrowserDialog
             try {
@@ -243,6 +263,10 @@ while ($true) {
             $git = Get-OneItbGit
             Invoke-OneItbRepositorySync -Plan $plan -Git $git
         }
+        elseif ($mode -eq 'Offline') {
+            Invoke-OneItbOfflineInstall -Plan $plan
+            exit $LASTEXITCODE
+        }
     }
     catch {
         Write-Host ('  ' + $_.Exception.Message) -ForegroundColor Yellow
@@ -253,11 +277,6 @@ while ($true) {
     if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) {
         $setup = Join-Path $PSScriptRoot 'setup-workstation.ps1'
     }
-    if ($mode -eq 'Offline') {
-        & $setup -OneClick -OfflineMode -OfflineKitPath $plan.OfflineKitPath -RepositoryRoot $plan.Root
-        exit $LASTEXITCODE
-    }
-
     & $setup -OneClick -RepositoryRoot $plan.Root
     exit $LASTEXITCODE
 }

@@ -4,7 +4,7 @@
     Prepara el Kit Offline portable de OneITB23 (para pendrive o PC sin internet).
 .DESCRIPTION
     Ejecutelo una sola vez en una PC con internet. Descarga los instaladores certificados
-    (Git, .NET 8 SDK, Node 22 LTS, Docker Desktop, dotnet-ef 8.0.6), empaqueta las caches
+    (Git, .NET 8 SDK, Node 22 LTS, Docker Desktop, WSL x64, dotnet-ef 8.0.6), empaqueta las caches
     de NuGet y npm, exporta la imagen Docker de SQL Server 2022 y genera SHA256SUMS.txt.
 #>
 [CmdletBinding()]
@@ -29,7 +29,7 @@ Import-Module (Join-Path $modulesDir 'ToolChecks.psm1') -Force
 Write-Host ''
 Write-Host '========================================================================' -ForegroundColor Cyan
 Write-Host '  Generador de Kit Offline Portable OneITB23' -ForegroundColor White
-Write-Host '  Empaqueta instaladores certificados + NuGet + npm + SQL Server 2022' -ForegroundColor DarkGray
+Write-Host '  Exporta HEAD limpio, el lanzador, los instaladores, NuGet, npm y SQL Server 2022.' -ForegroundColor DarkGray
 Write-Host '========================================================================' -ForegroundColor Cyan
 Write-Host ''
 
@@ -65,7 +65,7 @@ if ($res.Success) {
     Write-Host "  - Ubicacion      : $($res.KitRoot)" -ForegroundColor Cyan
     Write-Host "  - Archivos SHA256: $($res.HashedFiles) verificados en SHA256SUMS.txt" -ForegroundColor Cyan
     Write-Host '  Copie esta carpeta a un pendrive (o junto al repo) y haga doble clic' -ForegroundColor Gray
-    Write-Host '  en scripts\Instalar-OneITB23.cmd en cualquier PC nueva, aun sin internet.' -ForegroundColor Gray
+    Write-Host '  en Instalar-OneITB23.cmd en la raiz del kit y elija [3] Offline.' -ForegroundColor Gray
     Write-Host '========================================================================' -ForegroundColor Green
     exit 0
 }

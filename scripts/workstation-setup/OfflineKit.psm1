@@ -28,24 +28,26 @@ function Test-NoReparsePointInSubtree {
         [Parameter(Mandatory = $true)][string]$RootPath
     )
 
-    $rootNorm = $RootPath.TrimEnd('\')
-    $current = $FilePath.TrimEnd('\')
+    $rootNorm = [IO.Path]::GetFullPath($RootPath).TrimEnd('\')
+    $current = [IO.Path]::GetFullPath($FilePath)
     while ($true) {
-        $item = Get-Item -LiteralPath $current -Force -ErrorAction Stop
-        if ($item.PSProvider.Name -ne 'FileSystem') {
+        if (([IO.File]::GetAttributes($current) -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
             return $false
         }
-        if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
-            return $false
+        if ($current.TrimEnd('\').Equals($rootNorm, [StringComparison]::OrdinalIgnoreCase)) {
+            return $true
         }
-        if ($current.Equals($rootNorm, [System.StringComparison]::OrdinalIgnoreCase)) {
-            break
-        }
-        $parent = Split-Path -Parent $current
-        if ([string]::IsNullOrWhiteSpace($parent) -or $parent.Equals($current, [System.StringComparison]::OrdinalIgnoreCase)) {
-            return $false
-        }
-        $current = $parent.TrimEnd('\')
+        $parent = [IO.Directory]::GetParent($current)
+        if ($null -eq $parent) { return $false }
+        $current = $parent.FullName
+    }
+}
+
+function Test-OneItbProject {
+    param([Parameter(Mandatory = $true)][string]$Root)
+
+    foreach ($file in @('API Graphql\OneITB\GraphQL.csproj', 'FrontEnd\OneItb-FE\package.json', 'docker-compose.yml')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $Root $file) -PathType Leaf)) { return $false }
     }
     return $true
 }
@@ -60,6 +62,14 @@ function Find-OneItbOfflineKit {
     $candidates = New-Object System.Collections.Generic.List[string]
     if (-not [string]::IsNullOrWhiteSpace($ExplicitPath)) {
         $candidates.Add($ExplicitPath)
+    }
+    # Modulo del lanzador -> priorizar su propio kit, incluso si el destino esta en otro disco.
+    $launcherRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+    foreach ($root in @($launcherRoot, $RepositoryRoot)) {
+        if ([IO.File]::Exists((Join-Path $root 'repo\OneITB23-source.zip')) -or
+            [IO.File]::Exists((Join-Path $root 'SHA256SUMS.txt'))) {
+            $candidates.Add($root)
+        }
     }
     if (-not [string]::IsNullOrWhiteSpace($env:ONEITB_OFFLINE_KIT)) {
         $candidates.Add($env:ONEITB_OFFLINE_KIT)
@@ -90,12 +100,16 @@ function Find-OneItbOfflineKit {
         $resolved = (Resolve-Path -LiteralPath $cand -ErrorAction SilentlyContinue)
         if ($null -eq $resolved) { continue }
         $kitPath = $resolved.Path
+        if ([IO.File]::Exists((Join-Path $kitPath '.oneitb-export.lock'))) { continue }
         $installersDir = Join-Path $kitPath 'installers'
         $nugetDir = Join-Path $kitPath 'nuget-cache'
         $npmDir = Join-Path $kitPath 'npm-cache'
         $dockerDir = Join-Path $kitPath 'docker-images'
         $toolsDir = Join-Path $kitPath 'tools'
         $sumsFile = Join-Path $kitPath 'SHA256SUMS.txt'
+        $archivePath = Join-Path $kitPath 'repo\OneITB23-source.zip'
+        $commitPath = Join-Path $kitPath 'repo\SOURCE_COMMIT.txt'
+        $hasArchive = Test-Path -LiteralPath $archivePath -PathType Leaf
 
         # AUD-02: Recursive check filtering strictly .exe / .msi binaries (never counting .yaml manifests)
         $hasInstallers = (Test-Path -LiteralPath $installersDir -PathType Container) -and (@(Get-ChildItem -LiteralPath $installersDir -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in @('.exe', '.msi') } | Select-Object -First 1).Count -gt 0)
@@ -105,7 +119,9 @@ function Find-OneItbOfflineKit {
         $hasDockerTar = Test-Path -LiteralPath $sqlTar -PathType Leaf
         $hasTools = (Test-Path -LiteralPath $toolsDir -PathType Container) -and (@(Get-ChildItem -LiteralPath $toolsDir -File -Filter '*.nupkg' -ErrorAction SilentlyContinue | Select-Object -First 1).Count -gt 0)
 
-        if ($hasInstallers -or $hasNuget -or $hasNpm -or $hasDockerTar -or $hasTools) {
+        if ($hasArchive -or $hasInstallers -or $hasNuget -or $hasNpm -or $hasDockerTar -or $hasTools) {
+            $wsl = (Get-OneItbBaselineManifest).Tools.Wsl
+            $wslPath = Join-Path $installersDir ('WSL\' + [IO.Path]::GetFileName($wsl.InstallerUrl))
             return [pscustomobject]@{
                 Found            = $true
                 KitRoot          = $kitPath
@@ -115,6 +131,9 @@ function Find-OneItbOfflineKit {
                 DockerSqlTarPath = if ($hasDockerTar) { $sqlTar } else { '' }
                 ToolsDir         = if ($hasTools) { $toolsDir } else { '' }
                 ChecksumsPath    = if (Test-Path -LiteralPath $sumsFile -PathType Leaf) { $sumsFile } else { '' }
+                SourceArchivePath = if ($hasArchive) { $archivePath } else { '' }
+                SourceCommitPath  = if (Test-Path -LiteralPath $commitPath -PathType Leaf) { $commitPath } else { '' }
+                WslInstallerPath  = if (Test-Path -LiteralPath $wslPath -PathType Leaf) { $wslPath } else { '' }
             }
         }
     }
@@ -128,6 +147,9 @@ function Find-OneItbOfflineKit {
         DockerSqlTarPath = ''
         ToolsDir         = ''
         ChecksumsPath    = ''
+        SourceArchivePath = ''
+        SourceCommitPath  = ''
+        WslInstallerPath  = ''
     }
 }
 
@@ -154,7 +176,8 @@ function Test-OfflineKitFileIntegrity {
     }
 
     # AUD-03: Block NTFS symlinks / directory junctions (ReparsePoint) anywhere from file up to KitRoot
-    if (-not (Test-NoReparsePointInSubtree -FilePath $resolvedFile -RootPath $resolvedKit)) {
+    $volumeRoot = [IO.Path]::GetPathRoot($resolvedFile)
+    if (-not (Test-NoReparsePointInSubtree -FilePath $resolvedFile -RootPath $volumeRoot)) {
         throw "Bloqueo de seguridad: se detecto un enlace simbolico o junction (ReparsePoint) en la ruta '$resolvedFile'."
     }
 
@@ -162,7 +185,7 @@ function Test-OfflineKitFileIntegrity {
 
     if (-not [string]::IsNullOrWhiteSpace($OfflineKit.ChecksumsPath) -and (Test-Path -LiteralPath $OfflineKit.ChecksumsPath -PathType Leaf)) {
         $resolvedSums = (Resolve-Path -LiteralPath $OfflineKit.ChecksumsPath -ErrorAction Stop).Path
-        if (-not $resolvedSums.StartsWith($resolvedKit + '\', [System.StringComparison]::OrdinalIgnoreCase) -or (-not (Test-NoReparsePointInSubtree -FilePath $resolvedSums -RootPath $resolvedKit))) {
+        if (-not $resolvedSums.StartsWith($resolvedKit + '\', [System.StringComparison]::OrdinalIgnoreCase) -or (-not (Test-NoReparsePointInSubtree -FilePath $resolvedSums -RootPath $volumeRoot))) {
             throw "Bloqueo de seguridad: SHA256SUMS.txt es invalido o contiene un enlace simbolico (ReparsePoint)."
         }
 
@@ -179,8 +202,8 @@ function Test-OfflineKitFileIntegrity {
                 }
                 $candidateRel = ($rawRel -replace '^\./', '')
                 if ($candidateRel.Equals($relPath, [System.StringComparison]::OrdinalIgnoreCase)) {
+                    if ($null -ne $expectedHash) { throw "Entrada duplicada en SHA256SUMS.txt para '$relPath'." }
                     $expectedHash = $Matches[1].ToLowerInvariant()
-                    break
                 }
             }
         }
@@ -206,6 +229,119 @@ function Test-OfflineKitFileIntegrity {
         return $true
     }
     return $false
+}
+
+# Entrada ZIP -> validar nombres Windows y atributos antes de materializar la ruta.
+function Get-OneItbZipRelativePath {
+    param($Entry)
+
+    $name = $Entry.FullName.Replace('\', '/')
+    $relative = $name -replace '/$', ''
+    $unixType = ($Entry.ExternalAttributes -shr 16) -band 0xf000
+    if (($Entry.ExternalAttributes -band [IO.FileAttributes]::ReparsePoint) -or
+        $unixType -notin @(0, 0x4000, 0x8000)) {
+        throw "Entrada ZIP con enlace o tipo especial: $name"
+    }
+    foreach ($part in $relative.Split('/')) {
+        if (-not $part -or $part -match '[<>:"|?*\x00-\x1f]|[. ]$' -or
+            $part -match '^(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[0-9\u00b9\u00b2\u00b3]) *(?:\.|$)') {
+            throw "Ruta ZIP no permitida: $name"
+        }
+    }
+    return $relative
+}
+
+# Directorio de la entrada -> comprobar ancestros y registrar solo carpetas creadas por esta extraccion.
+function Initialize-OneItbExtractionDirectory {
+    param([string]$Directory, [string]$VolumeRoot, $Created)
+
+    if ([IO.Directory]::Exists($Directory)) {
+        if (-not (Test-NoReparsePointInSubtree -FilePath $Directory -RootPath $VolumeRoot)) {
+            throw "Se rechazo un ReparsePoint en el destino: $Directory"
+        }
+        return
+    }
+    Initialize-OneItbExtractionDirectory -Directory ([IO.Path]::GetDirectoryName($Directory)) -VolumeRoot $VolumeRoot -Created $Created
+    [void][IO.Directory]::CreateDirectory($Directory)
+    $Created.Add($Directory)
+}
+
+# ZIP del kit -> verificar SHA-256 con el archivo bloqueado -> extraer en una carpeta vacia.
+function Expand-OneItbSourceArchive {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][pscustomobject]$OfflineKit,
+        [Parameter(Mandatory = $true)][string]$DestinationPath
+    )
+
+    $root = (Get-Item -LiteralPath $DestinationPath -Force -ErrorAction Stop).FullName
+    $volume = [IO.Path]::GetPathRoot($root)
+    if (-not (Test-NoReparsePointInSubtree -FilePath $root -RootPath $volume)) {
+        throw "Se rechazo un ReparsePoint en el destino: $root"
+    }
+    if ([IO.Directory]::GetFileSystemEntries($root).Length) { throw 'La carpeta de destino debe estar vacia.' }
+    $archive = Join-Path $OfflineKit.KitRoot 'repo\OneITB23-source.zip'
+    if ($OfflineKit.SourceArchivePath -ne $archive -or $OfflineKit.ChecksumsPath -ne (Join-Path $OfflineKit.KitRoot 'SHA256SUMS.txt')) {
+        throw 'El kit necesita repo\OneITB23-source.zip y SHA256SUMS.txt en sus ubicaciones originales.'
+    }
+    if (-not (Test-NoReparsePointInSubtree $archive ([IO.Path]::GetPathRoot($archive)))) {
+        throw "Se rechazo un ReparsePoint en la fuente: $archive"
+    }
+    $prefix = $root.TrimEnd('\') + '\'
+    $files = [Collections.Generic.List[string]]::new()
+    $dirs = [Collections.Generic.List[string]]::new()
+    Add-Type -AssemblyName System.IO.Compression,System.IO.Compression.FileSystem
+    $lease = $null
+    $stream = [IO.File]::OpenRead($archive)
+    try {
+        if (-not (Test-OfflineKitFileIntegrity -OfflineKit $OfflineKit -FilePath $archive -NonInteractive)) {
+            throw 'No se pudo verificar el SHA-256 del archivo fuente.'
+        }
+        $lease = [IO.FileStream]::new((Join-Path $root '.oneitb-offline-extract.lock'), [IO.FileMode]::CreateNew,
+            [IO.FileAccess]::Write, [IO.FileShare]::None, 4096, [IO.FileOptions]::DeleteOnClose)
+        if ([IO.Directory]::GetFileSystemEntries($root).Length -ne 1) { throw 'La carpeta de destino dejo de estar vacia.' }
+        $zip = [IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Read)
+        try {
+            foreach ($entry in $zip.Entries) {
+                $relative = Get-OneItbZipRelativePath $entry
+                $path = [IO.Path]::GetFullPath([IO.Path]::Combine($root, $relative))
+                if (-not $path.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) {
+                    throw "Ruta ZIP fuera del destino: $relative"
+                }
+                if ($entry.FullName -match '[/\\]$') {
+                    Initialize-OneItbExtractionDirectory $path $volume $dirs
+                    continue
+                }
+                Initialize-OneItbExtractionDirectory ([IO.Path]::GetDirectoryName($path)) $volume $dirs
+                $output = [IO.File]::Open($path, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+                try {
+                    $files.Add($path)
+                    $inputStream = $entry.Open()
+                    try { $inputStream.CopyTo($output) } finally { $inputStream.Dispose() }
+                }
+                finally { $output.Dispose() }
+            }
+            if (-not (Test-OneItbProject -Root $root) -or
+                -not [IO.File]::Exists([IO.Path]::Combine($root, 'scripts\setup-workstation.ps1'))) {
+                throw 'El ZIP no contiene el proyecto OneITB23 y su instalador.'
+            }
+        }
+        finally { $zip.Dispose() }
+    }
+    catch {
+        # Fallo -> deshacer solo escrituras propias, sin borrado recursivo ni seguimiento de enlaces.
+        foreach ($file in $files) {
+            if (Test-NoReparsePointInSubtree $file $volume) { [IO.File]::Delete($file) }
+        }
+        for ($i = $dirs.Count - 1; $i -ge 0; $i--) {
+            if (Test-NoReparsePointInSubtree $dirs[$i] $volume) { [IO.Directory]::Delete($dirs[$i], $false) }
+        }
+        throw
+    }
+    finally {
+        if ($null -ne $lease) { $lease.Dispose() }
+        $stream.Dispose()
+    }
 }
 
 function Find-OfflineToolInstaller {
@@ -493,6 +629,97 @@ function Select-InstallUpdatePolicy {
     }
 }
 
+# HEAD limpio -> validar el ZIP de Git -> publicar fuente, scripts portables y procedencia del mismo corte.
+function Export-OneItbSourceSnapshot {
+    param([string]$RepositoryRoot, [string]$Destination)
+
+    $top = & git -C $RepositoryRoot rev-parse --show-toplevel
+    if ($LASTEXITCODE -ne 0 -or [IO.Path]::GetFullPath($top) -ne $RepositoryRoot) {
+        throw 'Para generar el kit, elija la raiz de una copia Git de OneITB23.'
+    }
+    $sha = & git -C $RepositoryRoot rev-parse --verify 'HEAD^{commit}'
+    if ($LASTEXITCODE -ne 0 -or $sha -notmatch '^[0-9a-f]{40,64}$') { throw 'No se pudo identificar HEAD.' }
+    $branch = & git -C $RepositoryRoot branch --show-current
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudo identificar la rama.' }
+    if (-not $branch) { $branch = '(HEAD separado)' }
+    $changes = @(& git -C $RepositoryRoot --no-optional-locks status --porcelain --untracked-files=all)
+    if ($LASTEXITCODE -ne 0 -or $changes.Count -gt 0) {
+        throw 'La exportacion requiere un arbol Git limpio. Hay cambios locales o no se pudo leer su estado.'
+    }
+
+    Add-Type -AssemblyName System.IO.Compression,System.IO.Compression.FileSystem
+    $tempZip = [IO.Path]::GetTempFileName()
+    try {
+        & git -C $RepositoryRoot archive --format=zip --output $tempZip $sha
+        if ($LASTEXITCODE -ne 0) { throw "Fallo git archive para $sha." }
+        $zip = [IO.Compression.ZipFile]::OpenRead($tempZip)
+        try {
+            $required = @('API Graphql/OneITB/GraphQL.csproj', 'FrontEnd/OneItb-FE/package.json', 'docker-compose.yml',
+                'scripts/start-workstation.ps1', 'scripts/setup-workstation.ps1', 'scripts/Instalar-OneITB23.cmd',
+                'scripts/workstation-setup/baseline-versions.json', 'scripts/workstation-setup/OfflineKit.psm1',
+                'scripts/workstation-setup/HardwareProfile.psm1', 'scripts/workstation-setup/ToolChecks.psm1',
+                'scripts/workstation-setup/StackProvisioner.psm1', 'scripts/workstation-setup/RebootResume.psm1')
+            foreach ($name in $required) {
+                if ($null -eq $zip.GetEntry($name)) { throw "Falta '$name' en el commit $sha." }
+            }
+            foreach ($entry in $zip.Entries) {
+                $name = Get-OneItbZipRelativePath $entry
+                if ($name -match '(^|/)(\.git|node_modules|bin|obj|\.ssh|\.aws)(/|$)' -or
+                    $name -match '(^|/)(\.env(?:\.(?!example$)[^/]*)?|secrets\.json|credentials(?:\.json)?|id_(?:rsa|ed25519))$' -or
+                    $name -match '(^|/)(inyectar-secretos\.ps1|Credenciales[^/]*\.txt)$|\.(?:pfx|p12|pem|key|snk)$|/DataProtection-Keys[^/]*/key-[^/]+\.xml$') {
+                    throw "Archivo no distribuible en el commit $sha ($name)."
+                }
+            }
+            $currentHead = & git -C $RepositoryRoot rev-parse HEAD
+            if ($LASTEXITCODE -ne 0 -or $currentHead -ne $sha) { throw 'HEAD cambio durante la exportacion.' }
+
+            $scriptTree = Join-Path $Destination 'scripts'
+            if ([IO.Directory]::Exists($scriptTree)) {
+                foreach ($file in (Get-ChildItem -LiteralPath $scriptTree -Recurse -Force -File -ErrorAction Stop)) {
+                    $name = $file.FullName.Substring($Destination.TrimEnd('\').Length + 1).Replace('\', '/')
+                    if ($null -eq $zip.GetEntry($name)) { throw "El destino contiene '$name' ajeno al corte. Elija otro destino." }
+                }
+            }
+            # Corte validado -> invalidar sumas anteriores antes de reemplazar el contenido del kit.
+            [IO.File]::Delete((Join-Path $Destination 'SHA256SUMS.txt'))
+            $repoDir = [IO.Directory]::CreateDirectory((Join-Path $Destination 'repo')).FullName
+            [IO.File]::WriteAllLines((Join-Path $repoDir 'SOURCE_COMMIT.txt'), [string[]]@(
+                "SHA=$sha", "Branch=$branch", "ExportedUtc=$([DateTime]::UtcNow.ToString('o'))", 'WorkingTree=clean'
+            ))
+            foreach ($entry in $zip.Entries) {
+                if (-not $entry.FullName.StartsWith('scripts/') -or -not $entry.Name) { continue }
+                $path = [IO.Path]::Combine($Destination, $entry.FullName)
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($path))
+                [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $path, $true)
+            }
+        }
+        finally { $zip.Dispose() }
+        [IO.File]::Copy($tempZip, (Join-Path $repoDir 'OneITB23-source.zip'), $true)
+        [IO.File]::Copy((Join-Path $scriptTree 'Instalar-OneITB23.cmd'), (Join-Path $Destination 'Instalar-OneITB23.cmd'), $true)
+        [IO.File]::Copy((Join-Path $scriptTree 'workstation-setup\baseline-versions.json'), (Join-Path $Destination 'baseline-versions.json'), $true)
+    }
+    finally { [IO.File]::Delete($tempZip) }
+}
+
+# MSI x64 oficial -> contrastar con el hash publicado por Microsoft -> guardar la version fijada.
+function Save-OneItbWslInstaller {
+    param($Tool, [string]$InstallersDir)
+
+    $dir = [IO.Directory]::CreateDirectory((Join-Path $InstallersDir 'WSL')).FullName
+    $path = Join-Path $dir ([IO.Path]::GetFileName($Tool.InstallerUrl))
+    if ([IO.File]::Exists($path) -and (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -eq $Tool.InstallerSha256) { return }
+    $tempFile = [IO.Path]::GetTempFileName()
+    try {
+        $ProgressPreference = 'SilentlyContinue'
+        Invoke-WebRequest -Uri $Tool.InstallerUrl -OutFile $tempFile -UseBasicParsing -TimeoutSec 300 -ErrorAction Stop
+        if ((Get-FileHash -LiteralPath $tempFile -Algorithm SHA256).Hash -ne $Tool.InstallerSha256) {
+            throw 'El MSI descargado difiere del SHA-256 oficial.'
+        }
+        [IO.File]::Copy($tempFile, $path, $true)
+    }
+    finally { [IO.File]::Delete($tempFile) }
+}
+
 function Export-OneItbOfflineKit {
     [CmdletBinding()]
     param(
@@ -502,11 +729,47 @@ function Export-OneItbOfflineKit {
         [switch]$SkipDockerImage
     )
 
-    $baseline = Get-OneItbBaselineManifest
-    if (-not (Test-Path -LiteralPath $DestinationPath)) {
-        New-Item -ItemType Directory -Path $DestinationPath -Force | Out-Null
+    $ErrorActionPreference = 'Stop'
+    $RepositoryRoot = (Get-Item -LiteralPath $RepositoryRoot).FullName
+    $dest = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($DestinationPath)
+    $dest = [IO.DirectoryInfo]::new($dest).FullName
+    if ($dest -eq $RepositoryRoot -or (Test-OneItbProject $dest) -or
+        ($dest.StartsWith($RepositoryRoot + '\', [StringComparison]::OrdinalIgnoreCase) -and
+        $dest -ne (Join-Path $RepositoryRoot 'offline-kit'))) {
+        throw 'Elija offline-kit o una carpeta del pendrive fuera del arbol de fuentes.'
     }
-    $dest = (Resolve-Path -LiteralPath $DestinationPath -ErrorAction Stop).Path.TrimEnd('\')
+    $ancestor = [IO.DirectoryInfo]::new($dest)
+    while (-not $ancestor.Exists) {
+        $ancestor = $ancestor.Parent
+        if ($null -eq $ancestor) { throw "La unidad de destino no esta disponible: $dest" }
+    }
+    if (-not (Test-NoReparsePointInSubtree $ancestor.FullName ([IO.Path]::GetPathRoot($dest)))) {
+        throw 'Se rechazo un ReparsePoint en el destino del kit.'
+    }
+    [void][IO.Directory]::CreateDirectory($dest)
+    if ([IO.Directory]::GetFileSystemEntries($dest).Length -gt 0 -and
+        -not [IO.File]::Exists((Join-Path $dest 'SHA256SUMS.txt')) -and
+        -not [IO.File]::Exists((Join-Path $dest 'repo\SOURCE_COMMIT.txt'))) {
+        throw 'El destino contiene archivos ajenos a un kit reconocido. Elija una carpeta vacia.'
+    }
+    if (Get-ChildItem -LiteralPath $dest -Force -Recurse -Attributes ReparsePoint | Select-Object -First 1) {
+        throw 'Se rechazo un ReparsePoint en el destino del kit.'
+    }
+    $lease = [IO.FileStream]::new((Join-Path $dest '.oneitb-export.lock'), [IO.FileMode]::OpenOrCreate,
+        [IO.FileAccess]::Write, [IO.FileShare]::None, 4096, [IO.FileOptions]::DeleteOnClose)
+    try {
+        Write-OneItbOfflineKitContents -RepositoryRoot $RepositoryRoot -Destination $dest -SkipInstallers:$SkipInstallers -SkipDockerImage:$SkipDockerImage
+    }
+    finally { $lease.Dispose() }
+}
+
+# Destino reservado -> empaquetar el corte limpio y sus dependencias -> emitir las sumas de la exportacion.
+function Write-OneItbOfflineKitContents {
+    param([string]$RepositoryRoot, [string]$Destination, [switch]$SkipInstallers, [switch]$SkipDockerImage)
+
+    $dest = $Destination
+    Export-OneItbSourceSnapshot -RepositoryRoot $RepositoryRoot -Destination $dest
+    $baseline = Get-OneItbBaselineManifest -ManifestPath (Join-Path $dest 'baseline-versions.json')
 
     $installersDir = Join-Path $dest 'installers'
     $toolsDir = Join-Path $dest 'tools'
@@ -519,11 +782,10 @@ function Export-OneItbOfflineKit {
 
     $exportErrors = New-Object System.Collections.Generic.List[string]
 
-    # 1. Copy certified baseline manifest
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'baseline-versions.json') -Destination (Join-Path $dest 'baseline-versions.json') -Force
-
     # 2. Download certified tool installers via winget download --download-directory (AUD-01 & AUD-02)
     if (-not $SkipInstallers) {
+        try { Save-OneItbWslInstaller -Tool $baseline.Tools.Wsl -InstallersDir $installersDir }
+        catch { $exportErrors.Add("Fallo la descarga exacta de Microsoft.WSL x64 $($baseline.Tools.Wsl.CertifiedVersion): $($_.Exception.Message)") }
         $wingetCmd = Get-Command 'winget' -ErrorAction SilentlyContinue
         if ($null -eq $wingetCmd) {
             $exportErrors.Add('winget no esta disponible en este equipo; no se pudieron descargar instaladores .exe/.msi.')
@@ -631,13 +893,16 @@ function Export-OneItbOfflineKit {
     # 7. Generate SHA256SUMS.txt recursively with true relative paths (AUD-02)
     Write-Host '  -> Generando manifiesto criptografico SHA256SUMS.txt...' -ForegroundColor Cyan
     $hashLines = New-Object System.Collections.Generic.List[string]
-    foreach ($sub in @('installers', 'tools', 'docker-images')) {
+    foreach ($sub in @('Instalar-OneITB23.cmd', 'baseline-versions.json', 'scripts', 'repo\OneITB23-source.zip',
+            'repo\SOURCE_COMMIT.txt', 'installers', 'tools', 'docker-images')) {
         $subPath = Join-Path $dest $sub
         if (-not (Test-Path -LiteralPath $subPath)) { continue }
-        $files = @(Get-ChildItem -LiteralPath $subPath -Recurse -File -ErrorAction SilentlyContinue | Sort-Object FullName)
+        $files = if ([IO.File]::Exists($subPath)) { Get-Item -LiteralPath $subPath } else {
+            Get-ChildItem -LiteralPath $subPath -Recurse -File -Force -ErrorAction Stop | Sort-Object FullName
+        }
         foreach ($f in $files) {
             $h = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-            $rel = $f.FullName.Substring($dest.Length + 1).Replace('\', '/')
+            $rel = $f.FullName.Substring($dest.TrimEnd('\').Length + 1).Replace('\', '/')
             $hashLines.Add("$h  $rel")
         }
     }
@@ -654,6 +919,8 @@ function Export-OneItbOfflineKit {
 
 Export-ModuleMember -Function @(
     'Get-OneItbBaselineManifest',
+    'Test-OneItbProject',
+    'Expand-OneItbSourceArchive',
     'Find-OneItbOfflineKit',
     'Test-OfflineKitFileIntegrity',
     'Find-OfflineToolInstaller',

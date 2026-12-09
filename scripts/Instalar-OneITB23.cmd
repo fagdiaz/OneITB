@@ -2,11 +2,16 @@
 title OneITB23 - Instalador y Puesta en Marcha
 setlocal
 
-set "SCRIPT_DIR=%~dp0"
+set "START_SCRIPT=%~dp0start-workstation.ps1"
+set "SETUP_SCRIPT=%~dp0setup-workstation.ps1"
+if exist "%~dp0scripts\start-workstation.ps1" (
+    set "START_SCRIPT=%~dp0scripts\start-workstation.ps1"
+    set "SETUP_SCRIPT=%~dp0scripts\setup-workstation.ps1"
+)
 if "%~1"=="" (
-    powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -STA -File "%SCRIPT_DIR%start-workstation.ps1"
+    powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -STA -File "%START_SCRIPT%"
 ) else (
-    powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%setup-workstation.ps1" -InstallMissing %*
+    powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%SETUP_SCRIPT%" -InstallMissing %*
 )
 set "EXIT_CODE=%ERRORLEVEL%"
 
