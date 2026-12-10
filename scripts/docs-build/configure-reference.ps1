@@ -71,7 +71,7 @@ try {
 
     # Encabezado primario (páginas 2+)
     $hdr = $sec.Headers.Item(1).Range
-    $hdr.Text = "ISFT N.° 197 — Instituto Tecnológico Beltrán`t`tOneITB23 — Memoria Técnica"
+    $hdr.Text = "ISFT N.° 197 — Instituto Tecnológico Beltrán`t`tOneITB — Memoria Técnica"
     $hdr.Font.Name = $FontName
     $hdr.Font.Size = 9
     $hdr.Font.Color = 0x646464

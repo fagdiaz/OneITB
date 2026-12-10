@@ -1,26 +1,26 @@
-# DOCUMENTO BASE DE PRÁCTICA PROFESIONALIZANTE III
+# DOCUMENTO BASE DE PRÁCTICAS PROFESIONALIZANTES III
 
-**Proyecto:** OneITB23 - Red Social Académica y Bolsa de Trabajo Institucional<br>
+**Proyecto:** OneITB - Red Social Académica y Bolsa de Trabajo Institucional<br>
 **Institución:** Instituto Tecnológico Beltrán (ISFT N.º 197 — Sede Avellaneda)<br>
 **Carrera:** Tecnicatura Superior en Análisis de Sistemas<br>
-**Espacio curricular:** Práctica Profesionalizante III<br>
-**Alumnos:** **Díaz, Francisco Agustín**; Díaz, Leandro Dante; Enríquez, Rodrigo<br>
+**Espacio curricular:** Prácticas Profesionalizantes III<br>
+**Alumnos:** Díaz, Francisco Agustín; Díaz, Leandro Dante; Enríquez, Rodrigo<br>
+**Presentador:** Díaz, Francisco Agustín<br>
 **Mesa evaluadora:** Saldivar, Sebastián Alfredo (presidente) y Benitez, Silvio Daniel (vocal)<br>
 **Mesa de examen:** Viernes 11 de diciembre de 2026, 18:00 a 22:00 — Tercer Turno Diciembre 2026 (Prácticas Profesionalizantes III Regular TN)<br>
-**Ciclo lectivo:** 2026<br>
-**Versión del documento:** 3.2 — edición académica definitiva<br>
+**Ciclo lectivo de cursada:** 2023 · **Año de presentación:** 2026<br>
 
-> **Alcance de esta memoria.** Este documento describe la arquitectura, el diseño, la implementación y las pruebas verificadas de la plataforma OneITB23. Los nombres y versiones se corresponden con el código fuente integrado: .NET 8 (Seth, 2023), Entity Framework Core 8.0.6 (Microsoft, 2023), Hot Chocolate 14.2.0 (ChilliCream, s. f.), GraphQL (GraphQL Foundation, 2021), React 18 (React Team, 2022), Apollo Client 3.7 (Apollo GraphQL, s. f.), Vite 8 (Vite Team, 2026), Tailwind CSS 4 (Wathan, 2025) y SQL Server 2022 (Microsoft, 2025).
+> **Alcance de esta memoria.** Este documento describe la arquitectura, el diseño, la implementación y las pruebas verificadas de la plataforma OneITB. Los nombres y versiones se corresponden con el código fuente integrado: .NET 8 (Seth, 2023), Entity Framework Core 8.0.6 (Microsoft, 2023), Hot Chocolate 14.2.0 (ChilliCream, s. f.), GraphQL (GraphQL Foundation, 2021), React 18 (React Team, 2022), Apollo Client 3.7 (Apollo GraphQL, s. f.), Vite 8 (Vite Team, 2026), Tailwind CSS 4 (Wathan, 2025) y SQL Server 2022 (Microsoft, 2025).
 
 **Resumen ejecutivo**
 
-OneITB23 es una plataforma web institucional que integra comunicación académica, identidad profesional, recursos por materia, mensajería privada, seguimiento del progreso, moderación y empleabilidad. El sistema centraliza actividades que, de otro modo, quedarían fragmentadas entre redes sociales generalistas, correo, mensajería informal y repositorios de archivos sin contexto académico.
+OneITB reúne en una misma plataforma el muro por materias, los recursos de cursada, las calificaciones, la mensajería y la bolsa de trabajo. Estudiantes y egresados pueden usar su perfil académico para preparar un currículum y postularse a ofertas dentro del ámbito del instituto.
 
-La solución adopta una arquitectura desacoplada: una aplicación de página única o SPA (Mozilla, 2025) consume una API GraphQL desarrollada en .NET 8; Entity Framework Core administra la persistencia en SQL Server; las operaciones en tiempo real utilizan el protocolo WebSocket (Fette y Melnikov, 2011); y la carga binaria se resuelve mediante un endpoint basado en el estilo arquitectónico REST (Fielding, 2000). El despliegue productivo se modela con contenedores Docker (Docker, Inc., s. f.) para NGINX (NGINX, Inc., s. f.), la API, SQL Server y Redis (Redis Ltd., s. f.), con adaptadores configurables por ambiente para SMTP (Klensin, 2008) y almacenamiento Cloudinary (Cloudinary, 2026). El perfil de desarrollo mantiene pickup local de correo y almacenamiento local explícitos, mientras que el perfil productivo exige credenciales externas y falla de forma segura (*fail-closed*) si alguna configuración obligatoria está ausente.
+La aplicación web es una SPA (Mozilla, 2025) que consulta una API GraphQL en .NET 8. Entity Framework Core guarda los datos en SQL Server. Los mensajes y las notificaciones llegan por WebSocket (Fette y Melnikov, 2011) y los archivos se cargan por REST (Fielding, 2000). La plantilla de despliegue usa Docker (Docker, Inc., s. f.) con NGINX (NGINX, Inc., s. f.), la API, SQL Server y Redis (Redis Ltd., s. f.). En desarrollo, los archivos y el correo se manejan localmente; el perfil productivo exige configurar SMTP (Klensin, 2008) y Cloudinary (Cloudinary, 2026) y rechaza el arranque si faltan sus parámetros obligatorios.
 
-El alcance funcional planificado se encuentra implementado al 100 % (117 de 117 ítems). En persistencia, el modelo Entity Framework Core 8.0.6 declara exactamente **39 entidades (`DbSet`) mapeadas en 39 tablas y 67 claves foráneas** sobre **38 migraciones canónicas** sin deriva respecto del snapshot. La calidad técnica fue verificada mediante **837 pruebas automatizadas en verde** (`417/417` backend en xUnit Release —cubriendo servicios de dominio, privacidad GraphQL, suscripciones, autorización académica y procesamiento Outbox— y `420/420` frontend en Vitest distribuidas en `72` suites, más análisis estático limpio y pruebas de humo HTTP contra Kestrel y SQL Server 2022), complementadas por **11 pruebas de concurrencia ejecutadas directamente sobre SQL Server 2022** y el recorrido funcional en vivo de los **seis roles institucionales** (`Estudiante`, `Profesor`, `Egresado`, `Empleador`, `Moderador` y `Administrador`) junto con validación de mensajería en tiempo real entre dos sesiones aisladas.
+Se implementaron los **117 de 117 ítems** del alcance contabilizado. El modelo EF Core 8.0.6 tiene **39 entidades en 39 tablas, 67 claves foráneas y 38 migraciones**, sin cambios pendientes respecto del snapshot. En el corte `c629460` aprobaron **837/837 pruebas de regresión**: **417/417** de backend en xUnit Release y **420/420** de frontend en Vitest, distribuidas en **72 suites**. En el mismo corte aprobaron, por separado, **11/11** pruebas de concurrencia sobre SQL Server 2022. La validación integrada incluyó análisis estático, pruebas HTTP contra Kestrel y SQL Server, un recorrido por los seis roles y mensajería en tiempo real entre dos sesiones aisladas.
 
-La base de demostración se reconstruye de forma determinista y reproducible a partir de las 38 migraciones canónicas y un sembrado idempotente que cubre los seis roles. El acceso institucional Microsoft 365 se implementa mediante MSAL con flujo Authorization Code + PKCE sobre OAuth 2.0 (Hardt, 2012), redirección completa, callback aislado y validación en servidor del token de acceso (Microsoft, s. f.). Asimismo, el alta empresarial B2B contempla solicitud pública, revisión administrativa, creación de cuenta con privilegios mínimos y entrega de enlace mágico mediante patrón Outbox transaccional.
+La base de demostración se reconstruye con las 38 migraciones y una carga de datos idempotente que cubre los seis roles. El acceso con Microsoft 365 usa MSAL y Authorization Code con PKCE sobre OAuth 2.0 (Hardt, 2012): el navegador redirige al proveedor y el servidor valida el token de acceso (Microsoft, s. f.). En el alta de empleadores, un administrador aprueba la solicitud y el sistema crea la cuenta y encola el enlace de acceso en una misma transacción.
 
 **Índice**
 
@@ -39,53 +39,46 @@ La base de demostración se reconstruye de forma determinista y reproducible a p
 
 ### 1.1 Presentación de la Organización
 
-El Instituto Tecnológico Beltrán constituye el contexto académico y organizacional para el cual se diseñó OneITB23. La institución articula estudiantes, egresados, docentes, autoridades y organizaciones empleadoras alrededor de carreras técnicas, materias, actividades académicas y oportunidades de inserción laboral.
+El Instituto Tecnológico Beltrán es el ámbito para el que se diseñó OneITB. En la práctica cotidiana, las consultas de cursada, los materiales de cátedra y las búsquedas laborales suelen circular por canales separados que no comparten identidad ni reglas de acceso: una duda sobre una materia puede quedar en un chat informal, desconectada de los apuntes y del historial del estudiante.
 
-El problema abordado no es la ausencia absoluta de medios digitales, sino su fragmentación. Las consultas pueden circular por mensajería informal; los materiales se distribuyen por canales aislados; los perfiles académicos no siempre están vinculados con la trayectoria del estudiante; y las ofertas laborales suelen quedar fuera del entorno institucional. Esta dispersión reduce la trazabilidad, dificulta la moderación y obliga a repetir información en herramientas que no comparten identidad ni reglas de acceso.
+OneITB reúne esas interacciones en un espacio institucional común. Cada persona cuenta con una identidad vinculada a sus carreras y materias, participa en un muro contextual, consulta recursos y notas, conversa de forma privada y accede a oportunidades laborales según su rol. A la vez, la administración y la moderación disponen de controles diferenciados y registro de auditoría.
 
-OneITB23 propone un punto de encuentro institucional con dominio funcional propio. Cada usuario dispone de una identidad académica, se vincula con carreras y materias, participa en un muro contextual, accede a recursos, consulta su progreso, conversa de forma privada y, según su rol, publica o gestiona oportunidades laborales. Los administradores y moderadores cuentan con controles diferenciados y auditoría persistente.
+[PAGE_BREAK]
 
 ### 1.2 Objetivo Global del Proyecto
 
-El objetivo global es construir una red social académica y una Bolsa de Trabajo institucional que permita:
+OneITB reúne la actividad académica y la búsqueda de empleo en una plataforma institucional. Sus objetivos son los siguientes.
 
-- Centralizar perfiles académicos y currículums en una estructura persistente.
-- Organizar publicaciones, comentarios y recursos según carreras y materias.
-- Facilitar la interacción entre estudiantes, docentes, egresados y empleadores.
-- Mantener mensajería privada y notificaciones en tiempo real.
-- Registrar el progreso académico y ofrecer una integración desacoplada con SIU Guaraní (Sistema de Información Universitaria, s. f.).
-- Brindar moderación, privacidad, auditoría y administración con permisos explícitos.
-- Publicar ofertas y administrar postulaciones mediante un Gestor de Ofertas y Postulaciones.
-- Ofrecer una base reproducible para demostración, evolución y despliegue en contenedores.
+- Centralizar perfiles y currículums persistentes, y ordenar publicaciones, comentarios y recursos por carrera y materia.
+- Vincular a estudiantes, docentes, egresados y empleadores con mensajería privada, avisos en tiempo real, publicación de ofertas y gestión de postulaciones.
+- Registrar el progreso académico y prever una integración desacoplada con SIU Guaraní (Sistema de Información Universitaria, s. f.).
+- Aplicar permisos explícitos para privacidad, moderación, auditoría y administración, con una base reproducible para demostración, evolución y despliegue en contenedores.
 
 **Beneficios principales**
 
-- Identidad única para actividad social, académica y profesional.
-- Menor dispersión de consultas, materiales y oportunidades.
-- Segmentación por carrera y materia para reducir contenido irrelevante.
-- Trazabilidad de operaciones críticas y acciones de moderación.
-- Experiencia consistente en temas Clean Tech y Tech Noir.
-- Arquitectura preparada para crecimiento horizontal mediante Redis y almacenamiento externo opcional.
+Una cuenta común evita duplicar datos. La segmentación mantiene las consultas en contexto, la interfaz ofrece temas claro y oscuro y la arquitectura admite Redis y almacenamiento externo por configuración.
 
 **Límites deliberados del alcance**
 
-- No incluye pasarelas de pago, comercio electrónico ni gestión contable.
-- No incluye videollamadas nativas ni reemplaza plataformas de aula virtual sincrónica.
-- La integración con SIU Guaraní se implementa mediante un adaptador desacoplado de demostración; la conexión con una API institucional productiva se habilita mediante convenio y contrato de datos.
-- La autenticación con Microsoft Entra ID se encuentra integrada con flujo Authorization Code + PKCE y preparada para su vinculación definitiva al tenant institucional en entorno productivo.
-- Los adaptadores de SMTP público, Cloudinary y Redis distribuido se activan por configuración de entorno con credenciales reales en despliegue productivo.
-- La ruta pública de credenciales digitales complementa el perfil académico y no sustituye certificados oficiales firmados por la institución.
-- La plataforma no realiza selección automática de candidatos: ofrece una Bolsa de Trabajo y un Gestor de Ofertas y Postulaciones.
+- Quedan fuera las pasarelas de pago, el comercio electrónico, la contabilidad, las videollamadas nativas y el reemplazo del aula virtual sincrónica.
+- SIU Guaraní usa un adaptador de demostración. La API productiva requiere convenio y contrato de datos institucionales.
+- Microsoft Entra ID usa Authorization Code + PKCE. Su vinculación definitiva al tenant institucional queda para el entorno productivo.
+- SMTP público, Cloudinary y Redis distribuido requieren configuración y credenciales de producción.
+- Las credenciales digitales públicas complementan el perfil. Los certificados oficiales siguen a cargo de la institución y la selección de candidatos, a cargo de los empleadores.
 
 ### 1.3 Infografía Institucional e Interacción de Roles en la Comunidad OneITB
 
-La Figura 1 sintetiza la propuesta de valor institucional de OneITB23, integrando los seis pilares funcionales, los seis roles canónicos en español y el stack tecnológico efectivo. Complementariamente, la Figura 2 detalla el enrutamiento operativo de los seis roles a través de los contratos GraphQL autenticados hacia los cinco módulos de la plataforma; sus fuentes técnicas reproducibles se mantienen en el repositorio mediante Mermaid (Mermaid, s. f.) y plantillas vectoriales editables.
+OneITB reúne en una sola plataforma la comunidad por materias, el seguimiento académico, la comunicación en tiempo real y la vinculación laboral con empresas (B2B). Los cuatro ejes se apoyan en una identidad común dentro de la plataforma institucional. Así, un estudiante puede consultar los recursos de una materia, revisar su progreso, recibir avisos sobre su cursada y usar el CV de su perfil para postularse a una oferta. La cuenta, el perfil y los vínculos académicos se registran una sola vez y se reutilizan donde corresponde, lo que evita volver a cargar los mismos datos en herramientas separadas.
+
+Los seis roles se definieron a partir de responsabilidades concretas. El Estudiante participa en la cursada, el Profesor acompaña el aprendizaje y registra calificaciones, el Egresado mantiene su vínculo con la comunidad y busca oportunidades laborales, y el Empleador publica ofertas y gestiona postulaciones. El Moderador atiende reportes y aplica medidas de convivencia, mientras que el Administrador gestiona cuentas, permisos y catálogos institucionales. En cada operación protegida, el servidor verifica el rol y, según la acción, el vínculo con la carrera, la asignación docente a la comisión, la inscripción del estudiante o la titularidad de la oferta. La interfaz muestra las opciones disponibles y la decisión de acceso se toma en el servidor.
+
+La Figura 1 presenta la propuesta institucional, desde la cursada y el perfil profesional hasta la postulación laboral. También reúne los seis roles, los dos temas visuales y los indicadores técnicos. En la Figura 2, elaborada con Mermaid (Mermaid, s. f.), las flechas conectan las acciones de cada rol con la API GraphQL, donde el servidor comprueba los permisos de acceso al módulo correspondiente.
 
 <!-- FIGURE_SLOT:infografia-institucional -->
 
 <!-- FIGURE_SLOT:interaccion-roles -->
 
-En el diagrama de interacción (Figura 2), cada actor opera exclusivamente a través del núcleo **OneITB23** con verificación de rol basada en claims JWT en el servidor: `Estudiante` y `Egresado` interactúan con el muro contextual por materias, recursos académicos, seguimiento de notas, mensajería privada y bolsa de empleo; `Profesor` publica recursos y registra calificaciones dentro de las carreras asociadas; `Empleador` publica ofertas y administra postulantes previa aprobación administrativa; y `Administrador` junto con `Moderador` resguardan la convivencia, la auditoría y el gobierno de catálogos.
+En el diagrama de interacción (Figura 2), cada actor opera exclusivamente a través del núcleo **OneITB** con verificación de rol basada en claims JWT en el servidor: `Estudiante` y `Egresado` interactúan con el muro contextual por materias, recursos académicos, seguimiento de notas, mensajería privada y bolsa de empleo; `Profesor` publica recursos y registra calificaciones dentro de las carreras asociadas; `Empleador` publica ofertas y administra postulantes previa aprobación administrativa; y `Administrador` junto con `Moderador` resguardan la convivencia, la auditoría y el gobierno de catálogos.
 
 ---
 
@@ -93,7 +86,7 @@ En el diagrama de interacción (Figura 2), cada actor opera exclusivamente a tra
 
 ### 2.1 Descripción General
 
-El sistema se presenta como una aplicación web responsive. El registro público crea únicamente identidades `Estudiante`, exige correo `@itbeltran.com.ar` y exactamente una carrera activa; Profesor y los demás roles se aprovisionan mediante flujos confiables. La API aplica esta política, evita enumerar duplicados y limita solicitudes por origen e identidad. Las contraseñas se verifican mediante BCrypt (Provos y Mazières, 1999). Como alternativa institucional, MSAL ejecuta el flujo Authorization Code + PKCE de OAuth 2.0 (Hardt, 2012) mediante una autoridad Microsoft Entra para directorios organizacionales: inicia una redirección de página completa, procesa la respuesta en un callback no interactivo y obtiene el access token delegado del scope OneITB. La API vuelve a validar el tenant concreto y canjea ese token por la misma sesión local. Una autenticación válida emite un JSON Web Token o JWT (Jones et al., 2015), que el cliente Apollo adjunta a las operaciones GraphQL y a las cargas de archivos autorizadas. Si el Estudiante llega desde Microsoft con cero vínculos académicos, o conserva varios vínculos heredados, el área privada permanece bloqueada hasta que elija una sola carrera y confirme expresamente que es la que cursa. El sistema sólo continúa cuando una nueva consulta del perfil devuelve esa asociación exacta.
+El registro público crea cuentas de `Estudiante` con correo `@itbeltran.com.ar` y exactamente una carrera activa; los demás roles tienen circuitos propios de alta. La API limita las solicitudes por origen e identidad y responde sin revelar si la cuenta ya existe. Las contraseñas locales se verifican con BCrypt (Provos y Mazières, 1999). Para el acceso con Microsoft 365, MSAL inicia el flujo Authorization Code con PKCE sobre OAuth 2.0 (Hardt, 2012) mediante redirección completa y obtiene un token delegado para OneITB; el servidor valida el tenant y emite el JWT local (Jones et al., 2015) que Apollo adjunta a las operaciones GraphQL y a las cargas autorizadas. Si un estudiante ingresa sin carrera o conserva varios vínculos heredados, el acceso privado se habilita recién cuando confirma una única carrera y la nueva lectura del perfil devuelve esa asociación.
 
 Una vez autenticado, el usuario accede a un muro cuyo contenido se limita por la intersección de carreras y materias. Puede crear publicaciones con texto, enlaces de YouTube y varios adjuntos; elegir una portada; comentar hasta dos niveles; mencionar usuarios; reaccionar; seguir, silenciar o bloquear; y reportar contenido. Los archivos se cargan primero al endpoint REST y luego se asocian a la operación de negocio mediante GraphQL, evitando transportar binarios por el esquema.
 
@@ -103,19 +96,27 @@ El módulo académico organiza materias, correlatividades, recursos, calificacio
 
 La mensajería privada conserva historial en SQL Server y utiliza suscripciones GraphQL por WebSocket para entregar nuevos mensajes. Las notificaciones persistentes, sus preferencias y los recordatorios de mensajes no leídos complementan la comunicación en tiempo real.
 
-La Bolsa de Trabajo permite que empleadores y administradores publiquen ofertas. Estudiantes y egresados pueden postularse una sola vez por oferta mediante un paso explícito de vista previa y confirmación que congela una instantánea estructurada e inmutable del CV (`JobApplicationCv`) junto a la postulación; las postulaciones heredadas anteriores a esta capacidad pueden carecer de instantánea guardada y se informan de forma explícita al empleador. El propietario de la oferta consulta candidatos, revisa el CV congelado (o el aviso de ausencia en candidaturas heredadas) y actualiza el estado a pendiente, revisado o rechazado desde el Gestor de Ofertas y Postulaciones. Los cambios relevantes pueden generar correo mediante SMTP; en desarrollo se utiliza un buzón local `.eml` ignorado por el repositorio, sin registrar cuerpos sensibles en consola.
+La Bolsa de Trabajo permite que empleadores y administradores publiquen ofertas. Estudiantes y egresados pueden postularse una sola vez por oferta mediante un paso explícito de vista previa y confirmación que congela una instantánea estructurada e inmutable del CV (`JobApplicationCv`) junto a la postulación; las postulaciones heredadas anteriores a esta capacidad pueden carecer de instantánea guardada y se informan de forma explícita al empleador. El propietario de la oferta consulta candidatos, revisa el CV congelado (o el aviso de ausencia en candidaturas heredadas) y actualiza el estado a pendiente, revisado o rechazado desde el Gestor de Ofertas y Postulaciones. Los cambios relevantes pueden generar correo mediante SMTP; en desarrollo, el correo se guarda en archivos `.eml` locales generados en ejecución sin registrar el cuerpo de los mensajes en consola.
 
 Una empresa externa que todavía no posee cuenta utiliza un formulario público de solicitud. La plataforma no concede el rol `Empleador` de forma automática: un Administrador revisa los datos, aprueba o rechaza la solicitud y, al aprobarla, el sistema crea la identidad con privilegios mínimos y encola el correo de bienvenida dentro de una transacción. Un procesador Outbox reintentable entrega el Magic Link sin comprometer la consistencia de la cuenta si SMTP se encuentra temporalmente indisponible.
 
 Administradores y moderadores disponen de herramientas diferentes. El autor conserva la edición de su texto; la moderación puede ocultar o restaurar contenido con motivo y registro auditable, pero no reescribir contenido ajeno. Las cuentas administrativas están protegidas frente a degradación o desactivación desde la interfaz habitual.
 
+[PAGE_BREAK]
+
 ### 2.2 Requerimientos Funcionales
 
-La presentación siguiente agrupa capacidades para facilitar su lectura. Los identificadores
-canónicos se conservan en la matriz de cobertura al final de la sección y corresponden
-exactamente a los 48 requerimientos de
-[`02-software-requirements.md`](../academic/02-software-requirements.md). Los rótulos de
-las viñetas son descriptivos y no crean una numeración alternativa.
+Los 48 requerimientos funcionales de OneITB se organizan en cinco ejes operativos. La Tabla 1 vincula cada eje con los módulos donde se implementa y conserva los identificadores `RF` del catálogo de requisitos. Así, una capacidad que el usuario reconoce en pantalla, como publicar una consulta o postularse a una oferta, se puede rastrear hasta su criterio de aceptación.
+
+La cobertura también se lee por rol. Estudiante, Egresado, Profesor y Empleador tienen recorridos y permisos propios. Moderador y Administrador intervienen en la convivencia y la operación institucional, respectivamente. Las doce reglas de negocio de la Tabla 2 (`RN-01` a `RN-12`) se aplican a esos recorridos. Por ejemplo, el servidor comprueba el alcance por carrera para mostrar contenido académico y toma la identidad del actor de la sesión autenticada.
+
+Antes de la congelación se revisaron los **117 de 117 ítems del alcance** con la evidencia correspondiente a cada uno. Este total incluye capacidades funcionales, controles operativos y correcciones de auditoría. La revisión distinguió los recorridos verificados en ejecución de los ítems respaldados por código, compilaciones o pruebas aisladas.
+
+- **Identidad y perfil.** Alta, sesión, privacidad, trayectoria y CV.
+- **Comunidad y comunicación.** Muro por materia, adjuntos, chat privado y avisos.
+- **Gestión académica.** Catálogo, recursos, calificaciones, progreso y constancias.
+- **Empleabilidad.** Alta empresarial, ofertas, postulaciones y seguimiento.
+- **Gobernanza.** Administración, moderación reversible y auditoría.
 
 #### Autenticación, cuentas e identidad
 
@@ -183,44 +184,48 @@ las viñetas son descriptivos y no crean una numeración alternativa.
 
 **Tabla 1**
 
-*Cobertura de los 48 requerimientos funcionales vigentes agrupados por módulo del sistema*
+*Cobertura de los 48 requerimientos funcionales vigentes por eje y módulo*
 
-| Módulo | Identificadores vigentes |
-|---|---|
-| Identidad y sesión | `RF-001`, `RF-002`, `RF-003`, `RF-004`, `RF-004B`, `RF-004C`, `RF-004D`, `RF-004E`, `RF-004F` |
-| Perfil, CV y catálogo | `RF-005`, `RF-006`, `RF-006B`, `RF-007`, `RF-007B` |
-| Muro y multimedia | `RF-008`, `RF-009`, `RF-010`, `RF-011`, `RF-012`, `RF-013`, `RF-013B`, `RF-013C` |
-| Mensajería y notificaciones | `RF-014`, `RF-015`, `RF-016`, `RF-016B`, `RF-016C` |
-| Administración y moderación | `RF-017`, `RF-018`, `RF-019`, `RF-019B` |
-| Académico | `RF-020`, `RF-021`, `RF-022`, `RF-023`, `RF-024`, `RF-025`, `RF-026`, `RF-027` |
-| Bolsa de Trabajo y B2B | `RF-028`, `RF-029`, `RF-030`, `RF-031`, `RF-031B`, `RF-032`, `RF-033`, `RF-034`, `RF-034B` |
+| Eje operativo | Módulo | Identificadores vigentes |
+|---|---|---|
+| Identidad y perfil | Identidad y sesión | `RF-001`, `RF-002`, `RF-003`, `RF-004`, `RF-004B`, `RF-004C`, `RF-004D`, `RF-004E`, `RF-004F` |
+| Identidad y perfil | Perfil, CV y catálogo | `RF-005`, `RF-006`, `RF-006B`, `RF-007`, `RF-007B` |
+| Comunidad y comunicación | Muro y multimedia | `RF-008`, `RF-009`, `RF-010`, `RF-011`, `RF-012`, `RF-013`, `RF-013B`, `RF-013C` |
+| Comunidad y comunicación | Mensajería y notificaciones | `RF-014`, `RF-015`, `RF-016`, `RF-016B`, `RF-016C` |
+| Gestión académica | Académico | `RF-020`, `RF-021`, `RF-022`, `RF-023`, `RF-024`, `RF-025`, `RF-026`, `RF-027` |
+| Empleabilidad | Bolsa de Trabajo y B2B | `RF-028`, `RF-029`, `RF-030`, `RF-031`, `RF-031B`, `RF-032`, `RF-033`, `RF-034`, `RF-034B` |
+| Gobernanza | Administración y moderación | `RF-017`, `RF-018`, `RF-019`, `RF-019B` |
 
-*Nota.* Fuente: catálogo canónico de requerimientos en `docs/academic/02-software-requirements.md`.
+*Nota.* Los identificadores corresponden al catálogo de requerimientos funcionales del proyecto.
 
 #### Reglas de negocio transversales
 
+La Tabla 2 reúne las doce reglas de negocio transversales exigidas en el servidor.
+
 **Tabla 2**
 
-*Síntesis de las doce reglas de negocio transversales exigidas en el backend de OneITB23*
+*Síntesis de las doce reglas de negocio transversales exigidas en el servidor de OneITB*
 
-| ID | Regla resumida |
-|---|---|
-| `BR-001` | Seis roles canónicos; `User` permanece solo como valor legacy. |
-| `BR-002` | Ningún flujo público crea Administrador, Moderador o Empleador. |
-| `BR-003` | Backend normaliza email y nombres antes de persistir. |
-| `BR-004` | Visibilidad social/académica por intersección de carreras, salvo alcance global explícito. |
-| `BR-005` | Perfil privado conserva identidad básica y enmascara datos sensibles server-side. |
-| `BR-006` | Publicaciones/comentarios usan baja lógica y moderación reversible. |
-| `BR-007` | `SocialAttachment` pertenece a Inquiry XOR Comment. |
-| `BR-008` | FKs explícitas y `DeleteBehavior.Restrict`, salvo excepción documentada. |
-| `BR-009` | Sin auto-notificaciones; badges cuentan estrictamente no leídos. |
-| `BR-010` | Claims, no IDs del cliente, determinan actor y rol. |
-| `BR-011` | Secretos y credenciales de un uso no se registran ni versionan. |
-| `BR-012` | Fechas operativas en UTC y localización exclusiva de presentación. |
+| Regla | ID técnico | Regla resumida |
+|---|---|---|
+| `RN-01` | `BR-001` | Seis roles canónicos. `User` permanece como valor heredado. |
+| `RN-02` | `BR-002` | Ningún flujo público crea Administrador, Moderador o Empleador. |
+| `RN-03` | `BR-003` | El servidor normaliza el correo y los nombres antes de guardar. |
+| `RN-04` | `BR-004` | Visibilidad social y académica por intersección de carreras, salvo alcance global explícito. |
+| `RN-05` | `BR-005` | El perfil privado conserva la identidad básica y enmascara datos sensibles en el servidor. |
+| `RN-06` | `BR-006` | Publicaciones y comentarios usan baja lógica y moderación reversible. |
+| `RN-07` | `BR-007` | Cada `SocialAttachment` pertenece a un `Inquiry` o a un `Comment`, de forma excluyente. |
+| `RN-08` | `BR-008` | Claves foráneas explícitas y `DeleteBehavior.Restrict`, salvo excepción documentada. |
+| `RN-09` | `BR-009` | Se omiten las notificaciones al propio actor y solo se cuentan las pendientes de lectura. |
+| `RN-10` | `BR-010` | La sesión autenticada determina el actor y el rol. |
+| `RN-11` | `BR-011` | Secretos y credenciales de un uso quedan fuera de los registros y del control de versiones. |
+| `RN-12` | `BR-012` | Fechas operativas en UTC y localización exclusiva de presentación. |
 
-*Nota.* Todas las reglas `BR-001` a `BR-012` se hacen cumplir en la capa de servicios .NET 8 y en restricciones de SQL Server.
+*Nota.* Los códigos `RN` remiten a los identificadores `BR` del catálogo técnico. Los servicios .NET 8 y las restricciones de SQL Server aplican las reglas según corresponda.
 
 ### 2.3 Requerimientos No Funcionales
+
+La Tabla 3 resume los requerimientos no funcionales y el criterio técnico aplicado en cada categoría.
 
 **Tabla 3**
 
@@ -262,7 +267,11 @@ prueba formal de carga.
 
 ### 3.1 Casos de Uso Principales
 
-Los actores principales son `Estudiante`, `Egresado`, `Profesor`, `Empleador`, `Moderador` y `Administrador`. Todos derivan de una cuenta autenticada, pero sus permisos se resuelven en el servidor; la ocultación visual de un control en la interfaz no constituye una frontera de seguridad. Con el objetivo de evitar cruces de líneas y garantizar legibilidad en formato A4, el modelo funcional se descompone en cinco vistas complementarias por actor (Figuras 3 a 7).
+El modelo UML distribuye los seis roles en cinco diagramas independientes. Hay una vista para cada actor académico (Estudiante, Profesor y Egresado), una para Empleador y una vista operativa que distingue Administrador de Moderador. Esta distribución evita cruces de líneas entre acciones compartidas y permite leer en A4 dónde empieza y termina la responsabilidad de cada actor (Figuras 3 a 7).
+
+Las vistas académicas separan la participación en la cursada de la carga docente de recursos y calificaciones. La vista empresarial delimita la publicación de ofertas y el seguimiento de las candidaturas propias. En la vista operativa, moderar contenido y administrar cuentas o catálogos son atribuciones diferenciadas.
+
+Cada asociación entre actor y caso de uso se corresponde con un permiso que el servidor evalúa al ejecutar la operación. Además del rol autenticado, según el caso se comprueba el vínculo con la carrera, la asignación docente a la comisión o la titularidad de una oferta. La interfaz refleja esos permisos y la API GraphQL aplica la decisión de acceso.
 
 <!-- FIGURE_SLOT:cu-estudiante -->
 
@@ -274,23 +283,27 @@ Los actores principales son `Estudiante`, `Egresado`, `Profesor`, `Empleador`, `
 
 <!-- FIGURE_SLOT:cu-empleador -->
 
+[PAGE_BREAK]
+
 La descomposición por actor abarca de manera íntegra las responsabilidades funcionales del sistema: la Figura 3 presenta el recorrido del `Estudiante` (onboarding de carrera única, muro por materias, recursos, seguimiento de progreso, chat en tiempo real, CV ATS y postulaciones); la Figura 4 detalla al `Profesor` acotado a sus carreras asignadas; la Figura 5 representa al `Egresado`; la Figura 6 diferencia las tareas de convivencia del `Moderador` frente al gobierno integral, aprobaciones B2B y auditoría del `Administrador`; y la Figura 7 delimita los casos de uso del `Empleador` aprobado institucionalmente.
+
+[PAGE_BREAK]
 
 ### 3.2 Diagramas de Secuencia (Interacción de Usuario)
 
-Las Figuras 8 y 9 describen el orden temporal de las interacciones de autenticación entre el usuario, el cliente React/Apollo, Microsoft Entra ID (cuando aplica), la API GraphQL y SQL Server.
+Las Figuras 8 y 9 ordenan las interacciones entre el usuario, React/Apollo, la API GraphQL y SQL Server, con Microsoft Entra ID para el acceso institucional. La Figura 8 muestra el registro reservado a estudiantes con correo `@itbeltran.com.ar` y una única carrera activa. El servidor limita la frecuencia de solicitudes, evita revelar si la cuenta existe y guarda la contraseña como hash BCrypt. Tras el registro, el cliente dirige al formulario de acceso sin recibir un JWT.
 
 <!-- FIGURE_SLOT:sec-registro -->
-
-La Figura 8 refleja el registro estudiantil sin inicio de sesión implícito: el backend valida el dominio institucional `@itbeltran.com.ar`, una única carrera activa y la política *Student-only* con protección anti-enumeración y *rate limiting*; la contraseña se cifra mediante BCrypt y la respuesta omite el JWT para redirigir al formulario de acceso.
 
 <!-- FIGURE_SLOT:sec-login -->
 
 La Figura 9 contrasta el inicio de sesión local con el flujo institucional Microsoft 365 (OAuth 2.0 Authorization Code + PKCE). Ambos caminos convergen en la emisión del mismo JWT local. El callback de Entra no contiene botones de acceso y aplica una barrera idempotente que impide reintentos duplicados ante rerenders. El token externo solo valida y vincula la identidad (emisor, firma RS256, audiencia, vigencia, tenant, objeto, scope y dominio institucional); nunca se persiste ni autoriza otras operaciones GraphQL. Password local y Magic Link de empleadores permanecen como flujos independientes.
 
+[PAGE_BREAK]
+
 ### 3.3 Modelo de Dominio (DER — 39 Entidades)
 
-El modelo relacional de OneITB23 se encuentra definido en `API Graphql/Data/OneItbContext.cs` y confirmado en `OneItbContextModelSnapshot.cs` (Entity Framework Core 8.0.6), totalizando exactamente **39 entidades (`DbSet`) mapeadas en 39 tablas `dbo` y 67 claves foráneas** sobre **38 migraciones canónicas** sin deriva. Todas las claves foráneas se configuran de forma explícita mediante Fluent API y aplican `DeleteBehavior.Restrict`, con la única excepción documentada de la relación uno a uno `Users.Id → Accounts.Id` (`Cascade`, en correspondencia con la regla `BR-008`). Para asegurar legibilidad efectiva a ≥300 DPI en formato A4, el DER Crow's Foot (fuentes editables `.drawio`) se organiza en tres vistas balanceadas de 13 entidades cada una:
+`API Graphql/Data/OneItbContext.cs` y `OneItbContextModelSnapshot.cs` definen el modelo relacional de Entity Framework Core 8.0.6: **39 entidades (`DbSet`) en 39 tablas `dbo`, 67 claves foráneas y 38 migraciones** sin deriva. Todas las claves foráneas se configuran de forma explícita con `DeleteBehavior.Restrict`, salvo la relación uno a uno `Users.Id → Accounts.Id` que utiliza `Cascade` según `BR-008`. Como un único diagrama con 39 tablas y 67 relaciones resultaría demasiado denso para leerse en una hoja A4 impresa, las Figuras 10 a 12 dividen el mismo modelo en tres vistas equilibradas de 13 entidades por subdominio, reduciendo cruces de líneas y manteniendo legibles los nombres de tablas, claves y cardinalidades Crow's Foot:
 
 - **Vista 1/3 — Identidad, Seguridad, CV ATS y Bolsa de Empleo B2B (Figura 10):** concentra `Users`, `Accounts`, `MagicLinks`, `EmployerRequests`, `EmployerOnboardingOutboxMessages`, `JobOffers`, `JobApplications`, `JobApplicationCvs` (instantánea estructurada del CV por postulación) y las cinco tablas relacionales del currículum (`UserCvExperiences`, `UserCvEducations`, `UserCvProjects`, `UserCvSkills` y `UserCvLanguages`). `Accounts` comparte clave primaria con `Users`, soporta contraseña BCrypt o identidad externa Microsoft Entra sin persistir tokens externos, y `JobApplications` impone unicidad sobre el par oferta–postulante.
 - **Vista 2/3 — Comunidad Social, Mensajería Privada, Moderación y Notificaciones (Figura 11):** agrupa `Inquiries`, `Comments` (auto-referencia hasta dos niveles), `SocialAttachments` (con restricción de exclusividad mutua XOR entre publicación y comentario, `BR-007`), `PrivateUploads`, `Reactions`, `CommentReactions`, `CommunityReports` (con clave foránea compuesta `(CommentId, InquiryId)`), `UserInteractions`, `Messages`, `MessageAttachments`, `Notifications`, `NotificationPreferences` y `ModerationAudits`. Publicaciones y comentarios aplican baja lógica y ocultamiento reversible con trazabilidad completa.
@@ -304,15 +317,21 @@ El modelo relacional de OneITB23 se encuentra definido en `API Graphql/Data/OneI
 
 ### 3.4 Diagrama de Clases del Dominio
 
-Complementando la perspectiva relacional del DER, la Figura 13 sintetiza la estructura orientada a objetos de la capa `Entities` en .NET 8, exponiendo los agregados principales de identidad, comunidad, seguimiento académico, empleabilidad y auditoría junto con sus relaciones de composición y navegación.
+La Figura 13 complementa el DER con una vista de las clases principales y sus relaciones de composición y navegación. El modelo de 39 entidades se puede leer en cuatro grupos. El núcleo identitario reúne cuentas y perfiles, la comunidad vincula publicaciones y conversaciones, el catálogo académico relaciona carreras y materias con la cursada, y empleabilidad reúne ofertas, postulaciones y sus CV asociados. La auditoría registra operaciones relevantes en esos grupos.
+
+Las entidades representan el estado y las asociaciones del dominio. Los servicios de negocio aplican las validaciones y los permisos que dependen de un recorrido, como comprobar la pertenencia a una carrera o actualizar el estado de una postulación. Los resolvers GraphQL reciben la operación, delegan en el servicio correspondiente y exponen la respuesta conforme al esquema.
+
+Las relaciones siguen criterios de integridad que también se reflejan en el modelo relacional.
+
+- **Claves declaradas.** Las claves foráneas son explícitas y el mapeo evita las *shadow properties* de EF Core. `DeleteBehavior.Restrict` protege las relaciones de dominio, con la excepción entre cuenta y usuario documentada en la sección 3.3.
+- **Baja lógica y moderación.** Publicaciones y comentarios conservan su historial mediante `IsActive`. El ocultamiento de moderación mantiene un estado separado y un registro auditable para poder restaurar el contenido.
+- **Vínculos independientes.** `UserCareer` representa la pertenencia académica fuera de `User`. En empleabilidad, el alta empresarial pasa por una solicitud aprobada y `JobOffer.EmployerId` identifica al titular de cada oferta.
 
 <!-- FIGURE_SLOT:clases-dominio -->
 
-La separación entre entidades de dominio, servicios de aplicación y resolvers GraphQL de Hot Chocolate 14.2.0 garantiza que las reglas de negocio, validaciones de pertenencia a carreras y controles de autorización permanezcan encapsulados fuera de la capa de transporte.
-
 ### 3.5 Interfaces de Usuario
 
-Las Figuras 14 a 24 documentan las pantallas implementadas del sistema en tema claro **Clean Tech** junto con un ejemplo impreso en una hoja A4 del currículum optimizado para ATS, vinculando cada vista con sus controles de sesión, validación y experiencia de usuario.
+Las Figuras 14 a 24 documentan las pantallas implementadas en **Clean Tech** y el ejemplo impreso del currículum optimizado para ATS. La Figura 25 compara los dos temas de la página de inicio pública.
 
 #### 3.5.1 Landing pública y autenticación
 
@@ -366,7 +385,11 @@ La ruta `/admin` reúne la gestión de usuarios, carreras, materias, publicacion
 
 #### 3.5.8 Sistema visual y accesibilidad
 
-**Clean Tech** y **Tech Noir** son las nomenclaturas internas utilizadas, respectivamente, para el Modo Claro y el Modo Oscuro. Ambos emplean fondos pizarra, neutros matizados y superficies suaves, evitando el blanco y el negro puros como colores principales para reducir el contraste extremo y la fatiga visual durante sesiones prolongadas sin sacrificar legibilidad. La transición entre temas dura 1300 ms para hacer perceptible el cambio de paleta y se anula por completo ante `prefers-reduced-motion` o impresión. El encabezado mantiene navegación activa por ruta, overflow accesible calculado sobre el ancho real y exclusivamente el isotipo `only-logo` en ambos temas. Las superficies institucionales completas seleccionan `logo-oneitb` en modo claro y la variante `logo-oneitb-dark-mode` en oscuro. La tipografía principal se obtiene del sistema operativo y Font Awesome 6.7.2 se empaqueta localmente mediante Vite, por lo que la identidad y los controles esenciales operan incluso sin conexión a Internet. El Error Boundary global (React Team, s. f.) evita pantallas en blanco y ofrece recuperación controlada.
+El modo claro **Clean Tech** y el modo oscuro **Tech Noir** usan fondos pizarra y neutros matizados, con contraste tipográfico ajustado al criterio WCAG AA. La Figura 25 compara el mismo inicio público en ambas paletas. La transición de 1300 ms se desactiva al imprimir o si el usuario prefiere reducir el movimiento.
+
+El encabezado conserva el isotipo en ambos temas, indica la ruta activa y ajusta la navegación al ancho disponible. Las superficies institucionales usan la variante del logotipo que corresponde a cada tema. La tipografía del sistema y los íconos de Font Awesome 6.7.2 se cargan localmente. Ante un error de interfaz, el Error Boundary global (React Team, s. f.) ofrece un estado de recuperación.
+
+<!-- FIGURE_SLOT:mockup-11 -->
 
 ---
 
@@ -374,15 +397,15 @@ La ruta `/admin` reúne la gestión de usuarios, carreras, materias, publicacion
 
 ### 4.1 Diagrama de Componentes
 
-La arquitectura sigue una separación cliente-servidor estricta (Figura 25). React 18 no accede a SQL Server; toda regla de negocio, autorización por rol y validación de alcance académico se ejecuta en la API construida sobre ASP.NET Core 8 (.NET 8; Seth, 2023). Apollo Client 3.7 administra la caché normalizada y separa operaciones HTTP (`/graphql`) de suscripciones WebSocket en tiempo real (`/graphql WS`). La carga de archivos binarios utiliza un controlador REST autenticado (`POST /api/upload`), mientras sus metadatos se asocian mediante contratos GraphQL.
+React 18 presenta la interfaz y la API ASP.NET Core 8 concentra las reglas de negocio y la autorización (Seth, 2023; Figura 26). Apollo Client 3.7 administra la caché normalizada, envía consultas y mutaciones a `/graphql` por HTTP y mantiene las suscripciones en tiempo real por WebSocket. Los archivos binarios se envían por `POST /api/upload` autenticado y sus metadatos se asocian mediante contratos GraphQL.
 
 <!-- FIGURE_SLOT:arq-componentes -->
 
-La Figura 25 organiza la solución en cuatro capas: (a) **Cliente web** (`React 18`, `Tailwind CSS 4`, `Vite 8`, `Apollo Client 3.7`, `AuthContext` y `ThemeContext`), con integración delegada hacia Microsoft Entra ID (PKCE); (b) **Capa de entrada** (`NGINX` en producción o servidor `Vite` en desarrollo) encargada de enrutar `/graphql`, WebSocket, `/api/upload` y el fallback de la SPA; (c) **API .NET 8** (`Hot Chocolate 14.2.0`, `UploadController REST`, servicios de dominio, `DataLoaders`, `Background Services`, `Entity Framework Core 8.0.6` con 39 `DbSet`s e interceptor de auditoría); y (d) **Persistencia e integraciones** (`SQL Server 2022`, `Redis Pub/Sub` opcional, storage `Local` en desarrollo o `Cloudinary` fail-closed en producción, `SMTP` / pickup `.eml` y el adaptador `SIU` simulado). Todas las conexiones hacia datos parten exclusivamente del backend.
+La Figura 26 recorre el camino de una solicitud desde el cliente web (`React 18`, `Tailwind CSS 4`, `Vite 8`, `Apollo Client 3.7` y `AuthContext` con MSAL PKCE), a través de `NGINX` o el proxy local de `Vite`, hasta la API `.NET 8`. Allí, `Hot Chocolate 14.2.0` procesa las operaciones GraphQL, `UploadController` recibe cargas binarias y los servicios de dominio aplican las reglas y permisos antes de persistir mediante `Entity Framework Core 8.0.6` (`39 DbSet`s) en `SQL Server 2022`. Según el entorno, la API también integra `Redis 7`, el proveedor de almacenamiento (`Local` o `Cloudinary`), `SMTP` y el adaptador `SIU` simulado.
 
 ### 4.2 Diagrama de Despliegue
 
-El despliegue productivo utiliza imágenes multi-stage y una red interna de Docker Compose (Figura 26). NGINX expone el frontend y opera como reverse proxy HTTPS; la API se comunica por red privada con SQL Server 2022 (mediante autenticación SQL) y Redis 7; los volúmenes preservan los datos relacionales y los adjuntos locales de desarrollo; y las credenciales se inyectan exclusivamente por variables de entorno o gestores de secretos. Los controles de integración continua del repositorio se automatizan mediante GitHub Actions (GitHub, s. f.).
+La Figura 27 muestra la plantilla de despliegue con imágenes multietapa y una red interna de Docker Compose. NGINX sirve el frontend y reenvía `/graphql`, WebSocket y `/api/upload` a la API; la terminación HTTPS/WSS se configura en el entorno de destino delante de NGINX. La API se conecta a SQL Server 2022 y Redis 7 dentro de la red interna, los volúmenes conservan los datos y las credenciales se inyectan por configuración externa. GitHub Actions automatiza los controles de integración continua (GitHub, s. f.).
 
 <!-- FIGURE_SLOT:arq-despliegue -->
 
@@ -398,8 +421,8 @@ La Tabla 4 resume la matriz de configuración y adaptadores diferenciados entre 
 | API | Perfil HTTPS local en `localhost:44397` | Contenedor ASP.NET Core .NET 8 detrás de Nginx |
 | Base de datos | SQL Server 2022 en Docker | SQL Server 2022 con volumen persistente |
 | Pub/Sub | Memoria local | Redis 7 si existe connection string; memoria como fallback |
-| Archivos | `FileStorage:Provider=Local`, `wwwroot/uploads` | `FileStorage:Provider=Cloudinary`; falla cerrado si falta configuración |
-| Correo | Pickup `.eml` local ignorado / Mailpit | SMTP obligatorio con host, puerto y credenciales |
+| Archivos | `FileStorage:Provider=Local`, directorio de ejecución `wwwroot/uploads` | `FileStorage:Provider=Cloudinary`; falla cerrado si falta configuración |
+| Correo | Archivos `.eml` generados localmente o Mailpit | SMTP obligatorio con host, puerto y credenciales |
 | Identidad externa | Microsoft Entra ID (PKCE) condicional | Microsoft Entra ID con tenant, emisor y audiencia validados |
 | Secretos | `dotnet user-secrets` | Variables de entorno / secret manager fuera de Git |
 
@@ -409,19 +432,19 @@ La Tabla 4 resume la matriz de configuración y adaptadores diferenciados entre 
 
 ## 5. GESTIÓN Y PRUEBAS
 
-El ciclo de vida adoptó un enfoque híbrido **Water-Scrum-Fall**, entendido como la combinación de etapas predictivas iniciales, construcción iterativa y cierre formal de entrega (West et al., 2011). El proyecto se inició en 2023 mediante un modelo predictivo en cascada para el relevamiento de requerimientos y el diseño de arquitectura, siguiendo una organización por fases asociada históricamente con el desarrollo secuencial (Royce, 1970). Después de una pausa operativa, la construcción y codificación se retomaron en 2026 bajo el marco de trabajo ágil Scrum, mediante Sprints, objetivos acotados e incrementos funcionales verificables (Schwaber y Sutherland, 2020). Esta evolución hacia prácticas ágiles permitió maximizar la eficiencia, reforzar el control de cambios y mejorar la comodidad operativa del desarrollo, sin perder los hitos documentales y de aprobación propios del contexto académico.
+En 2023 se relevaron los requerimientos del instituto y se preparó un primer prototipo siguiendo una organización secuencial de análisis y diseño (Royce, 1970). Tras una pausa, el equipo retomó la construcción en 2026 con ciclos iterativos inspirados en Scrum, definiendo objetivos acotados y pruebas en cada incremento (Schwaber y Sutherland, 2020). Esta combinación de planificación inicial, desarrollo iterativo y cierre formal responde a un enfoque **Water-Scrum-Fall** (West et al., 2011).
 
 ### 5.1 Calendarización del proyecto
 
-La Figura 27 sintetiza la secuencia ejecutiva de actividades del proyecto a lo largo de cuatro grandes etapas: descubrimiento y diseño, construcción del núcleo técnico, desarrollo de módulos funcionales y fase final de seguridad, pruebas y consolidación documental.
+El diagrama de Gantt de la Figura 28 muestra cuatro etapas del trabajo de 2026, desde la revisión de requerimientos hasta el endurecimiento de seguridad, las pruebas y la documentación de entrega.
 
 <!-- FIGURE_SLOT:gantt -->
 
-La superposición de barras en la Figura 27 refleja el solapamiento real entre arquitectura, backend, frontend, endurecimiento de seguridad y verificación integral. Tras completar los módulos funcionales del sistema, la última etapa se dedicó a profundizar la cobertura de pruebas automatizadas y de concurrencia SQL, ejecutar el recorrido funcional de los seis roles institucionales y consolidar la documentación académica y el material de defensa.
+Las barras de la Figura 28 se superponen porque backend, frontend y seguridad avanzaron en paralelo. En el tramo final se amplió la regresión automatizada, se ejecutaron las pruebas de concurrencia sobre SQL Server 2022 y se recorrieron los seis roles antes de preparar el material de defensa.
 
-### 5.2 Síntesis de Gestión Detallada (Referencia a Anexo §7.10)
+### 5.2 Síntesis de Gestión Detallada (Referencia al Anexo 7.10)
 
-Los tres gráficos complementarios de gestión —el **Cronograma Macro 2023–2026** (Figura 28), el **Calendario Scrum de Dos Semanas** (Figura 29) y la **Red PERT y Ruta Crítica de Cierre** (Figura 30)— se incorporan en tamaño completo en el Anexo §7.10 a partir de fuentes vectoriales editables `.drawio`. Las Tablas 5 y 6 resumen la cadencia metodológica y la secuencia de cierre técnico-documental.
+El Anexo 7.10 reúne el cronograma general (Figura 29), el calendario de referencia de un sprint de dos semanas (Figura 30) y la red PERT con la ruta crítica de cierre (Figura 31). Las Tablas 5 y 6 resumen la cadencia metodológica y la secuencia de cierre técnico-documental.
 
 **Tabla 5**
 
@@ -436,9 +459,9 @@ Los tres gráficos complementarios de gestión —el **Cronograma Macro 2023–2
 | **Semana 2 — Jueves** | Validación pre-cierre: compilación Release (.NET y Vite), regresión completa, análisis estático y control de migraciones EF Core. | Regresión completa en verde sin deriva de esquema. |
 | **Semana 2 — Viernes** | Sprint Review con demostración funcional, Sprint Retrospective e integración controlada en Git. | Incremento cerrado y documentación sincronizada. |
 
-*Nota.* Modelo de cadencia adaptado de Schwaber y Sutherland (2020); se representa gráficamente en la Figura 29 (Anexo §7.10).
+*Nota.* Modelo de cadencia adaptado de Schwaber y Sutherland (2020); se representa gráficamente en la Figura 30 (Anexo 7.10).
 
-\newpage
+[PAGE_BREAK]
 
 **Tabla 6**
 
@@ -448,14 +471,14 @@ Los tres gráficos complementarios de gestión —el **Cronograma Macro 2023–2
 |---|---|---|:---:|---|
 | **A** | Recorrido funcional integral de los seis roles y congelamiento de línea base | Núcleo funcional completo | Sí | **Completado** (6/6 roles verificados) |
 | **B** | Reconciliación de métricas, tablas técnicas e infografía institucional (300 DPI) | Línea base técnica | Paralelo | **Completado** |
-| **C** | Modelado DER de 39 entidades, diagramas UML y gráficos de gestión editables | Línea base técnica | Paralelo | **Completado** |
+| **C** | Modelado DER de 39 entidades, diagramas UML y gráficos de gestión | Línea base técnica | Paralelo | **Completado** |
 | **D** | Capturas reales de interfaz en Clean Tech y ejemplo impreso de CV ATS A4 | Etapa A | Sí | **Completado** |
-| **E** | Maquetación editorial APA 7 y compilación parametrizada DOCX/PDF | Etapas B, C y D | Sí | **Completado** |
+| **E** | Maquetación APA 7 y exportación de la memoria a DOCX y PDF | Etapas B, C y D | Sí | **Completado** |
 | **F** | Revisión visual íntegra página por página de la memoria técnica | Etapa E | Sí | **Completado** |
-| **G** | Presentación de defensa (14 láminas), guion oral y banco de preguntas | Etapa E | Paralelo | **Completado** |
-| **H** | Empaquetado final, impresión a color y respaldo digital offline | Etapas F y G | Sí | **Listo para presentación** |
+| **G** | Preparación del material de defensa (14 láminas), guion oral y banco de preguntas | Etapa E | Paralelo | **Completado** |
+| **H** | Empaquetado final, impresión a color y respaldo digital offline | Etapas F y G | Sí | **Pendiente de completar** |
 
-*Nota.* Secuencia representada gráficamente en la Red PERT de la Figura 30 (Anexo §7.10).
+*Nota.* Secuencia representada gráficamente en la Red PERT de la Figura 31 (Anexo 7.10).
 
 ### 5.3 Pruebas, Evidencia Automatizada y Consideraciones de Seguridad
 
@@ -484,9 +507,13 @@ La Tabla 7 resume el crecimiento progresivo de la cobertura automatizada hasta l
 | Línea base funcional | Núcleo de identidad, muro, académico, chat y empleos | `396/396` | `389/389` (`70` suites) | `11/11` verificadas | Aprobado |
 | Refinamiento de interfaz | Componentes de perfil, avatar, CV ATS y estados de carga | `396/396` | `407/407` (`71` suites) | Base relacional estable | Aprobado |
 | Cobertura ampliada UI | Validación multi-rol, accesibilidad y flujos de mensajería | `396/396` | `420/420` (`72` suites) | `11/11` sobre SQL 2022 | Aprobado |
-| **Versión final integrada** | **Privacidad GraphQL, cargas binarias, B2B/Outbox y módulo académico** | **`417/417`** | **`420/420` (`72` suites)** | **`11/11` sobre SQL Server 2022** | **837/837 core + 11/11 SQL** |
+| **Versión final integrada (`c629460`)** | **Privacidad GraphQL, cargas binarias, B2B/Outbox y módulo académico** | **`417/417`** | **`420/420` (`72` suites)** | **`11/11` sobre SQL Server 2022** | **837/837 core + 11/11 SQL** |
 
 *Nota.* El modelo relacional EF Core (`39` entidades, `67` claves foráneas y `38` migraciones) se mantiene sin deriva. Las 21 pruebas adicionales de backend verifican autorización GraphQL, suscripciones, alcance docente, regularidad y procesamiento Outbox; las 11 pruebas de concurrencia se ejecutan de forma separada directamente contra SQL Server 2022.
+
+[PAGE_BREAK]
+
+La Tabla 8 resume los controles técnicos, de persistencia y de ejecución verificados sobre el entorno integrado.
 
 **Tabla 8**
 
@@ -501,13 +528,15 @@ La Tabla 7 resume el crecimiento progresivo de la cobertura automatizada hasta l
 | Sesión y roles | Reemplazo de sesión sin fuga de identidad ni caché; recorrido funcional de los seis roles verificado. |
 | Tiempo real y WebSocket | Suscripciones en vivo con persistencia en BD, actualización de no leídos y reconexión automática en `591 ms`. |
 | Redis Pub/Sub local | Entrega exacta entre dos instancias de Hot Chocolate con aislamiento de tópicos. |
-| Correo SMTP local | Mensajes capturados e inspeccionados mediante Mailpit y pickup local `.eml`. |
+| Correo SMTP local | Mensajes de prueba revisados en Mailpit y en archivos `.eml` locales. |
 | Base demo e integridad | Backup verificado, migraciones canónicas, sembrado doble idempotente y cero violaciones relacionales. |
-| Microsoft Entra ID | Flujo Authorization Code + PKCE validado con cuenta institucional hasta onboarding y acceso al muro. |
+| Microsoft Entra ID | El 4 de agosto de 2026 una cuenta institucional completó el acceso, la selección de carrera y el ingreso al muro; `PR-04` sigue pendiente para cancelación, errores, cierre de sesión y segunda cuenta. |
 
 *Nota.* Todos los controles de compilación, persistencia, tiempo real y navegación por roles fueron ejecutados sobre el entorno integrado del proyecto.
 
 **Comandos canónicos de verificación**
+
+Antes de ejecutar `dotnet test` con `--no-restore`, es necesario restaurar el proyecto de pruebas (o ejecutar una primera compilación sin esa bandera). Para correr la batería separada `GOB12SqlConcurrency` contra SQL Server 2022, se deben habilitar las variables `ONEITB_RUN_GOB12_SQL` y la cadena de conexión segura `ONEITB_GOB12_SQL_ADMIN` según se detalla en `docs/audit/RUNBOOK_DEV.md`.
 
 ```powershell
 # Regresión backend core (excluye categorías opt-in)
@@ -549,20 +578,23 @@ El diseño de la API sigue las recomendaciones de endurecimiento para servicios 
 
 **Consideraciones para despliegue en producción institucional**
 
-Los controles de seguridad propios de la aplicación (registro público exclusivo para estudiantes `@itbeltran.com.ar` con anti-enumeración y rate limiting, alcance docente acotado por carrera y enmascaramiento de perfiles privados en servidor) se encuentran implementados y cubiertos por pruebas automatizadas. Para una puesta en producción pública sobre infraestructura institucional externa, la arquitectura prevé la configuración de:
+Los controles propios de la aplicación (registro público exclusivo para estudiantes `@itbeltran.com.ar` con anti-enumeración y rate limiting, alcance docente acotado por carrera y enmascaramiento de perfiles privados en servidor) se encuentran implementados y cubiertos por pruebas automatizadas. La puesta en producción institucional requiere resolver las siguientes brechas y completar las pruebas de aceptación en destino:
 
-- **Almacenamiento privado de archivos (`GAP-FILE-01`):** habilitar Cloudinary productivo o entrega autorizada por objeto con URLs firmadas en reemplazo del directorio estático local `/uploads/{file}`.
-- **Certificado TLS de base de datos (`GAP-INFRA-01`):** proveer certificado emitido por autoridad certificante verificable en el SQL Server productivo destino.
-- **Observabilidad centralizada (`GAP-OPS-01`):** conectar los logs estructurados, `CorrelationId` y endpoints `/health/live` y `/health/ready` a una plataforma institucional de monitoreo y alertas.
-- **Proveedores externos productivos:** inyectar credenciales reales de SMTP, Redis administrado, tenant institucional de Microsoft Entra ID y calibrar el factor de costo BCrypt sobre el servidor final.
+- **`GAP-FILE-01`:** la entrega estática por `/uploads/{file}` carece de autorización por objeto. Para un piloto abierto queda pendiente la entrega privada con autorización por recurso o URL firmada. Los adjuntos privados del chat ya utilizan un endpoint autenticado.
+- **`GAP-INFRA-01`:** la plantilla admite una conexión SQL configurada externamente; queda pendiente validar el certificado y la conexión TLS en el servidor de destino.
+- **`GAP-OPS-01`:** la API dispone de logs estructurados, identificadores de correlación y sondas de salud; queda pendiente aceptar la plataforma central de observabilidad y alertas.
+- **`PR-01`, `PR-02`, `PR-03`:** quedan pendientes la prueba de SMTP institucional, la de Redis administrado y la validación de Cloudinary con carga, baja y entrega privada.
+- **`PR-04`:** el acceso con una cuenta institucional llegó al muro; quedan pendientes cancelación, manejo de errores, cierre de sesión y aislamiento con una segunda cuenta.
+- **`PR-05`:** el benchmark BCrypt fue verificado en el equipo de defensa y corresponde repetirlo si cambia el hardware de destino.
+- **`PR-06`, `PR-07`:** quedan pendientes las alertas y política ante fallos persistentes de E/S, junto con la aceptación de un proveedor de antivirus o CDR para archivos subidos.
 
 **Síntesis de verificación y preparación de la entrega**
 
 - Compilación limpia en modo Release para backend (.NET 8) y bundle productivo para frontend (React 18 / Vite 8), con análisis estático (`oxlint`) en cero errores y cero advertencias.
-- Regresión automatizada completa en verde (`837/837` pruebas core: `417` xUnit y `420` Vitest en `72` suites), pruebas de humo HTTP contra Kestrel y SQL Server 2022, y `11/11` pruebas de concurrencia ejecutadas directamente sobre SQL Server 2022.
+- En el corte `c629460` aprobaron `837/837` pruebas de regresión (`417` xUnit y `420` Vitest en `72` suites) y, por separado en el mismo corte, `11/11` pruebas de concurrencia sobre SQL Server 2022. La validación integrada incluyó también pruebas HTTP contra Kestrel y SQL Server 2022.
 - Validación en vivo de los seis roles institucionales (`Estudiante`, `Profesor`, `Egresado`, `Empleador`, `Moderador` y `Administrador`), sesiones simultáneas por WebSocket y base de demostración reproducible desde las 38 migraciones canónicas.
-- Memoria técnica en formato APA 7 con 30 figuras (diagramas técnicos vectoriales, capturas reales en tema claro y ejemplo de CV ATS en una hoja A4), presentación de 14 láminas y paquete de defensa consolidados.
-- Protocolo de presentación presencial: verificar la base demo con `scripts/validate-demo-database.ps1` en el equipo de exposición, presentar la copia impresa encuadernada a color, disponer del respaldo digital offline en pendrive y ejecutar la demostración guiada de 22 a 25 minutos.
+- La entrega académica incluye esta memoria en APA 7 con 30 figuras, la presentación de 14 láminas y el Paquete Maestro de defensa.
+- Antes de la defensa se verificará la base demo con `scripts/validate-demo-database.ps1` en el equipo de exposición, y se prepararán la copia impresa encuadernada a color y el respaldo digital offline en pendrive.
 
 ### 5.4 Integración de Dimensiones de Cierre
 
@@ -574,10 +606,10 @@ La Tabla 9 consolida el estado de cierre de las dimensiones técnica, editorial,
 
 | Dimensión | Alcance incluido | Criterio de validación | Estado |
 |---|---|---|---|
-| **Cierre técnico** | Backend .NET 8, Frontend React 18, modelo EF Core (39 entidades / 38 migraciones) y seguridad | Builds Release limpios, `837/837` pruebas core, `11/11` pruebas de concurrencia SQL, humo HTTP y QA de los 6 roles | **Verificado** |
-| **Cierre editorial** | Memoria técnica APA 7 (30 figuras), diagramas editables (Draw.io y Mermaid), presentación de 14 láminas y Paquete Maestro | Revisión integral de paginación, coherencia entre figuras y texto, y verificación visual del PDF de imprenta | **Completado** |
-| **Presentación presencial** | Muestra impresa encuadernada a color, notebook con entorno local validado, adaptador HDMI y respaldo digital offline | Entorno autónomo operativo sin dependencia de Internet y guion de exposición de 22–25 minutos | **Preparado para defensa** |
-| **Despliegue productivo externo** | SMTP institucional, Redis administrado, Cloudinary privado, tenant Entra ID completo y observabilidad central | Inyección de credenciales reales y pruebas en infraestructura productiva de destino | **Configurable en destino** |
+| **Cierre técnico** | Backend .NET 8, Frontend React 18, modelo EF Core (39 entidades / 38 migraciones) y seguridad (`c629460`) | Builds Release limpios, `837/837` pruebas core, `11/11` pruebas de concurrencia SQL, humo HTTP y QA de los 6 roles | **Verificado** |
+| **Cierre editorial** | Memoria APA 7, 30 figuras, presentación de 14 láminas y Paquete Maestro | Revisión integral de paginación, coherencia entre figuras y texto, y verificación visual del PDF de imprenta | **Completado** |
+| **Presentación presencial** | Copia impresa encuadernada a color, notebook con entorno local validado, adaptador HDMI y respaldo digital offline | Entorno autónomo operativo sin dependencia de Internet y ensayos cronometrados de 22–25 minutos | **Ensayos y logística pendientes de confirmación** |
+| **Despliegue productivo externo** | SMTP institucional, Redis administrado, Cloudinary privado, tenant Entra ID completo y observabilidad central | Inyección de credenciales reales y pruebas de aceptación en infraestructura productiva de destino | **Aceptación en destino pendiente** |
 
 *Nota.* La arquitectura contempla perfiles diferenciados entre ejecución local reproducible para la instancia académica y configuración *fail-closed* para despliegue productivo institucional.
 
@@ -585,13 +617,11 @@ La Tabla 9 consolida el estado de cierre de las dimensiones técnica, editorial,
 
 ## 6. MANUAL DE USUARIO
 
-Esta sección constituye el Manual de Usuario requerido para la entrega académica. De
-acuerdo con la confirmación del presidente de mesa, no se presenta como documento
-separado porque sus flujos se encuentran integrados en la memoria técnica general.
+El manual de usuario está integrado en esta memoria. Las secciones siguientes describen los recorridos principales de la aplicación organizados por función y por rol.
 
 ### 6.1 Acceso y registro
 
-1. Abrir la página principal de OneITB23.
+1. Abrir la página principal de OneITB.
 2. Seleccionar **Registrarse**.
 3. Completar nombre, apellido, correo institucional, contraseña y confirmación.
 4. Seleccionar exactamente una carrera; el alta pública asigna el rol `Estudiante`.
@@ -685,43 +715,46 @@ Seleccionar **Salir** desde el menú de usuario. La operación elimina la sesió
 
 ### 7.1 Repositorio de código fuente
 
-- Repositorio principal: [Repositorio OneITB23 en GitHub](https://github.com/fagdiaz/OneITB).
-- El acceso, las ramas y los permisos se administran conforme a la configuración del repositorio del equipo.
+- El código fuente se entrega en el repositorio de distribución de OneITB. El documento `docs/project_docs/BRANCHING_STRUCTURE.md` describe su organización de ramas y cortes de versión.
 
-### 7.2 Documentación técnica canónica
+### 7.2 Documentación técnica incluida en la entrega
+
+La Tabla 10 enumera la documentación técnica y operativa incluida en el repositorio de entrega.
 
 **Tabla 10**
 
-*Inventario de documentación técnica y operativa canónica del repositorio OneITB23*
+*Documentación técnica y operativa incluida en la entrega de OneITB*
 
 | Documento | Propósito |
 |---|---|
-| `docs/project_docs/ROADMAP.md` | Estado verificable, prioridades y brechas vigentes. |
-| `docs/project_docs/scope-and-requirements.md` | Alcance y requerimientos consolidados. |
-| `docs/project_docs/architecture-and-design.md` | Arquitectura, decisiones y contratos técnicos (39 entidades / 67 FKs). |
-| `docs/audit/RUNBOOK_DEV.md` | Puesta en marcha y validación local. |
-| `docs/audit/DEVELOPMENT_LOG.md` | Historial técnico cronológico inverso por especificación. |
-| `docs/audit/FINAL_AUDIT_REPORT.md` | Auditoría vigente para cierre institucional. |
-| `docs/audit/DOCUMENTATION_STATUS.md` | Inventario y estado de la documentación. |
-| `docs/academic/` | Material académico, requerimientos, diseño y diagramas formales. |
+| `README.md` | Presentación del proyecto, requisitos de entorno y puntos de entrada. |
+| `docs/audit/RUNBOOK_DEV.md` | Instalación, configuración, validación y recuperación del entorno local. |
+| `docs/project_docs/BRANCHING_STRUCTURE.md` | Ramas, versiones y cortes de entrega. |
+| `docs/project_docs/architecture-and-design.md` | Componentes, modelo de datos, integraciones y brechas abiertas. |
+| `docs/project_docs/scope-and-requirements.md` | Alcance, permisos, requerimientos y exclusiones. |
 
 *Nota.* En caso de discrepancia entre documentos, prevalece el código ejecutable, el modelo EF Core y la evidencia verificada sobre el commit correspondiente.
 
 ### 7.3 Estructura principal del repositorio
 
 ```text
-OneITB23/
+OneITB/
+|-- README.md                     # Presentación del proyecto y puntos de entrada
 |-- API Graphql/
-|   |-- Data/                 # DbContext, migraciones y seeding
-|   |-- Entities/             # Entidades de dominio
-|   |-- OneITB/               # API .NET, GraphQL, REST y servicios
-|   `-- Tests/Services.Tests/ # Pruebas xUnit e integración GraphQL
-|-- FrontEnd/OneItb-FE/       # React, Apollo, Vite y Tailwind
-|-- docs/                     # Documentación técnica y entrega final
-|-- scripts/                  # Automatización, instalación y utilidades
-|-- docker-compose.yml        # SQL Server para desarrollo local
-|-- docker-compose.prod.yml   # Orquestación productiva
-`-- .github/workflows/        # Controles de integración continua
+|   |-- Data/                     # DbContext, migraciones y seeding
+|   |-- Entities/                 # Entidades de dominio
+|   |-- Services/                 # Reglas de negocio y adaptadores
+|   |-- OneITB/                   # API .NET, GraphQL, REST y configuración
+|   `-- Tests/Services.Tests/     # Pruebas xUnit e integración GraphQL
+|-- FrontEnd/OneItb-FE/           # React, Apollo, Vite y Tailwind
+|-- docs/
+|   |-- audit/                    # Runbook de desarrollo local
+|   `-- project_docs/             # Ramas, arquitectura y requerimientos
+|-- scripts/                      # Scripts de instalación, validación y operación
+|-- docker-compose.yml            # SQL Server para desarrollo local
+|-- docker-compose.acceptance.yml # Redis y Mailpit para ensayos locales
+|-- docker-compose.prod.yml       # Orquestación productiva
+`-- .github/workflows/            # Controles de integración continua
 ```
 
 ### 7.4 Puesta en marcha local resumida
@@ -746,9 +779,11 @@ La validación se completa con `scripts/validate-demo-database.ps1`, que control
 
 ### 7.6 Trazabilidad metodológica
 
-Cada intervención técnica relevante se gestiona mediante especificaciones acotadas, análisis de impacto sobre base de datos, contratos GraphQL y estado de caché en cliente, seguidos de criterios explícitos de aceptación. La definición de terminado exige compilación limpia de backend y frontend, pruebas automatizadas proporcionales al riesgo, verificación de migraciones sin deriva y comprobación práctica en tiempo de ejecución.
+Para cada cambio relevante, el equipo revisó su impacto en el modelo de datos, el contrato GraphQL y la caché del cliente. La comprobación combinó compilación de backend y frontend, pruebas proporcionales al riesgo, control de migraciones sin deriva y validación del flujo en ejecución. El documento `docs/audit/RUNBOOK_DEV.md` reúne los pasos para repetir esos controles.
 
 ### 7.7 Glosario
+
+La Tabla 11 define los términos técnicos y siglas utilizados a lo largo de la memoria.
 
 **Tabla 11**
 
@@ -767,58 +802,46 @@ Cada intervención técnica relevante se gestiona mediante especificaciones acot
 | Soft delete | Baja lógica que conserva el registro y lo excluye de consultas ordinarias. |
 | WebSocket | Canal persistente utilizado para mensajes y notificaciones en tiempo real. |
 
-*Nota.* Los términos se definen en función de su uso efectivo dentro de la arquitectura OneITB23.
+*Nota.* Los términos se definen en función de su uso efectivo dentro de la arquitectura OneITB.
 
 ### 7.8 Síntesis de calidad y alcance de la versión entregada
 
-OneITB23 se entrega como versión académica consolidada con el 100 % del alcance funcional implementado y verificado. Cuenta con documentación técnica actualizada, 837 pruebas automatizadas en verde (`417` backend xUnit Release y `420` frontend Vitest en `72` suites), 11 pruebas de concurrencia ejecutadas directamente sobre SQL Server 2022, endurecimiento de privacidad y autorización en GraphQL, validación funcional en vivo de los seis roles institucionales, mensajería en tiempo real entre sesiones aisladas y base de demostración reproducible con sembrado idempotente.
+OneITB se entrega como versión candidata académica. Los **117/117 ítems** contabilizados están implementados (`46` con verificación runtime registrada y `71` como implementados). El corte `c629460` aprobó **837/837 pruebas** de regresión (`417` xUnit y `420` Vitest en `72` suites) y **11/11** pruebas de concurrencia sobre SQL Server 2022 por separado. Además, se recorrieron los seis roles y se comprobó la mensajería en tiempo real entre sesiones aisladas.
 
-La solución separa de forma transparente los componentes autónomos de demostración local (SQL Server 2022 en Docker, Redis local, pickup `.eml` o Mailpit, almacenamiento local y adaptador SIU desacoplado) respecto de los adaptadores configurables para despliegue productivo institucional (SMTP público, Cloudinary privado, Redis administrado y tenant organizacional completo de Microsoft Entra ID). Esta separación garantiza una demostración estable incluso sin conexión a Internet y una transición ordenada hacia infraestructura institucional real.
+La demostración utiliza SQL Server 2022 en Docker, almacenamiento local, correo de prueba y un adaptador SIU simulado, de modo que los flujos locales pueden mostrarse de forma estable con el entorno preparado. Las brechas abiertas y la aceptación de proveedores externos para despliegue productivo se detallan en la sección 5.3.
 
 ### 7.9 Modalidad de presentación y equipamiento para la defensa
 
-La exposición ante la mesa evaluadora contempla la presentación conceptual de la arquitectura, la demostración funcional en vivo sobre los distintos roles del sistema y la instancia de preguntas técnicas, dentro del tiempo asignado de 20 a 30 minutos (con una presentación base estructurada de 22 a 25 minutos).
+La exposición está prevista para la mesa del 11 de diciembre de 2026, de 18:00 a 22:00. El guion base dura de 22 a 25 minutos dentro del tiempo asignado de 20 a 30 minutos, e incluye una demostración en vivo y preguntas técnicas del tribunal.
 
-El equipamiento y material previsto para la presentación incluye:
+El equipamiento y material previstos para la defensa comprenden:
 
 1. Copia impresa a color de esta memoria técnica, debidamente anillada o encuadernada.
 2. Presentación visual de apoyo en formato PowerPoint y PDF.
-3. Notebook propia con OneITB23 instalado, configurado y verificado junto con su cargador.
+3. Notebook propia con OneITB instalado, configurado y verificado junto con su cargador.
 4. Adaptador HDMI compatible con el equipo de exposición como resguardo adicional.
-5. Repositorio actualizado y respaldo digital completo en pendrive (código fuente, documentación, presentación e instalador offline) para contingencia.
-6. Equipo institucional disponible en sede como alternativa operativa de respaldo.
+5. Pendrive de contingencia con una copia identificable del código, la memoria, la presentación y el instalador offline.
+6. Equipo institucional disponible en sede como alternativa operativa, sujeto a confirmación al llegar al aula.
 
-### 7.10 Anexo de Gestión del Proyecto y Asistencia de Ingeniería
+### 7.10 Gestión del proyecto
 
-Este anexo reúne los tres diagramas complementarios de gestión del proyecto —generados a partir de fuentes vectoriales editables `.drawio` a ≥300 DPI efectivos— y describe el criterio técnico aplicado para incorporar herramientas de Inteligencia Artificial durante la etapa de refinamiento y aseguramiento de calidad.
+Este anexo reúne el cronograma general, un calendario de sprint de referencia y las dependencias de cierre del proyecto.
 
 <!-- FIGURE_SLOT:macro-2023-2026 -->
 
-La Figura 28 documenta la evolución temporal de OneITB23 entre 2023 y 2026, abarcando el relevamiento inicial, la construcción del núcleo GraphQL y relacional, la expansión de módulos funcionales y la etapa final de endurecimiento, pruebas y cierre documental.
-
 <!-- FIGURE_SLOT:scrum-2w -->
-
-La Figura 29 detalla la cadencia metodológica de un Sprint de dos semanas empleada para organizar incrementos funcionales, revisiones de seguridad y controles de calidad.
 
 <!-- FIGURE_SLOT:pert-critica -->
 
-La Figura 30 modela la red PERT y la ruta crítica del cierre técnico-documental, diferenciando las actividades paralelas de producción de diagramas y métricas respecto de la secuencia crítica de verificación funcional, maquetación editorial y empaquetado final.
+**Control de calidad y revisión del código**
 
-**Uso asistido de Inteligencia Artificial en refinamiento, pruebas y endurecimiento de seguridad**
-
-El relevamiento institucional, la arquitectura desacoplada, el diseño del modelo de datos, las decisiones de negocio y el desarrollo central de OneITB23 fueron concebidos y conducidos por el equipo de trabajo. Durante las etapas avanzadas de refinamiento, aseguramiento de calidad y cierre técnico, se incorporaron herramientas de Inteligencia Artificial de manera focalizada, controlada y bajo supervisión humana permanente, con el objetivo de elevar la robustez del software sin delegar el criterio de ingeniería:
-
-- **Revisión cruzada de seguridad y privacidad (*hardening*):** se utilizaron sesiones independientes de solo lectura para auditar límites de autorización en resolvers GraphQL, enmascaramiento de perfiles privados, validación de cargas binarias (`magic bytes`, límites de tamaño y rutas seguras) y prevención de filtros relacionales no autorizados.
-- **Ampliación de cobertura de pruebas y concurrencia:** se aceleró el diseño de casos borde y regresiones automatizadas en `xUnit` y `Vitest`, así como escenarios de concurrencia real sobre SQL Server 2022 y sincronización de caché Apollo entre múltiples sesiones WebSocket.
-- **Integración y verificación controlada por roles separados:** toda sugerencia asistida fue analizada, integrada manualmente en el código fuente y validada contra compilación real en modo Release, análisis estático (`oxlint`), control de migraciones EF Core sin deriva y pruebas ejecutables, manteniendo al equipo como único responsable de cada cambio incorporado al repositorio.
-
-Este enfoque permitió combinar el dominio del equipo sobre el código con prácticas modernas de revisión asistida, logrando 837 pruebas automatizadas más 11 de concurrencia SQL y una reducción concreta de riesgos antes de la entrega.
+El equipo condujo el relevamiento institucional, el diseño del modelo de datos, la arquitectura y el desarrollo de OneITB. En el cierre revisó permisos en GraphQL, privacidad de perfiles, validación de archivos y consistencia de sesión. Validó los cambios mediante compilación Release, análisis estático, regresiones en xUnit y Vitest y pruebas de concurrencia en SQL Server 2022.
 
 ---
 
 ## 8. REFERENCIAS BIBLIOGRÁFICAS
 
-La selección, el orden y la presentación de las referencias siguen el estilo bibliográfico de la séptima edición de las normas APA. Se priorizaron especificaciones técnicas normativas, publicaciones originales y documentación oficial de cada tecnología utilizada en OneITB23.
+La selección, el orden y la presentación de las referencias siguen el estilo bibliográfico de la séptima edición de las normas APA. Se priorizaron especificaciones técnicas normativas, publicaciones originales y documentación oficial de cada tecnología utilizada en OneITB.
 
 Apollo GraphQL. (s. f.). *Introduction to Apollo Client*. Recuperado el 18 de julio de 2026, de https://www.apollographql.com/docs/react
 

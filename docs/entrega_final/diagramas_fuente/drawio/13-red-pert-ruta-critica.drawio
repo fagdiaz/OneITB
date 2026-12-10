@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<mxfile host="OneITB23-Generator" modified="2026-12-01T20:35:00.000Z" agent="scripts/docs-build/generate-df04-diagrams.mjs" version="24.0.0">
+<mxfile host="OneITB-Generator" modified="2026-12-01T20:35:00.000Z" agent="scripts/docs-build/generate-df04-diagrams.mjs" version="24.0.0">
   <diagram id="13-red-pert-ruta-critica" name="13-red-pert-ruta-critica">
     <mxGraphModel dx="1200" dy="760" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="750" math="0" shadow="0">
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
         <mxCell id="2" value="Red PERT y Ruta Crítica de Cierre Técnico-Documental" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=18;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1"><mxGeometry x="30" y="16" width="1140" height="30" as="geometry"/></mxCell>
-        <mxCell id="3" value="Secuencia de dependencias de validación, documentación y empaquetado final de OneITB23" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=11;fontColor=#475569;" vertex="1" parent="1"><mxGeometry x="30" y="46" width="1140" height="22" as="geometry"/></mxCell>
+        <mxCell id="3" value="Secuencia de dependencias de validación, documentación y empaquetado final de OneITB" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=11;fontColor=#475569;" vertex="1" parent="1"><mxGeometry x="30" y="46" width="1140" height="22" as="geometry"/></mxCell>
         <mxCell id="4" value="A · CRÍTICO
 QA Funcional 6 Roles
 y Congelamiento

@@ -2,18 +2,15 @@
 /**
  * scripts/docs-build/generate-df04-diagrams.mjs
  *
- * Generador reproducible y versionado de los 6 entregables DF-04 de OneITB23:
+ * Generador reproducible y versionado de los 6 entregables DF-04 de OneITB:
  *  - 3 vistas DER completas de las 39 entidades EF Core (13/13/13, 67 FKs verificadas contra
  *    OneItbContext.cs y OneItbContextModelSnapshot.cs) con conectores visuales ortogonales
  *    en notación Crow's Foot equivalentes entre el XML .drawio editable y el PNG >=300 DPI.
  *  - 3 gráficos de gestión (11 Cronograma Macro, 12 Calendario Scrum, 13 Red PERT).
  *
- * Legibilidad física A4 verificada:
- *  - Lienzo DER: 680 x 860 CSS px renderizado a 4x = 2720 x 3440 px (~446 DPI a 6.1 in).
- *  - Escala física a 6.1 in (439.2 pt): 0.6459 pt/px -> cabecera 12.6px (8.14 pt), atributos 10.6px (6.85 pt) nítidos a 446 DPI sin recortes.
- *
  * Uso:
- *   node scripts/docs-build/generate-df04-diagrams.mjs [--dry-run]
+ *   node scripts/docs-build/generate-df04-diagrams.mjs [--dry-run | --der-vectors]
+ *   --der-vectors escribe únicamente las tres parejas SVG/draw.io sin abrir Chrome.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -41,24 +38,24 @@ const esc = (s) =>
 //    API Graphql/Entities/Models/*.cs & OneItbContextModelSnapshot.cs
 // ============================================================================
 const GROUP_COLORS = {
-  auth:    { bg: '#eff6ff', border: '#1d4ed8', headBg: '#1e3a8a', headTx: '#ffffff', edge: '#1d4ed8' },
-  b2b:     { bg: '#fffbeb', border: '#b45309', headBg: '#92400e', headTx: '#ffffff', edge: '#b45309' },
-  cv:      { bg: '#f0fdfa', border: '#0f766e', headBg: '#115e59', headTx: '#ffffff', edge: '#0f766e' },
-  social:  { bg: '#eff6ff', border: '#0369a1', headBg: '#0c4a6e', headTx: '#ffffff', edge: '#0369a1' },
-  mod:     { bg: '#fff7ed', border: '#c2410c', headBg: '#9a3412', headTx: '#ffffff', edge: '#c2410c' },
-  chat:    { bg: '#eef2ff', border: '#4338ca', headBg: '#312e81', headTx: '#ffffff', edge: '#4338ca' },
-  notif:   { bg: '#f0fdfa', border: '#0f766e', headBg: '#134e4a', headTx: '#ffffff', edge: '#0f766e' },
-  cat:     { bg: '#eff6ff', border: '#1d4ed8', headBg: '#1e3a8a', headTx: '#ffffff', edge: '#1d4ed8' },
-  acad:    { bg: '#f0fdf4', border: '#15803d', headBg: '#166534', headTx: '#ffffff', edge: '#15803d' },
-  spec220: { bg: '#eef2ff', border: '#4338ca', headBg: '#3730a3', headTx: '#ffffff', edge: '#4338ca' },
-  audit:   { bg: '#f8fafc', border: '#334155', headBg: '#0f172a', headTx: '#ffffff', edge: '#334155' },
-  stub:    { bg: '#f1f5f9', border: '#64748b', headBg: '#475569', headTx: '#ffffff', edge: '#475569' },
+  auth:    { bg: '#ffffff', border: '#93c5fd', headBg: '#dbeafe', headTx: '#1e3a8a', edge: '#3b82f6' },
+  b2b:     { bg: '#ffffff', border: '#fcd34d', headBg: '#fef3c7', headTx: '#78350f', edge: '#d97706' },
+  cv:      { bg: '#ffffff', border: '#99f6e4', headBg: '#ccfbf1', headTx: '#115e59', edge: '#0d9488' },
+  social:  { bg: '#ffffff', border: '#7dd3fc', headBg: '#e0f2fe', headTx: '#0c4a6e', edge: '#0284c7' },
+  mod:     { bg: '#ffffff', border: '#fdba74', headBg: '#ffedd5', headTx: '#7c2d12', edge: '#ea580c' },
+  chat:    { bg: '#ffffff', border: '#c7d2fe', headBg: '#e0e7ff', headTx: '#312e81', edge: '#4f46e5' },
+  notif:   { bg: '#ffffff', border: '#99f6e4', headBg: '#ccfbf1', headTx: '#134e4a', edge: '#0d9488' },
+  cat:     { bg: '#ffffff', border: '#93c5fd', headBg: '#dbeafe', headTx: '#1e3a8a', edge: '#3b82f6' },
+  acad:    { bg: '#ffffff', border: '#86efac', headBg: '#dcfce7', headTx: '#14532d', edge: '#16a34a' },
+  spec220: { bg: '#ffffff', border: '#c7d2fe', headBg: '#e0e7ff', headTx: '#3730a3', edge: '#4f46e5' },
+  audit:   { bg: '#ffffff', border: '#cbd5e1', headBg: '#e2e8f0', headTx: '#0f172a', edge: '#475569' },
+  stub:    { bg: '#f8fafc', border: '#cbd5e1', headBg: '#f1f5f9', headTx: '#334155', edge: '#64748b' },
 };
 
 const DER_SHEETS = [
   {
     id: '07a-der-identidad-cv-empleabilidad',
-    title: 'DER OneITB23 (Vista 1/3) — Identidad, Seguridad, CV ATS y Empleo B2B',
+    title: 'DER OneITB (Vista 1/3) — Identidad, Seguridad, CV ATS y Empleo B2B',
     subtitle: '13 entidades propietarias (0 stubs) · EF Core 8.0.6 · Todas las FKs Restrict salvo Users→Accounts (Cascade)',
     entities: [
       // Left Column (7)
@@ -150,7 +147,7 @@ const DER_SHEETS = [
   },
   {
     id: '07b-der-social-mensajeria-moderacion',
-    title: 'DER OneITB23 (Vista 2/3) — Comunidad Social, Chat, Moderación y Notif.',
+    title: 'DER OneITB (Vista 2/3) — Comunidad Social, Chat, Moderación y Notif.',
     subtitle: '13 entidades propietarias + 2 refs. externas (Users [07a], Subjects [07c]) · Todas las FKs Restrict',
     entities: [
       // Left Column (8 — compact stubs + social)
@@ -249,7 +246,7 @@ const DER_SHEETS = [
   },
   {
     id: '07c-der-academico-comisiones-auditoria',
-    title: 'DER OneITB23 (Vista 3/3) — Catálogo Académico, Comisiones y Auditoría',
+    title: 'DER OneITB (Vista 3/3) — Catálogo Académico, Comisiones y Auditoría',
     subtitle: '13 entidades propietarias (catálogo, comisiones, regularidad y auditoría) + 1 ref. externa (Users [07a]) · Todas las FKs Restrict',
     entities: [
       // Left Column (7)
@@ -342,15 +339,17 @@ const DER_SHEETS = [
 // ============================================================================
 // 2. SHARED GEOMETRY ENGINE (EXACT EQUIVALENCE BETWEEN .drawio AND SVG/PNG)
 // ============================================================================
-const SHEET_W = 680;
-const SHEET_H = 860;
+const LEFT_X = 108;
+const BOX_W = 280;
+const RIGHT_X = LEFT_X + BOX_W + 134;
+const SHEET_W = RIGHT_X + BOX_W + 80;
+const SHEET_H = 978;
 const HEADER_H = 44;
 const FOOTER_H = 24;
-const CONTENT_TOP = HEADER_H + 6;
-const CONTENT_BOTTOM = SHEET_H - FOOTER_H - 6;
-const LEFT_X = 24;
-const BOX_W = 280;
-const RIGHT_X = 376; // central corridor = 304..376 (72 px wide!), side corridors = 24 px each
+const CONTENT_TOP = HEADER_H + 8;
+const CONTENT_BOTTOM = SHEET_H - FOOTER_H - 8;
+const LANE_STEP = 18;
+const PORT_STEP = 16;
 const HEAD_BOX_H = 22;
 const ATTR_LINE_H = 15.6;
 const BOX_PAD_Y = 6;
@@ -565,7 +564,7 @@ function buildDerDrawioXml(sheet, boxes) {
   }
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<mxfile host="OneITB23-Generator" modified="2026-12-01T20:35:00.000Z" agent="scripts/docs-build/generate-df04-diagrams.mjs" version="24.0.0">
+<mxfile host="OneITB-Generator" modified="2026-12-01T20:35:00.000Z" agent="scripts/docs-build/generate-df04-diagrams.mjs" version="24.0.0">
   <diagram id="${esc(sheet.id)}" name="${esc(sheet.id)}">
     <mxGraphModel dx="1280" dy="1600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1240" pageHeight="1560" math="0" shadow="0">
       <root>
@@ -675,7 +674,7 @@ function buildSimpleDrawio(id, title, subtitle, boxes, edges) {
     cells.push(`<mxCell id="${nid++}" value="${esc(e.label || '')}" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=${e.color || '#334155'};strokeWidth=${e.width || 2};endArrow=classic;fontSize=11;fontColor=#0f172a;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="${ids[e.from]}" target="${ids[e.to]}"><mxGeometry relative="1" as="geometry"/></mxCell>`);
   }
   return `<?xml version="1.0" encoding="UTF-8"?>
-<mxfile host="OneITB23-Generator" modified="2026-12-01T20:35:00.000Z" agent="scripts/docs-build/generate-df04-diagrams.mjs" version="24.0.0">
+<mxfile host="OneITB-Generator" modified="2026-12-01T20:35:00.000Z" agent="scripts/docs-build/generate-df04-diagrams.mjs" version="24.0.0">
   <diagram id="${esc(id)}" name="${esc(id)}">
     <mxGraphModel dx="1200" dy="760" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="750" math="0" shadow="0">
       <root>
@@ -691,13 +690,13 @@ function buildSimpleDrawio(id, title, subtitle, boxes, edges) {
 
 const CHART_11_DRAWIO = buildSimpleDrawio(
   '11-cronograma-macro-2023-2026',
-  'Cronograma Macro Evolutivo OneITB23 (2023–2026)',
+  'Cronograma Macro Evolutivo OneITB (2023–2026)',
   'Evolución integral desde el relevamiento inicial en el ISFT N.º 197 hasta la consolidación técnica y cierre documental',
   [
-    { id: 'y23', x: 40,  y: 120, w: 250, h: 170, fill: '#eff6ff', stroke: '#1d4ed8', label: '2023 — Concepción y Prototipo\n• Relevamiento institucional ITB\n• Primeros wireframes y modelo base\n• Selección stack .NET + React' },
-    { id: 'y24', x: 330, y: 120, w: 250, h: 170, fill: '#f0fdfa', stroke: '#0f766e', label: '2024 — Núcleo GraphQL y Datos\n• API HotChocolate + EF Core\n• Autenticación JWT/BCrypt\n• Muro social, carreras y materias' },
-    { id: 'y25', x: 620, y: 120, w: 250, h: 170, fill: '#fffbeb', stroke: '#b45309', label: '2025 — Módulos Integrales\n• Hub académico y recursos\n• Mensajería privada WebSocket\n• Bolsa de empleo B2B y CV ATS' },
-    { id: 'y26a', x: 910, y: 120, w: 250, h: 170, fill: '#eef2ff', stroke: '#4338ca', label: '2026 (Abr–Ago) — Seguridad\n• Integración Microsoft Entra PKCE\n• Autorización, privacidad y 38 mig.\n• Gestión de cursadas y empleo B2B' },
+    { id: 'y23', x: 40,  y: 120, w: 250, h: 170, fill: '#eff6ff', stroke: '#1d4ed8', label: '2023 — Concepción y Prototipo\n• Relevamiento institucional ITB\n• Primeros wireframes y modelo base\n• Base inicial .NET, React y GraphQL' },
+    { id: 'y24', x: 330, y: 120, w: 250, h: 170, fill: '#f8fafc', stroke: '#64748b', label: '2024–2025 — Pausa del Proyecto\n• Intervalo académico entre cursada\n  y preparación de mesa final\n• Conservación de diseño y base 2023' },
+    { id: 'y25', x: 620, y: 120, w: 250, h: 170, fill: '#f0fdfa', stroke: '#0f766e', label: '2026 (May–Ago) — Construcción\n• Muro, recursos, chat WS y empleo B2B\n• Microsoft Entra ID (PKCE) y Magic Link\n• Antecedente 07/08/2026 (no defendido)' },
+    { id: 'y26a', x: 910, y: 120, w: 250, h: 170, fill: '#eef2ff', stroke: '#4338ca', label: '2026 (Sep–Nov) — Alcance y 38 Mig.\n• Cursadas, notas y regularidad\n• Captura congelada CV ATS por oferta\n• Adjuntos privados y reportes' },
     { id: 'y26b', x: 330, y: 390, w: 540, h: 160, fill: '#0f172a', stroke: '#2563eb', text: '#ffffff', label: '2026 (Ago–Dic) — Consolidación, Pruebas y Entrega Final\n• 837 pruebas automatizadas + 11 pruebas de concurrencia SQL Server 2022\n• Validación integral de los 6 roles y mensajería en tiempo real multi-sesión\n• Memoria técnica APA 7, diagramas vectoriales y presentación de defensa' },
   ],
   [
@@ -731,14 +730,14 @@ const CHART_11_HTML = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8
   .ft{font-size:12px;color:#64748b;font-weight:600;display:flex;justify-content:space-between;border-top:1px solid #cbd5e1;padding-top:8px}
 </style></head><body><div class="wrap">
   <header class="hd">
-    <h1>Cronograma Macro Evolutivo OneITB23 (2023–2026)</h1>
+    <h1>Cronograma Macro Evolutivo OneITB (2023–2026)</h1>
     <p>Evolución desde el relevamiento inicial de la tecnicatura hasta la consolidación técnica, pruebas automatizadas y entrega documental</p>
   </header>
   <section class="timeline">
-    <article class="card"><span class="yr">2023</span><h3>Concepción y Diseño Base</h3><ul><li>Relevamiento de necesidades del ISFT N.º 197 (ITB).</li><li>Definición de actores y primeros wireframes.</li><li>Selección arquitectónica .NET + React + SQL.</li></ul></article>
-    <article class="card c2"><span class="yr">2024</span><h3>Núcleo GraphQL y Datos</h3><ul><li>API HotChocolate (/graphql) y EF Core.</li><li>Autenticación JWT + hash BCrypt.</li><li>Muro académico, carreras, materias y perfil.</li></ul></article>
-    <article class="card c3"><span class="yr">2025</span><h3>Expansión Funcional</h3><ul><li>Hub de recursos versionados y notas.</li><li>Chat privado y notificaciones WebSocket.</li><li>Bolsa de empleo B2B y editor CV ATS A4.</li></ul></article>
-    <article class="card c4"><span class="yr">2026 · Abr–Ago</span><h3>Seguridad e Integración</h3><ul><li>Integración Microsoft Entra ID (PKCE) y alta B2B.</li><li>Autorización contextual, privacidad y 38 migraciones.</li><li>Módulo de cursadas, comisiones y regularidad.</li></ul></article>
+    <article class="card"><span class="yr">2023</span><h3>Concepción y Prototipo</h3><ul><li>Relevamiento de necesidades del ISFT N.º 197 (ITB).</li><li>Definición de actores, wireframes y modelo base.</li><li>Base inicial en .NET, React y primeras consultas GraphQL.</li></ul></article>
+    <article class="card c2"><span class="yr">2024–2025</span><h3>Pausa Académica</h3><ul><li>Intervalo previo a la reanudación hacia la mesa final.</li><li>Preservación del prototipo y documentación de cursada.</li><li>Evaluación de alcance para completar el ecosistema.</li></ul></article>
+    <article class="card c3"><span class="yr">2026 · May–Ago</span><h3>Construcción e Identidad</h3><ul><li>Muro por materias, recursos, chat WS y empleo B2B.</li><li>Integración Microsoft Entra ID (PKCE) y Magic Link.</li><li>Antecedente de mesa del 07/08/2026 no presentada.</li></ul></article>
+    <article class="card c4"><span class="yr">2026 · Sep–Nov</span><h3>Cursadas, CV y 38 Mig.</h3><ul><li>Comisiones, notas con concurrencia y regularidad.</li><li>Snapshot inmutable de CV ATS por postulación.</li><li>Adjuntos privados de chat y reportes por comentario.</li></ul></article>
   </section>
   <section class="rc-banner">
     <div>
@@ -752,13 +751,13 @@ const CHART_11_HTML = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8
       <div class="pill"><span>Cobertura de Roles</span>6 Roles Institucionales</div>
     </div>
   </section>
-  <footer class="ft"><span>Elaboración propia — Evolución histórica del proyecto OneITB23</span><span>Fuente editable: drawio/11-cronograma-macro-2023-2026.drawio</span></footer>
+  <footer class="ft"><span>Evolución histórica del proyecto OneITB</span><span>Fuente editable: drawio/11-cronograma-macro-2023-2026.drawio</span></footer>
 </div></body></html>`;
 
 const CHART_12_DRAWIO = buildSimpleDrawio(
   '12-calendario-scrum-dos-semanas',
   'Calendario de Sprint Scrum de Dos Semanas — Cadencia Metodológica',
-  'Modelo operativo iterativo adoptado para el desarrollo, revisión de seguridad y validación continua de OneITB23',
+  'Modelo operativo iterativo adoptado para el desarrollo, revisión de seguridad y validación continua de OneITB',
   [
     { id: 's1', x: 40,  y: 110, w: 210, h: 130, fill: '#dbeafe', stroke: '#1d4ed8', label: 'Día 1 (Lun S1)\nSprint Planning\n• Selección de incremento\n• Criterios de aceptación' },
     { id: 's2', x: 280, y: 110, w: 280, h: 130, fill: '#f8fafc', stroke: '#475569', label: 'Días 2–5 (Mar–Vie S1)\nDiseño, Contratos y Core\n• Daily Stand-up (15 min)\n• Contratos EF / GraphQL / Apollo\n• Implementación modular' },
@@ -824,13 +823,13 @@ const CHART_12_HTML = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8
       <div class="day close"><span class="d-tag">Día 10 · Viernes</span><h3>Review y Retrospectiva</h3><p>Demostración del incremento, actualización de documentación técnica e integración controlada en Git.</p></div>
     </div>
   </div>
-  <footer class="ft"><span>Elaboración propia — Cadencia metodológica de referencia para los ciclos de desarrollo</span><span>Fuente editable: drawio/12-calendario-scrum-dos-semanas.drawio</span></footer>
+  <footer class="ft"><span>Cadencia metodológica de referencia para los ciclos de desarrollo</span><span>Fuente editable: drawio/12-calendario-scrum-dos-semanas.drawio</span></footer>
 </div></body></html>`;
 
 const CHART_13_DRAWIO = buildSimpleDrawio(
   '13-red-pert-ruta-critica',
   'Red PERT y Ruta Crítica de Cierre Técnico-Documental',
-  'Secuencia de dependencias de validación, documentación y empaquetado final de OneITB23',
+  'Secuencia de dependencias de validación, documentación y empaquetado final de OneITB',
   [
     { id: 'n0', x: 30,  y: 250, w: 155, h: 90, fill: '#fee2e2', stroke: '#dc2626', label: 'A · CRÍTICO\nQA Funcional 6 Roles\ny Congelamiento\n[Est: 4–6 h]' },
     { id: 'n1', x: 225, y: 110, w: 160, h: 85, fill: '#eff6ff', stroke: '#2563eb', label: 'B · Paralelo\nCifras, Tablas e\nInfografía 300 DPI\n[Est: 2–3 h]' },
@@ -901,7 +900,7 @@ const CHART_13_HTML = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8
       <g transform="translate(965,195)"><rect width="150" height="100" rx="12" fill="#0f172a" stroke="#dc2626" stroke-width="2.8"/><text x="75" y="24" text-anchor="middle" font-size="12" font-weight="800" fill="#fde68a">H · CIERRE</text><text x="75" y="45" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">Entrega Final,</text><text x="75" y="63" text-anchor="middle" font-size="11.5" fill="#cbd5e1">Impresión y Respaldo</text><text x="75" y="85" text-anchor="middle" font-size="11" font-weight="800" fill="#93c5fd">Est.: 3–4 h</text></g>
     </svg>
   </div>
-  <footer class="ft"><span>Elaboración propia — Planificación de cierre técnico-documental y ruta crítica</span><span>Fuente editable: drawio/13-red-pert-ruta-critica.drawio</span></footer>
+  <footer class="ft"><span>Planificación de cierre técnico-documental y ruta crítica</span><span>Fuente editable: drawio/13-red-pert-ruta-critica.drawio</span></footer>
 </div></body></html>`;
 
 // ============================================================================

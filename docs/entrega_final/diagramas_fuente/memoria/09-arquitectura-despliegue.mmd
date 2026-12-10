@@ -1,54 +1,54 @@
-%%{init: {"theme": "base", "themeVariables": {"edgeLabelBackground": "#ffffff", "lineColor": "#334155"}, "flowchart": {"curve": "step", "nodeSpacing": 28, "rankSpacing": 52, "padding": 18}}}%%
-flowchart LR
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, Arial, sans-serif", "fontSize": "17px", "edgeLabelBackground": "#ffffff", "lineColor": "#475569"}, "flowchart": {"curve": "step", "nodeSpacing": 20, "rankSpacing": 32, "padding": 12}}}%%
+flowchart TB
     subgraph EXT_LEFT["Acceso y Operación"]
-        direction TB
+        direction LR
         USER["Navegador del Usuario<br/>(SPA React 18)"]:::external
+        TLS["Proxy / TLS Destino<br/>(HTTPS / WSS)"]:::external
         CI["GitHub Actions<br/>(Quality Gates CI)"]:::external
-        OPS["Administrador Técnico<br/>(Secretos fuera de Git)"]:::external
+        OPS["Admin Técnico<br/>(Secretos fuera de Git)"]:::external
+        USER -->|"HTTPS / WSS"| TLS
     end
 
     subgraph HOST["Host Docker Compose / Entorno de Despliegue"]
         direction TB
         subgraph APP_TIER["Capa de Aplicación"]
             direction LR
-            WEB["Contenedor Frontend<br/>Nginx Alpine (HTTPS)"]:::container
+            WEB["Contenedor Frontend<br/>Nginx Alpine (HTTP :80)"]:::container
             API["Contenedor Backend<br/>ASP.NET Core .NET 8"]:::container
-            WEB -->|"/graphql (HTTP+WS)<br/>y /api/upload"| API
+            WEB -->|"/graphql + /api/upload"| API
         end
         subgraph DATA_TIER["Capa de Datos y Almacenamiento"]
             direction LR
-            DB[("SQL Server 2022")]:::storage
-            SQLVOL[("Volumen SQL")]:::storage
-            REDIS[("Redis 7")]:::storage
-            UPVOL[("Volumen Uploads")]:::storage
-            DB --> SQLVOL
+            DB[("SQL Server 2022<br/>+ Volumen SQL")]:::storage
+            REDIS[("Redis 7<br/>Pub/Sub RT")]:::storage
+            UPVOL[("Volumen Uploads<br/>+ private_uploads")]:::storage
         end
         API -->|"TDS / SQL Auth"| DB
-        API <-->|"Pub/Sub RT"| REDIS
+        API <-->|"Pub/Sub"| REDIS
         API -->|"Storage Local"| UPVOL
     end
 
     subgraph EXT_RIGHT["Integraciones Externas"]
-        direction TB
+        direction LR
         ENTRA["Microsoft Entra ID<br/>(OIDC / PKCE)"]:::extsvc
         CLOUD["Cloudinary<br/>(Storage Productivo)"]:::extsvc
         MAIL["Proveedor SMTP<br/>(Correo Saliente)"]:::extsvc
     end
 
-    USER -->|"HTTPS / WSS"| WEB
+    TLS -->|"HTTP / WS interno"| WEB
     CI -.->|"build y tests"| API
     OPS -.->|".env / UserSecrets"| API
 
-    API -.->|"validación JWT / JWKS"| ENTRA
+    API -.->|"JWT / JWKS"| ENTRA
     API -.->|"provider productivo"| CLOUD
     API -.->|"notificaciones y Magic Link"| MAIL
 
-    classDef external fill:#f1f5f9,stroke:#475569,color:#0f172a,stroke-width:1.8px;
-    classDef container fill:#dbeafe,stroke:#1d4ed8,color:#0f172a,stroke-width:2px;
-    classDef storage fill:#dcfce7,stroke:#15803d,color:#0f172a,stroke-width:1.8px;
-    classDef extsvc fill:#fef3c7,stroke:#b45309,color:#0f172a,stroke-width:1.8px;
-    style EXT_LEFT fill:#f8fafc,stroke:#cbd5e1,stroke-width:1.5px,color:#334155
-    style HOST fill:#f8fafc,stroke:#0f172a,stroke-width:2px,color:#0f172a
+    classDef external fill:#f1f5f9,stroke:#94a3b8,color:#0f172a,stroke-width:1.6px;
+    classDef container fill:#dbeafe,stroke:#60a5fa,color:#0f172a,stroke-width:1.8px;
+    classDef storage fill:#dcfce7,stroke:#4ade80,color:#0f172a,stroke-width:1.6px;
+    classDef extsvc fill:#fef3c7,stroke:#fbbf24,color:#0f172a,stroke-width:1.6px;
+    style EXT_LEFT fill:#f8fafc,stroke:#cbd5e1,stroke-width:1.4px,color:#334155
+    style HOST fill:#f8fafc,stroke:#64748b,stroke-width:1.8px,color:#0f172a
     style APP_TIER fill:#ffffff,stroke:#93c5fd,stroke-width:1.2px
     style DATA_TIER fill:#ffffff,stroke:#86efac,stroke-width:1.2px
-    style EXT_RIGHT fill:#f8fafc,stroke:#fcd34d,stroke-width:1.5px,color:#92400e
+    style EXT_RIGHT fill:#f8fafc,stroke:#fcd34d,stroke-width:1.4px,color:#92400e

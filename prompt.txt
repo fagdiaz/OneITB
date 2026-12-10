@@ -1,22 +1,28 @@
-# Estado de Cierre Integral y Handoff Operativo — OneITB23 (2026-12-08)
+# Estado de Cierre Integral y Handoff Operativo — OneITB (2026-12-09)
 
 - **Mesa oficial aceptada en SIU Guaraní:** **viernes 11/12/2026, 18:00–22:00** (*Tercer Turno Diciembre 2026 · Prácticas Profesionalizantes III Regular TN · ISFT N.º 197 Sede Avellaneda*; `2026-08-07` preservado únicamente como antecedente histórico no presentado).
-- **Estado de Cierre Técnico y Programa Claridad (`Specs 230–243`):** **100 % COMPLETADO, RECERTIFICADO SAME-SHA Y RATIFICADO (`APROBADO`)** en `feature/2026-12-08-code-clarity-final-polish` (`14/14` specs cerradas con `246/246` `[x]`, `312/312` archivos productivos auditados bajo Constitución `v2.2.0` Principio XI: `216` documentados con `1.216` comentarios `<= 110` chars, `96` declarativos excluidos, `0` cambios funcionales, `0` drift EF Core).
-- **Ramas:**
-  - `release/2026-11-19-etapa-final-code-freeze`: preservada intacta en `847f36c` hasta autorización explícita de merge.
-  - `feature/2026-12-08-code-clarity-final-polish`: SHA limpio certificado `c629460aa4c576aefc7dc7c41c0c59659204c38d` + commit documental de recibos/acta `R2` listo para autorización.
-- **Evidencia certificada sobre árbol limpio (`WorkingTreeClean: true`, SHA `c629460`):**
-  - `docs/audit/evidencias/PREFLIGHT_CERTIFIED_SPEC243_2026-12-08.json`: `Certified: true`, `9/9` PASS (`417/417` xUnit Release + `420/420` Vitest en `72` suites = **`837/837` core**, `oxlint 0/0`, `0` drift EF Core sobre `39` entidades / `67` FKs / `38` migraciones).
-  - `docs/audit/evidencias/SQL_CONCURRENCY_SPEC243_2026-12-08.md`: **`11/11` PASS** (`GOB12SqlConcurrency`, SQL Server 2022 `oneitb23-sql`, mismo SHA `c629460`, `23,20 s`).
-  - `docs/audit/ratificaciones/RATIFICACION_FINAL_SPEC243_2026-12-08.md`: **`APROBADO`** (`5/5` ejes `PASS`, `0` hallazgos `P0`/`P1`; fallback §X.3 `Pool B · Sesión Fresca Aislada Read-Only · Gemini 4 Carbon · Alto`, complementando la ratificación cross-family `Pool A`/`Pool C` de `Specs 230–242`).
-- **Paquete oficial `v3.2` (`882a797` + citas de defensa sincronizadas en `c629460`):**
-  - `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.{docx,pdf}` (`84` págs., `30` figuras APA 7, `38` refs., `SHA-256 PDF: C0E19A7C...51E5C689B`; pendiente acta visual delta `MOD-06` para `v3.2`).
-  - `docs/academic/defense/OneITB23-Defensa.pptx`, `OneITB23-Diapositivas.pdf` (`14` slides), `OneITB23-Paquete-maestro.pdf` y `SIMULACRO_TRIBUNAL_EXPLICADO_DESDE_CERO.md` (citas `archivo:línea` 100 % reconciliadas con `c629460`).
+- **Rama activa y código certificado (Code Freeze):** `release/2026-11-19-etapa-final-code-freeze` (código productivo congelado sin cambios desde `c629460` / `d229baa`; `Specs 230–243` cerradas, recertificadas same-SHA y ratificadas `APROBADO`):
+  - **Pruebas certificadas (`c629460`):** **`837/837` core** (`417` xUnit Release + `420` Vitest en `72` suites) + **`11/11` concurrencia SQL** (`GOB12SqlConcurrency`, SQL Server 2022, reportado por separado), `oxlint 0/0`, `0` drift EF Core sobre **`39` entidades / `67` FKs / `38` migraciones**, alcance funcional **`117/117`**.
+- **Memoria Técnica `v3.7` — CERRADA Y LISTA PARA IMPRENTA (`LG-01`):**
+  - Salida compilada: `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.{pdf,docx}` (**86 páginas**, **0** en blanco, **7** secciones A4 horizontales `P31, P39, P53, P55, P79, P80, P81` con numeración continua `Página 2..86`, **45** enlaces TOC clickeables + marcadores, **31** figuras APA 7).
+  - Hashes `v3.7`: `SHA-256 PDF = 599A179E8B96F07AB947373F70AD084F047C018B2363582E0CB37F1D914D979C` · `SHA-256 DOCX = 489C83559C027696A133BCD2CAD2FEBB665B02514B39A868D53D8D8A7126EF7E`.
+  - **Criterio editorial aprobado (aplicar idéntico a PPTX, Diapositivas y Paquete Maestro):**
+    - Marca visible **`OneITB`** (cero `OneITB23` visible en texto, encabezados o gráficos).
+    - Portada: 2 líneas institucionales (`INSTITUTO SUPERIOR DE FORMACIÓN TÉCNICA N.° 197` / `INSTITUTO TECNOLÓGICO BELTRÁN`), materia en plural (**Prácticas Profesionalizantes III**), 3 autores alfabéticos (`Díaz, Francisco Agustín; Díaz, Leandro Dante; Enríquez, Rodrigo`), `Presentador: Díaz, Francisco Agustín`, `Ciclo lectivo de cursada: 2023 | Año de presentación: 2026`, mesa oficial `Viernes 11 de diciembre de 2026 · 18:00 a 22:00`.
+    - Cero símbolo `§`, cero `"Elaboración propia"`, cero rastros de IA (`SpecKit`, `AGENTS.md`, `ROADMAP.md`, `DEVELOPMENT_LOG`, `Codex`, `Antigravity`, `specs/`), tono técnico humano y natural.
+    - Márgenes simétricos de anillado a doble faz (portada simple faz + cuerpo doble faz): Portrait `82 pt` izq/der (`2,89 cm`), Landscape `80 pt` sup/inf (`2,82 cm`) con H/F a `48 pt` (`1,69 cm`).
+    - Persona ficticia consistente en capturas (`Martín Alejandro Gómez`, `Lucía Fernández`, `Carlos Méndez`), `Figura 25` comparativa `Clean Tech` vs `Tech Noir`, DER `07a/07b/07c` pastel con carriles separados (`18 px`), infografía comercial/institucional `Figura 1`, `Tabla 10` alineada a los 5 `.md` del repo limpio.
 
-## Próximos Pasos Pendientes Antes del Viernes `2026-12-11, 18:00–22:00`
+## Próximo Paso Inmediato (Tras `/compact` -> `Pool C · Claude Sonnet · Alto`, respaldo `Pool A · Codex`)
 
-1. **Git (requiere autorización explícita):** commit + push del archivado documental de recibos/acta `R2` en `feature/2026-12-08-code-clarity-final-polish` y merge hacia `release/2026-11-19-etapa-final-code-freeze` (+ push a `origin`).
-2. **`MOD-06` (Delta Visual Memoria `v3.2`):** inspección visual delta sobre las `84` págs. de `v3_OFICIAL.pdf` antes de imprenta.
-3. **`LG-01`–`LG-05` (Logística Física):** muestra impresa de 2 páginas, 1 copia color encuadernada de las `84` págs., prueba Dell + HDMI y verificación del pendrive offline (`Instalar-OneITB23.cmd` / `Preparar-Kit-Offline.cmd`).
-4. **`DF-08` (Ensayos):** dos ensayos cronometrados presenciales de 20–30 min repasando `SIMULACRO_TRIBUNAL_EXPLICADO_DESDE_CERO.md` y `OneITB23-Paquete-maestro.pdf`.
-5. **`PR-01`–`PR-04`, `PR-06`, `PR-07` (Externos post-defensa):** credenciales reales SMTP, Redis, Cloudinary, cierre tenant Entra ID, observabilidad central y antivirus/CDR (no bloquean la defensa académica controlada).
+1. **Alinear los otros 2 entregables de defensa con `v3.7` (alcance cerrado a `docs/academic/defense/` y `scripts/docs-build/`, sin tocar `API Graphql/` ni `FrontEnd/`):**
+   - Editar fuente única `docs/academic/defense/defense-content.json` (y ajustar layout en `scripts/docs-build/sync-defense-deck.ps1` / `scripts/docs-build/build-master-packet.mjs` solo si hace falta) aplicando el criterio editorial de `v3.7`: marca `OneITB` (sin `23`), `Prácticas Profesionalizantes III`, `Presentador: Díaz, Francisco Agustín`, `2023 | 2026`, cero `§`, cero rastros de IA, y cifras sincronizadas (`86` págs., `31` figuras, `837/837` + `11/11` SQL, `39` entidades / `67` FKs / `38` migraciones, corregir `PR-05` ya cerrado en el Paquete Maestro).
+   - Recompilar y validar con scripts locales (`pdfinfo`/`pdftotext`, `0` páginas en blanco, `0` rastros prohibidos + inspección visual delta):
+     - `docs/academic/defense/OneITB23-Defensa.pptx` + `docs/academic/defense/OneITB23-Diapositivas.pdf` (`scripts/docs-build/sync-defense-deck.ps1`)
+     - `docs/academic/defense/OneITB23-Paquete-maestro.pdf` (`scripts/docs-build/build-master-packet.mjs`)
+   - Si `Pool C` se quedara corto o se requiere doble chequeo `R2`, usar `Pool A · Codex (gpt-6.2-sol / gpt-6.2-astra)` cuya cuota ya está renovada.
+2. **Siguientes hitos (jueves 10/12 y viernes 11/12):**
+   - **Jueves 10/12 (antes de 10:30 AM):** enviar `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf` (`86` págs., portada simple faz + cuerpo doble faz, anillado color) a imprenta (`LG-01`).
+   - **Repositorio limpio sin rastros de IA:** preparar copia limpia basada en el código certificado actual (`c629460`/`d229baa`) conservando solo los 5 `.md` públicos depurados.
+   - **Demo y kit offline (`LG-02`–`LG-05`, `DF-08`):** encender Docker Desktop, correr `scripts/Test-DefenseDemoReadiness.ps1`, repaso ágil 6 roles, armar/verificar pendrive (`Preparar-Kit-Offline.cmd` + `OneITB23_repo.bundle`), prueba Dell + HDMI y ensayo cronometrado 20–25 min.
+   - **Externos post-defensa (no bloquean defensa académica):** `PR-01..04`, `PR-06..07` (`GAP-FILE-01`, `GAP-INFRA-01`, `GAP-OPS-01` explícitos).

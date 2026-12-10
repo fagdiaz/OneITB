@@ -1,18 +1,18 @@
-%%{init: {"theme": "base", "themeVariables": {"edgeLabelBackground": "#ffffff", "lineColor": "#334155"}, "flowchart": {"curve": "step", "nodeSpacing": 36, "rankSpacing": 58, "padding": 18}}}%%
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Segoe UI, Arial, sans-serif", "fontSize": "17px", "edgeLabelBackground": "#ffffff", "lineColor": "#475569"}, "flowchart": {"curve": "step", "nodeSpacing": 20, "rankSpacing": 30, "padding": 12}}}%%
 flowchart TB
     subgraph CLIENT["Cliente Web (SPA)"]
         direction LR
-        UI["React 18 + Tailwind CSS 4<br/>Vite 8"]:::client
-        AUTH["AuthContext + ThemeContext<br/>MSAL PKCE"]:::client
+        UI["React 18 + Tailwind 4<br/>Vite 8"]:::client
+        AUTH["AuthContext + Theme<br/>MSAL PKCE"]:::client
         AP["Apollo Client 3.7<br/>Caché Normalizada"]:::client
         UI --> AP
         AUTH --> AP
     end
 
-    subgraph EDGE["Capa de Entrada y Transporte"]
+    subgraph EDGE["Entrada y Transporte"]
         direction LR
-        HTTP["HTTP Link<br/>(/graphql)"]:::edge
-        WS["GraphQLWsLink<br/>(/graphql WS)"]:::edge
+        HTTP["HTTP Link (/graphql)"]:::edge
+        WS["GraphQLWsLink (WS)"]:::edge
         NG["Nginx / Proxy Vite<br/>Same-Origin"]:::edge
         HTTP --> NG
         WS --> NG
@@ -20,19 +20,19 @@ flowchart TB
 
     subgraph API["Backend ASP.NET Core (.NET 8)"]
         direction TB
-        subgraph API_IN["Adaptadores de Transporte"]
+        subgraph API_IN["Adaptadores"]
             direction LR
             GQL["HotChocolate 14.2<br/>GraphQL (HTTP + WS)"]:::api
-            REST["UploadController REST<br/>(POST /api/upload)"]:::api
+            REST["UploadController REST<br/>(/api/upload + adjuntos)"]:::api
         end
-        subgraph API_CORE["Capa de Dominio y Datos"]
+        subgraph API_CORE["Dominio y Servicios"]
             direction LR
-            SVC["Servicios de Dominio<br/>(Autorización + Reglas)"]:::api
+            SVC["Servicios de Dominio<br/>(RBAC · Negocio)"]:::api
             DL["DataLoaders y<br/>Proyecciones"]:::api
             BG["Background Services<br/>(Outbox / Limpieza)"]:::api
             AUD["Audit Interceptor"]:::api
         end
-        EF["Entity Framework Core 8.0.6<br/>(39 DbSets · 38 Migraciones)"]:::api
+        EF["Entity Framework Core 8.0.6 (39 DbSets · 38 Migraciones)"]:::api
         GQL --> SVC
         GQL --> DL
         REST --> SVC
@@ -42,19 +42,19 @@ flowchart TB
         AUD --> EF
     end
 
-    subgraph DATA["Persistencia e Integraciones Externas"]
+    subgraph DATA["Persistencia e Integraciones"]
         direction LR
-        SQL[("SQL Server 2022<br/>(39 Tablas dbo)")]:::data
-        REDIS[("Redis 7<br/>Pub/Sub Opcional")]:::data
-        ENTRA["Microsoft Entra ID<br/>(OIDC / PKCE)"]:::ext
+        SQL[("SQL Server 2022<br/>(39 Tablas)")]:::data
+        REDIS[("Redis 7<br/>Pub/Sub")]:::data
         FILES["Storage Explícito<br/>Local / Cloudinary"]:::ext
-        SMTP["SMTP / Pickup .eml"]:::ext
-        SIU["Adaptador SIU<br/>(Fail-Closed Mock)"]:::ext
+        ENTRA["Microsoft Entra ID<br/>(OIDC / PKCE)"]:::ext
+        SMTP["SMTP / .eml"]:::ext
+        SIU["Adaptador SIU<br/>(Mock)"]:::ext
     end
 
     AP --> HTTP
     AP --> WS
-    NG -->|"/graphql HTTP y WS"| GQL
+    NG -->|"/graphql HTTP+WS"| GQL
     NG -->|"/api/upload"| REST
 
     EF --> SQL
@@ -64,14 +64,14 @@ flowchart TB
     SVC --> SMTP
     SVC --> SIU
 
-    classDef client fill:#dbeafe,stroke:#1d4ed8,color:#0f172a,stroke-width:1.8px;
-    classDef edge fill:#f1f5f9,stroke:#475569,color:#0f172a,stroke-width:1.8px;
-    classDef api fill:#e0f2fe,stroke:#0369a1,color:#0f172a,stroke-width:1.8px;
-    classDef data fill:#dcfce7,stroke:#15803d,color:#0f172a,stroke-width:1.8px;
-    classDef ext fill:#fef3c7,stroke:#b45309,color:#0f172a,stroke-width:1.8px;
-    style CLIENT fill:#f8fafc,stroke:#93c5fd,stroke-width:1.5px,color:#1e3a8a
-    style EDGE fill:#f8fafc,stroke:#94a3b8,stroke-width:1.5px,color:#334155
-    style API fill:#f8fafc,stroke:#38bdf8,stroke-width:1.5px,color:#0c4a6e
+    classDef client fill:#dbeafe,stroke:#60a5fa,color:#0f172a,stroke-width:1.6px;
+    classDef edge fill:#f1f5f9,stroke:#94a3b8,color:#0f172a,stroke-width:1.6px;
+    classDef api fill:#e0f2fe,stroke:#38bdf8,color:#0f172a,stroke-width:1.6px;
+    classDef data fill:#dcfce7,stroke:#4ade80,color:#0f172a,stroke-width:1.6px;
+    classDef ext fill:#fef3c7,stroke:#fbbf24,color:#0f172a,stroke-width:1.6px;
+    style CLIENT fill:#f8fafc,stroke:#93c5fd,stroke-width:1.4px,color:#1e3a8a
+    style EDGE fill:#f8fafc,stroke:#cbd5e1,stroke-width:1.4px,color:#334155
+    style API fill:#f8fafc,stroke:#7dd3fc,stroke-width:1.4px,color:#0c4a6e
     style API_IN fill:#ffffff,stroke:#bae6fd,stroke-width:1px
     style API_CORE fill:#ffffff,stroke:#bae6fd,stroke-width:1px
-    style DATA fill:#f8fafc,stroke:#86efac,stroke-width:1.5px,color:#14532d
+    style DATA fill:#f8fafc,stroke:#86efac,stroke-width:1.4px,color:#14532d

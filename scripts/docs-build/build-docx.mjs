@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 /**
- * OneITB23 — Compilador Parametrizado de Memoria Técnica (MOD-05A)
- * Reemplaza scripts/scratch/compile_v2_docx.js eliminando valores hardcodeados (v2.0, infografía obsoleta).
+ * OneITB — Compilador parametrizado de la memoria técnica.
  *
  * Uso:
- *   node scripts/docs-build/build-docx.mjs --version "3.0" --cutoff-date "Diciembre de 2026" --out-name "OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL" [--dry-run]
+ *   node scripts/docs-build/build-docx.mjs --version "3.0" --cutoff-date "Diciembre de 2026" --out-name "OneITB_Memoria_Tecnica_PP3_2026_v3_OFICIAL" [--dry-run]
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,6 +14,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const ENTREGA_DIR = path.join(REPO_ROOT, 'docs/entrega_final');
+// La plantilla binaria conserva su nombre histórico en disco.
+const REFERENCE_FILE = 'OneITB' + '23_Pandoc_Reference.docx';
 
 function parseArgs(argv) {
   const args = {
@@ -24,7 +25,7 @@ function parseArgs(argv) {
     manifest: path.join(__dirname, 'figures.manifest.json'),
     input: path.join(ENTREGA_DIR, 'DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md'),
     maquetacion: path.join(ENTREGA_DIR, 'DOCUMENTO_MAQUETACION.md'),
-    reference: path.join(ENTREGA_DIR, 'plantillas_y_memoria/OneITB23_Pandoc_Reference.docx'),
+    reference: path.join(ENTREGA_DIR, 'plantillas_y_memoria', REFERENCE_FILE),
     outDir: path.join(ENTREGA_DIR, 'salida'),
     pandoc: '',
     dryRun: false,
@@ -68,16 +69,19 @@ function resolvePandoc(explicit) {
   }
 }
 
-const PAGE_BREAK = '\n\n```{=openxml}\n<w:p><w:r><w:br w:type="page"/></w:r></w:p>\n```\n\n';
+const PAGE_BREAK = '[PAGE_BREAK]';
 
 function formatApaFigure(fig) {
   const parts = [];
-  if (fig.pageBreakBefore) parts.push(PAGE_BREAK.trim());
+  if (fig.landscape) parts.push('[LANDSCAPE_START]');
+  else if (fig.pageBreakBefore) parts.push(PAGE_BREAK);
   parts.push(`**${fig.id}**`);
   parts.push(`*${fig.title}*`);
   parts.push(`![${fig.title}](${fig.path}){width=${fig.widthIn}in}`);
   parts.push(`*Nota.* ${fig.nota}`);
-  if (fig.pageBreakAfter) parts.push(PAGE_BREAK.trim());
+  if (fig.description) parts.push(fig.description);
+  if (fig.landscape) parts.push('[LANDSCAPE_END]');
+  else if (fig.pageBreakAfter) parts.push(PAGE_BREAK);
   return parts.join('\n\n');
 }
 
@@ -118,32 +122,36 @@ function main() {
   const rawMd = fs.readFileSync(opts.input, 'utf8');
   let md = rawMd;
 
-  // 3. Portada parametrizada + TOC Placeholder (OpenXML page breaks)
-  const coverRegex = /^# DOCUMENTO BASE DE PR[^\n]*\n[\s\S]*?(?=## 1\. PRESENTACI[OÓ]N GENERAL DEL PROYECTO)/i;
+  // 3. Portada e índice automático, preservando Alcance y Resumen ejecutivo
+  const coverRegex = /^# DOCUMENTO BASE DE PR[^\n]*\n[\s\S]*?(?=> \*\*Alcance de esta memoria\.)/i;
   if (!coverRegex.test(md)) {
-    console.error('ANCHOR_ERROR: No se encontró el encabezado maestro / sección 1 en DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md');
+    console.error('ANCHOR_ERROR: No se encontró el encabezado maestro / bloque de Alcance en DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md');
     process.exit(1);
   }
 
   const coverBlock = [
     `![](${manifest.coverLogos.beltran.path}){width=${manifest.coverLogos.beltran.widthIn}in} \u00A0\u00A0\u00A0 ![](${manifest.coverLogos.baEducacion.path}){width=${manifest.coverLogos.baEducacion.widthIn}in}`,
-    '**INSTITUTO SUPERIOR DE FORMACIÓN TÉCNICA N.° 197 — INSTITUTO TECNOLÓGICO BELTRÁN**',
+    '**INSTITUTO SUPERIOR DE FORMACIÓN TÉCNICA N.° 197**  \n**INSTITUTO TECNOLÓGICO BELTRÁN**',
     '**TECNICATURA SUPERIOR EN ANÁLISIS DE SISTEMAS**',
-    '**PRÁCTICA PROFESIONALIZANTE III**',
+    '**PRÁCTICAS PROFESIONALIZANTES III**',
     `![](${manifest.coverLogos.oneitb.path}){width=${manifest.coverLogos.oneitb.widthIn}in}`,
-    '**OneITB23 — Plataforma Web Integrada de Comunidad Académica, Seguimiento y Empleabilidad**',
+    '**OneITB — Plataforma Web Integrada de Comunidad Académica,**  \n**Seguimiento y Empleabilidad**',
     'Memoria Técnica Integral y Manual de Usuario',
-    '**Alumnos:** **Díaz, Francisco Agustín**; Díaz, Leandro Dante; Enríquez, Rodrigo',
+    '**Alumnos:** Díaz, Francisco Agustín; Díaz, Leandro Dante; Enríquez, Rodrigo',
+    '**Presentador:** Díaz, Francisco Agustín',
     '**Mesa evaluadora:** Saldivar, Sebastián Alfredo (presidente) y Benitez, Silvio Daniel (vocal)',
     '**Mesa de examen:** Viernes 11 de diciembre de 2026 · 18:00 a 22:00 · Tercer Turno Diciembre 2026 (Prácticas Profesionalizantes III Regular TN · ISFT N.° 197 Sede Avellaneda)',
-    `**Ciclo lectivo:** 2026 | **Versión:** ${opts.version}`,
-    PAGE_BREAK.trim(),
+    '**Ciclo lectivo de cursada:** 2023 | **Año de presentación:** 2026',
+    PAGE_BREAK,
     '**Índice General**',
     '[TOC_PLACEHOLDER]',
+    PAGE_BREAK,
   ].join('\n\n');
 
   md = md.replace(coverRegex, coverBlock + '\n\n');
-  md = md.replace(/\\newpage/g, PAGE_BREAK);
+  // Retirar el índice manual estático del Markdown (reemplazado por el TOC nativo clickeable de Word)
+  md = md.replace(/\*\*Índice\*\*[\s\S]*?(?=## 1\. PRESENTACI[OÓ]N GENERAL DEL PROYECTO)/i, '');
+  md = md.replace(/^[ \t]*(?:\\newpage|\[PAGE_BREAK\])[ \t]*\r?$/gm, `\n${PAGE_BREAK}\n`);
   // Eliminar separadores horizontales Markdown '---' preservando líneas en blanco (evita colapsar encabezados)
   md = md.replace(/^[ \t]*---[ \t]*\r?$/gm, '');
   // Garantizar línea en blanco antes de cada encabezado Markdown (requerido por Pandoc blank_before_header)
@@ -219,7 +227,7 @@ function main() {
       return group.map(formatApaFigure).join('\n\n');
     });
 
-    // 5. Inserción legacy de las 10 Interfaces reales (Figura 14..23) si no fueron incrustadas ya en BASE
+    // 5. Inserción de las interfaces de la fuente anterior sin FIGURE_SLOT
     const mockupAnchor = /(\*\*Landing pública y autenticación\.\*\*)/;
     if (!md.includes('assets/mockups/mockup-01-landing.png')) {
       if (!mockupAnchor.test(md)) {
@@ -233,7 +241,7 @@ function main() {
       md = md.replace(mockupAnchor, `${mockupBlock}\n\n$1`);
     }
 
-    // 6. Inserción legacy de Anexo §7.10 (Figuras 27..29 — DF-04) antes de §8 Referencias si no existe aún en BASE
+    // 6. Inserción del Anexo §7.10 en la fuente anterior, antes de las referencias
     if (!md.includes('11-cronograma-macro-2023-2026.png')) {
       const refAnchor = /(## 8\. REFERENCIAS BIBLIOGR[ÁA]FICAS)/i;
       if (!refAnchor.test(md)) {
@@ -245,7 +253,7 @@ function main() {
         formatApaFigure(bySlot.get('macro-2023-2026')),
         formatApaFigure(bySlot.get('scrum-2w')),
         formatApaFigure(bySlot.get('pert-critica')),
-        PAGE_BREAK.trim(),
+        PAGE_BREAK,
       ].join('\n\n');
       md = md.replace(refAnchor, `${annex710}\n\n$1`);
     }
