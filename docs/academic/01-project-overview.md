@@ -7,7 +7,7 @@
 | **Institución de referencia** | Instituto Tecnológico Beltrán |
 | **Espacio curricular** | Práctica Profesionalizante III |
 | **Tipo de solución** | Red social académica y Bolsa de Trabajo institucional |
-| **Estado documental** | Resumen académico derivado, revisado en diciembre de 2026 (`v3.2`, `837/837` + `11/11` SQL) |
+| **Estado documental** | Resumen académico derivado, revisado en diciembre de 2026 (Memoria `v3.7` de 86 páginas A4 y 31 figuras APA 7, `837/837` + `11/11` SQL) |
 | **Estado técnico de referencia** | Release Candidate académico; core Feature Complete y Code Freeze operativo local |
 
 Este documento ofrece una introducción ejecutiva al proyecto. No reemplaza el contrato
@@ -193,14 +193,11 @@ La formulación recomendada para la defensa es:
 > aceptación productiva de proveedores externos, observabilidad y controles operativos
 > permanece como evolución posterior.
 
-La suite automatizada de pruebas vigente acredita **`837/837` pruebas core automáticas**
-(**`417`** pruebas backend xUnit Release y **`420`** pruebas frontend Vitest en `72` suites,
-`oxlint 0/0`) más **`11/11` pruebas opt-in de concurrencia SQL** (`GOB12SqlConcurrency` en
-SQL Server 2022) certificadas sobre el SHA limpio `305fe2b` (archivado en `55156ca` bajo
-**Constitución `v2.1.0`** en `PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json` y
-`SQL_CONCURRENCY_MOD08_2026-12-02.md`), con 39 `DbSet`s / 67 FKs / 38 migraciones EF Core
-sin drift. Esta línea base evoluciona sobre los cortes históricos `829` (`1b92b58`), `803`
-(`6cd5295`) y `785` (tag `v1.0.0-rc` sobre `d806822` / código `37ed360`).
+La regresión core recertificada en `c629460` dio **837/837** (`417` xUnit Release y `420` Vitest en `72` suites).
+La suite de concurrencia `GOB12SqlConcurrency` dio **11/11** en SQL Server 2022 sobre el mismo SHA.
+Se registraron 39 entidades, 67 FKs y 38 migraciones sin deriva. El manifiesto del candidato conserva la
+certificación previa de `305fe2b`, archivada en `55156ca`, y los cortes `829` (`1b92b58`), `803`
+(`6cd5295`) y `785` (`v1.0.0-rc` sobre `d806822`, código `37ed360`).
 
 La defensa planificada para el 7 de agosto de 2026 no se realizó: la documentación final,
 el refinamiento/cierre y la auditoría manual no llegaron a completarse a tiempo. La fecha permanece
@@ -213,8 +210,8 @@ como antecedente histórico; no hubo versión presentada en esa fecha. La convoc
 - Compuertas CF-01 a CF-05 completadas y certificadas (incluyendo la línea base automatizada, el recorrido en vivo de los seis roles institucionales en CF-04 y la validación en tiempo real multi-sesión unmocked en CF-05).
 - Compuerta técnica de congelamiento CF-06 consolidada: tag histórico `v1.0.0-rc` registrado localmente sobre `d806822` (candidato inmutable `37ed360`) y publicado en el repositorio remoto `origin` (objeto `9faddd9`, ratificado el 18/11/2026).
 - Convocatoria formal de la mesa evaluadora aceptada en SIU Guaraní: **viernes 11 de diciembre de 2026, 18:00 a 22:00** (Tercer Turno Diciembre 2026 · PP3 Regular TN · ISFT N.º 197 Sede Avellaneda).
-- Producción material de la memoria para la mesa (`v3.2`, 84 págs., 30 figuras APA 7, 38 referencias en `882a797`; edición previa `v3.0` de 73 págs. auditada PASS en `MOD-06`; resta delta visual `v3.2` y muestra física A4 `LG-01`).
-- Diapositivas y Paquete Maestro de defensa sincronizados bajo `DF-07` (`OneITB23-Defensa.pptx`, `OneITB23-Diapositivas.pdf` y `OneITB23-Paquete-maestro.pdf` alineados con `420` Vitest / `417` xUnit / `11/11` SQL / `38` migraciones).
+- Memoria Técnica `v3.7` de 86 páginas A4 y 31 figuras APA 7. El recibo identifica el DOCX y el PDF del 09/12/2026. Siguen pendientes el acta visual de esta edición y la muestra física `LG-01`. La revisión de las 73 páginas de `v3.0` corresponde al corte anterior documentado en `MOD-06`.
+- Presentación de 18 diapositivas (`OneITB-Defensa.pptx`, `OneITB-Defensa.ppt` y `OneITB-Diapositivas.pdf`). El Paquete Maestro de 18 páginas A4 incluye los 18 bloques del guion de 24 minutos y 20 preguntas con sus respuestas.
 - Ensayos orales cronometrados con banco de preguntas y contingencias (`DF-08`).
 
 ### Brechas técnicas que impiden afirmar producción plena

@@ -2,8 +2,8 @@
 .SYNOPSIS
   Exporta un PPTX de defensa a PowerPoint clasico y PDF.
 .DESCRIPTION
-  Verifica 14 laminas en formato 16:9, conserva el PPTX fuente,
-  publica ambos PDF con contenido identico e informa sus SHA-256.
+  Verifica la cantidad de laminas de defense-content.json en formato 16:9, conserva el PPTX fuente,
+  publica el PPT y el PDF e informa sus SHA-256.
   DryRun muestra el plan y funciona antes de generar el PPTX.
 #>
 [CmdletBinding()]
@@ -22,10 +22,12 @@ $srcPptx = if ([IO.Path]::IsPathRooted($SourcePptxPath)) {
 }
 $dstPpt = Join-Path $defenseDir "OneITB-Defensa.ppt"
 $dstPdf = Join-Path $defenseDir "OneITB-Diapositivas.pdf"
-$compatPdf = Join-Path $defenseDir "OneITB23-Diapositivas.pdf"
 $ppSaveAsPresentation = 1
 $ppSaveAsPDF = 32
-$expectedSlides = 14
+$contentPath = Join-Path $defenseDir "defense-content.json"
+$defenseContent = Get-Content -LiteralPath $contentPath -Raw -Encoding UTF8 | ConvertFrom-Json
+$expectedSlides = $defenseContent.slides.Count
+if ($expectedSlides -lt 1) { throw "defense-content.json no contiene laminas." }
 
 if ([IO.Path]::GetExtension($srcPptx) -ne ".pptx") {
   throw "El archivo fuente debe tener extension .pptx: $srcPptx"
@@ -42,7 +44,6 @@ if ($DryRun) {
     PptSaveAsFormat  = $ppSaveAsPresentation
     OutPdf           = $dstPdf
     PdfSaveAsFormat  = $ppSaveAsPDF
-    CompatibilityPdf = $compatPdf
     ComCleanupStatus = "NOT_STARTED"
   } | ConvertTo-Json
   return
@@ -144,13 +145,8 @@ try {
 
   [IO.File]::Copy($stagePpt, $dstPpt, $true)
   [IO.File]::Copy($stagePdf, $dstPdf, $true)
-  [IO.File]::Copy($dstPdf, $compatPdf, $true)
   $pptHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $dstPpt).Hash
   $pdfHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $dstPdf).Hash
-  $compatHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $compatPdf).Hash
-  if ($compatHash -ne $pdfHash) {
-    throw "Las dos copias del PDF tienen SHA-256 distintos."
-  }
 } finally {
   [IO.File]::Delete($stagePpt)
   [IO.File]::Delete($stagePdf)
@@ -168,6 +164,4 @@ try {
   PptSha256              = $pptHash
   OutPdf                 = $dstPdf
   PdfSha256              = $pdfHash
-  CompatibilityPdf       = $compatPdf
-  CompatibilityPdfSha256 = $compatHash
 } | ConvertTo-Json

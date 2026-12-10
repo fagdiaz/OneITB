@@ -1,20 +1,20 @@
 ﻿{
-    "Timestamp":  "2026-12-09T23:28:08-03:00",
+    "Timestamp":  "2026-12-10T13:10:08-03:00",
     "Version":  "3.7",
-    "CutoffDate":  "2026-12-09",
+    "CutoffDate":  "2026-12-10",
     "Mode":  "OFFICIAL",
     "EditorialAuditStatus":  "PENDIENTE_ACTAS_VISUALES_MOD06",
     "GitBranch":  "release/2026-11-19-etapa-final-code-freeze",
-    "GitHeadSha":  "d229baad536743ac9a639b6e0e34db066e1b3797",
+    "GitHeadSha":  "7313fa9f33e7b49441802df31929613f8708e74b",
     "WorkingTreeClean":  false,
-    "CommandInvoked":  "scripts/docs-build/build-all.ps1 -Version \"3.7\" -CutoffDate \"2026-12-09\" -OutName \"OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL\"",
+    "CommandInvoked":  "scripts/docs-build/build-all.ps1 -Version \"3.7\" -CutoffDate \"2026-12-10\" -OutName \"OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL\"",
     "NodeVersion":  "v22.13.0",
     "PandocVersion":  "3.10",
     "OfficeVersion":  "16.0 (build 16.0.20625)",
     "ComCleanupStatus":  "RELEASED_AND_GC_COLLECTED",
     "Inputs":  {
                    "DocumentoBasePath":  "F:\\React\\OneITB23\\docs\\entrega_final\\DOCUMENTO_BASE_PRACTICA_PROFESIONAL.md",
-                   "DocumentoBaseSha256":  "BCC8BFB72ABB4D6B1B3320AB8070347C7CA71DC225830DF4A47DC5D04554FE67",
+                   "DocumentoBaseSha256":  "6D212296A6E1E1AB40D565C56CD5171137CCF5CD5742449886E5D38D7BDD8815",
                    "FiguresManifestPath":  "F:\\React\\OneITB23\\scripts\\docs-build\\figures.manifest.json",
                    "FiguresManifestSha256":  "A2CE2724CC4D86CED0A27C1DAA21012F3D664654D7B0983197967A7BDD916F15",
                    "ReferencePath":  "F:\\React\\OneITB23\\docs\\entrega_final\\plantillas_y_memoria\\OneITB23_Pandoc_Reference.docx",
@@ -23,7 +23,7 @@
     "ReferenceSha256":  "FC2C09463DA7D508B99A6C15E4934EDBACF31CA95CA5A49169DE9D47C0093DD2",
     "Pages":  86,
     "DocxPath":  "F:\\React\\OneITB23\\docs\\entrega_final\\salida\\OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx",
-    "DocxSha256":  "489C83559C027696A133BCD2CAD2FEBB665B02514B39A868D53D8D8A7126EF7E",
+    "DocxSha256":  "203C25E8A9A9978CA6F284764084B95B5CC4B6732B368AE48C4C363846677555",
     "PdfPath":  "F:\\React\\OneITB23\\docs\\entrega_final\\salida\\OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf",
-    "PdfSha256":  "599A179E8B96F07AB947373F70AD084F047C018B2363582E0CB37F1D914D979C"
+    "PdfSha256":  "DA4282C93A7D2F28CFD1D4A5FD45C493D5CA73C27F7AD7C9913EC92B5DA4A730"
 }

@@ -1,4 +1,4 @@
-import { copyFile, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,7 +6,6 @@ import { fileURLToPath } from 'node:url';
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const DEFENSE_DIR = path.join(REPO_ROOT, 'docs', 'academic', 'defense');
 const OUTPUT = path.join(DEFENSE_DIR, 'OneITB-Defensa.pptx');
-const COMPAT_OUTPUT = path.join(DEFENSE_DIR, 'OneITB23-Defensa.pptx');
 const ASSET_ROOT = path.join(REPO_ROOT, 'docs', 'entrega_final');
 const DEFENSE_ASSET_ROOT = path.join(DEFENSE_DIR, 'assets');
 const PPTXGENJS_FALLBACK = 'C:\\Users\\Fran\\.gemini\\antigravity\\brain\\d51f306c-b29e-402e-a3f4-8ddcc107e29c\\scratch\\pptx-tools\\node_modules\\pptxgenjs';
@@ -17,14 +16,19 @@ const RIGHT = 12.78;
 const CONTENT_WIDTH = RIGHT - LEFT;
 const TOP = 1.45;
 const BOTTOM = 6.84;
-const SLIDE_COUNT = 14;
+const SLIDE_COUNT = 18;
+const SPEECH_SECONDS = 24 * 60;
 const FONT = 'Segoe UI';
-const FOOTER = 'OneITB · ISFT N.º 197 — Instituto Tecnológico Beltrán · Prácticas Profesionalizantes III';
+const INSTITUTION = 'ISFT N.º 197 — Instituto Tecnológico Beltrán';
+const COURSE = 'Prácticas Profesionalizantes III';
+const EXAM_SCHEDULE = 'Viernes 11 de diciembre de 2026 · 18:00–22:00';
+const AUTHORS = ['Díaz, Francisco Agustín', 'Díaz, Leandro Dante', 'Enríquez, Rodrigo'];
+const FOOTER = `OneITB · ${INSTITUTION} · ${COURSE}`;
 
 // Paleta única clara: lienzo alabastro, azul marino institucional y acentos calmados (apta para proyector e impresión).
 const LIGHT = {
   bg: 'F8FAFC', card: 'FFFFFF', line: 'CBD5E1', title: '0F294A', text: '334155',
-  blue: '1D4ED8', cyan: '0284C7', teal: '0D9488', tealText: '0F766E', tealSoft: 'E6F7F5',
+  blue: '1D4ED8', cyan: '0284C7', teal: '0D9488', tealText: '0F766E', tealSoft: 'F0FDF4',
   sky: 'E0F2FE', skyText: '0369A1', amber: 'FEF3C7', amberText: 'B45309', paleBlue: 'EFF6FF',
   badge: 'DBEAFE', chrome: 'F1F5F9', inset: 'E2E8F0',
 };
@@ -32,6 +36,7 @@ const SHADOW = { type: 'outer', color: '0F294A', opacity: 0.10, blur: 4, angle: 
 
 const ASSETS = {
   oneitb: ['assets/logo-oneitb.png', 456, 187],
+  oneitbHd: ['logo-oneitb-hd.png', 1860, 748, DEFENSE_ASSET_ROOT],
   beltran: ['assets/logo-beltran-oficial.jpg', 772, 331],
   ba: ['assets/logo-ba-educacion.jpg', 1626, 381],
   infographic: ['assets/oneitb-infografia-v3.png', 2480, 3508],
@@ -67,14 +72,14 @@ const SCREEN_CLOCKS = {
 const SECTIONS = [
   'DEFENSA ACADÉMICA', 'PROPUESTA DE VALOR', 'EXPERIENCIA VISUAL', 'IDENTIDAD Y ROLES',
   'ARQUITECTURA', 'MODELO DE DATOS', 'MUESTRA DEL SISTEMA', 'MUESTRA DEL SISTEMA',
-  'MUESTRA DEL SISTEMA', 'MUESTRA DEL SISTEMA', 'MUESTRA DEL SISTEMA', 'CALIDAD Y PRUEBAS',
-  'DESPLIEGUE Y ALCANCE', 'CIERRE',
+  'MUESTRA DEL SISTEMA', 'MUESTRA DEL SISTEMA', 'MUESTRA DEL SISTEMA', 'MUESTRA DEL SISTEMA',
+  'MUESTRA DEL SISTEMA', 'CALIDAD Y PRUEBAS', 'DESPLIEGUE',
+  'ALCANCE OPERATIVO', 'DEMOSTRACIÓN', 'CIERRE',
 ];
-// El build final exige el DER; el dry run también permite validar la lámina antes de regenerarlo.
-const PENDING_RENDER = new Set(['derFull']);
-const PILL_COUNTS = new Map([[2, 4], [3, 3], [4, 3], [5, 3], [6, 4], [7, 3], [9, 3], [10, 3], [11, 3], [12, 3], [14, 2]]);
-const FORBIDDEN_TERMS = /\u00a7|Elaboración propia|ROADMAP\.md|DEVELOPMENT_LOG|SpecKit|AGENTS\.md|Práctica Profesionalizante\s|OneITB(?:23)/iu;
+const PILL_COUNTS = [3, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 2, 2, 0];
+const FORBIDDEN_TERMS = /\u00a7|Elaboración propia|ROADMAP\.md|DEVELOPMENT_LOG|SpecKit|AGENTS\.md|Práctica Profesionalizante\s|OneITB23|\bv3\.\d+\b|\b(?:ChatGPT|Codex|Gemini|Claude|OpenAI|Inteligencia artificial)\b/iu;
 const VISIBLE_TIME = /\b\d{1,2}:\d{2}\b/u;
+const slideGeometry = new WeakMap();
 
 function loadPptxGenJS() {
   const require = createRequire(import.meta.url);
@@ -116,28 +121,19 @@ function imageDimensions(bytes) {
   throw new Error('Encabezado PNG o JPEG inválido.');
 }
 
-async function loadAssets(dryRun = false) {
-  // loadAssets: ASSETS -> valida dimensiones -> mapa de imágenes con ratio
+async function loadAssets() {
+  // Activo de ASSETS -> valida dimensiones de origen -> conserva el ratio medido
   const entries = await Promise.all(Object.entries(ASSETS).map(async ([key, [relativePath, width, height, root = ASSET_ROOT]]) => {
     const filePath = path.join(root, relativePath);
     try {
       const measured = imageDimensions(await readFile(filePath));
       if (measured[0] !== width || measured[1] !== height) {
-        const dimensions = `dimensiones ${measured.join(' × ')}; se esperaban ${width} × ${height}`;
-        if (dryRun && key === 'derFull' && measured[0] === 3200 && measured[1] === 1360) {
-          console.warn(`Aviso (--dry-run): ${relativePath} conserva el render anterior (${dimensions}).`);
-        } else {
-          throw new Error(dimensions);
-        }
+        throw new Error(`dimensiones ${measured.join(' × ')}; se esperaban ${width} × ${height}`);
       }
+      return [key, { key, filePath, ratio: measured[0] / measured[1] }];
     } catch (error) {
-      if (dryRun && error.code === 'ENOENT' && PENDING_RENDER.has(key)) {
-        console.warn(`Aviso (--dry-run): ${relativePath} aún no fue renderizado; el build normal lo exige.`);
-      } else {
-        throw new Error(`${relativePath}: ${error.message}`, { cause: error });
-      }
+      throw new Error(`${relativePath}: ${error.message}`, { cause: error });
     }
-    return [key, { key, filePath, ratio: width / height }];
   }));
   return Object.fromEntries(entries);
 }
@@ -155,50 +151,53 @@ function requireRows(rows, field, columns, count) {
 
 function validateContent(data) {
   requireRows(data.slides, 'slides', 7, SLIDE_COUNT);
-  requireRows(data.speech, 'speech', 4);
+  requireRows(data.speech, 'speech', 4, SLIDE_COUNT);
   requireRows(data.qa, 'qa', 3, 20);
   const hasText = (value) => typeof value === 'string' && value.trim().length > 0;
   const hasLabels = (value, count) => {
-    const labels = value.split('|');
+    const labels = value.length ? value.split('|') : [];
     return labels.length === count && labels.every(hasText);
   };
   data.slides.forEach((row, index) => {
-    if (!row.slice(0, 6).every(hasText) || typeof row[6] !== 'string') {
+    if (![row[0], row[1], ...row.slice(3, 6)].every(hasText)
+      || typeof row[2] !== 'string' || typeof row[6] !== 'string') {
       throw new Error(`Campos incompletos en la lámina ${index + 1}.`);
     }
-    if (row.some((value) => FORBIDDEN_TERMS.test(value) || VISIBLE_TIME.test(value))) {
+    if ([row[0], row[1], row[2], row[6]].some((value) => FORBIDDEN_TERMS.test(value) || VISIBLE_TIME.test(value))) {
       throw new Error(`Texto fuera de pauta en slides[${index}].`);
     }
-    const expected = PILL_COUNTS.get(index + 1);
-    if (expected && !hasLabels(row[2], expected)) throw new Error(`Se esperaban ${expected} rótulos en la lámina ${index + 1}.`);
+    const expected = PILL_COUNTS[index];
+    if (!hasLabels(row[2], expected)) throw new Error(`Se esperaban ${expected} rótulos en la lámina ${index + 1}.`);
   });
-  if (!hasLabels(data.slides[SLIDE_COUNT - 1][6], 4)) throw new Error('El cierre debe incluir cuatro pasos de demostración.');
-  if (!data.qa.every((row) => row.every(hasText))) throw new Error('El banco de preguntas tiene campos vacíos.');
+  if (!hasLabels(data.slides[16][6], 4)) throw new Error('La lámina 17 debe incluir cuatro pasos de demostración.');
+  if (data.slides[17][0] !== 'Muchas gracias' || data.slides[17][1] !== `${COURSE} · ${INSTITUTION}`
+    || data.slides[17][6] !== '') {
+    throw new Error('La lámina 18 debe estar dedicada al agradecimiento.');
+  }
+  const obsoleteCount = /\b(?:14 diapositivas|30 figuras)\b/iu;
+  if (!data.qa.every((row) => row.every((value) => hasText(value) && !obsoleteCount.test(value)))) {
+    throw new Error('El banco de preguntas tiene campos vacíos o cifras desactualizadas.');
+  }
 
-  const notes = Array.from({ length: SLIDE_COUNT }, () => []);
-  let previousSlide = 0;
+  const seconds = (value) => {
+    const [min, sec] = value.split(':').map(Number);
+    return sec < 60 ? min * 60 + sec : NaN;
+  };
   let elapsed = 0;
-  for (const [slideNumber, heading, cue, spoken] of data.speech) {
-    if (!Number.isInteger(slideNumber) || slideNumber < 1 || slideNumber > SLIDE_COUNT || slideNumber < previousSlide
-      || ![heading, cue, spoken].every(hasText) || FORBIDDEN_TERMS.test(`${heading} ${cue} ${spoken}`)) {
-      throw new Error(`Bloque de guion inválido para la lámina ${slideNumber}.`);
+  const notes = data.speech.map(([slideNumber, heading, cue, spoken], index) => {
+    if (slideNumber !== index + 1 || ![heading, cue, spoken].every(hasText)
+      || FORBIDDEN_TERMS.test(`${heading} ${cue} ${spoken}`)) {
+      throw new Error(`Bloque de guion inválido para la lámina ${index + 1}.`);
     }
     const match = cue.match(/^Ritmo (\d{1,2}:\d{2})–(\d{1,2}:\d{2}) min\./u);
     if (!match) throw new Error(`Falta el ritmo del bloque de la lámina ${slideNumber}.`);
-    const seconds = (value) => {
-      const [min, sec] = value.split(':').map(Number);
-      return sec < 60 ? min * 60 + sec : NaN;
-    };
     const start = seconds(match[1]);
     const end = seconds(match[2]);
     if (start !== elapsed || !(end > start)) throw new Error(`Ritmo discontinuo en la lámina ${slideNumber}.`);
-    notes[slideNumber - 1].push(`${heading}\n${cue}\n\n${spoken}`);
-    previousSlide = slideNumber;
     elapsed = end;
-  }
-  if (notes.some((blocks) => blocks.length === 0) || elapsed < 22 * 60 || elapsed > 25 * 60) {
-    throw new Error('El guion debe cubrir las 14 láminas y durar entre 22 y 25 minutos.');
-  }
+    return `${heading}\n${cue}\n\n${spoken}`;
+  });
+  if (elapsed !== SPEECH_SECONDS) throw new Error('El guion debe durar exactamente 24 minutos.');
   return { notes, durationSeconds: elapsed };
 }
 
@@ -209,20 +208,36 @@ function checkBounds({ x, y, w, h }, label) {
   }
 }
 
-function text(slide, value, box, options = {}) {
-  if (typeof value !== 'string' || FORBIDDEN_TERMS.test(value) || VISIBLE_TIME.test(value)) {
+function place(slide, kind, box, label) {
+  // Elemento visible -> comprueba límites y cruces no intencionales -> registra caja
+  checkBounds(box, label);
+  const geometry = slideGeometry.get(slide);
+  const peers = kind === 'panels' ? geometry.panels : [...geometry.text, ...geometry.images];
+  const overlap = peers.find(({ x, y, w, h }) =>
+    Math.min(x + w, box.x + box.w) - Math.max(x, box.x) > 1e-6
+    && Math.min(y + h, box.y + box.h) - Math.max(y, box.y) > 1e-6);
+  if (overlap) throw new Error(`Lámina ${geometry.number}: «${label}» se cruza con «${overlap.label}».`);
+  geometry[kind].push({ ...box, label });
+}
+
+function text(slide, value, box, { small = false, ...options } = {}) {
+  const fontSize = options.fontSize ?? 10.5;
+  // El horario oficial es una hora de reloj. El ritmo de exposición va en las notas.
+  if (typeof value !== 'string' || FORBIDDEN_TERMS.test(value)
+    || VISIBLE_TIME.test(value.replace(EXAM_SCHEDULE, ''))) {
     throw new Error(`Texto visible fuera de pauta: ${value}`);
   }
-  checkBounds(box, value);
-  slide?.addText(value, {
-    ...box, fontFace: FONT, fontSize: 10.5, color: LIGHT.title, margin: 0, valign: 'top',
+  if (fontSize < (small ? 9.5 : 10.5)) throw new Error(`Tipografía demasiado pequeña: ${value}`);
+  place(slide, 'text', box, value);
+  slide.addText?.(value, {
+    ...box, fontFace: FONT, fontSize, color: LIGHT.title, margin: 0, valign: 'top',
     ...options,
   });
 }
 
 function shape(slide, type, box, options) {
   checkBounds(box, type);
-  slide?.addShape(type, { ...box, ...options });
+  slide.addShape?.(type, { ...box, ...options });
 }
 
 function fill(slide, color, box, type = 'rect') {
@@ -234,6 +249,7 @@ function rule(slide, color, x, y, w) {
 }
 
 function panel(slide, box, theme, { border = theme.line, background = theme.card, shadow = true } = {}) {
+  place(slide, 'panels', box, 'tarjeta');
   shape(slide, 'roundRect', box, {
     rectRadius: 0.14,
     line: { color: border, width: 0.8 },
@@ -242,9 +258,9 @@ function panel(slide, box, theme, { border = theme.line, background = theme.card
   });
 }
 
-function pill(slide, label, { x, y, w, h = 0.30 }, theme, { background = theme.badge, color = theme.blue, fontSize = 9 } = {}) {
+function pill(slide, label, { x, y, w, h = 0.30 }, theme, { background = theme.badge, color = theme.blue, fontSize = 9.5 } = {}) {
   fill(slide, background, { x, y, w, h }, 'roundRect');
-  text(slide, label, { x: x + 0.05, y, w: w - 0.10, h }, { color, fontSize, bold: true, align: 'center', valign: 'mid' });
+  text(slide, label, { x: x + 0.05, y, w: w - 0.10, h }, { color, fontSize, small: true, bold: true, align: 'center', valign: 'mid' });
 }
 
 function containedBox(ratio, { x, y, w, h }) {
@@ -255,23 +271,23 @@ function containedBox(ratio, { x, y, w, h }) {
 
 function addContainedImage(slide, imgPath, ratio, area) {
   const box = containedBox(ratio, area);
-  checkBounds(box, imgPath);
-  slide?.addImage({ path: imgPath, ...box });
+  place(slide, 'images', box, path.basename(imgPath));
+  slide.addImage?.({ path: imgPath, ...box });
   return box;
 }
 
 function addBrowserMockup(slide, imgPath, ratio, { x, y, w, h, url, caption }) {
   const theme = LIGHT;
   const padding = 0.12;
-  const barHeight = 0.26;
-  const captionHeight = caption ? 0.31 : 0;
+  const barHeight = 0.25;
+  const captionHeight = caption ? 0.30 : 0;
   panel(slide, { x, y, w, h }, theme);
   fill(slide, theme.chrome, { x: x + padding, y: y + padding, w: w - 2 * padding, h: barHeight }, 'roundRect');
-  ['EF4444', 'F59E0B', '10B981'].forEach((color, index) => {
+  [theme.line, theme.blue, theme.teal].forEach((color, index) => {
     fill(slide, color, { x: x + 0.23 + 0.115 * index, y: y + padding + 0.09, w: 0.075, h: 0.075 }, 'ellipse');
   });
   pill(slide, url, { x: x + 0.67, y: y + padding + 0.025, w: w - 1.34, h: 0.21 }, theme, {
-    background: theme.inset, color: theme.text, fontSize: 8,
+    background: theme.inset, color: theme.text,
   });
   const image = addContainedImage(slide, imgPath, ratio, {
     x: x + padding, y: y + padding + barHeight + 0.09, w: w - 2 * padding,
@@ -279,7 +295,7 @@ function addBrowserMockup(slide, imgPath, ratio, { x, y, w, h, url, caption }) {
   });
   if (caption) {
     text(slide, caption, { x: x + 0.18, y: y + h - 0.34, w: w - 0.36, h: 0.21 }, {
-      fontSize: 9.5, color: theme.text, bold: true, align: 'center',
+      fontSize: 10.5, color: theme.text, bold: true, align: 'center',
     });
   }
   return image;
@@ -293,7 +309,7 @@ function addDiagramCard(slide, imgPath, ratio, { x, y, w, h, caption, padding = 
   });
   if (caption) {
     text(slide, caption, { x: x + 0.16, y: y + h - 0.33, w: w - 0.32, h: 0.21 }, {
-      fontSize: 9.5, color: LIGHT.text, bold: true, align: 'center',
+      fontSize: 10.5, color: LIGHT.text, bold: true, align: 'center',
     });
   }
   return image;
@@ -321,22 +337,12 @@ function normalizeRegistrationTitle(slide, image) {
   fill(slide, '0F172A', imageRegion(image, 'registration', [110, 23, 27, 29]));
 }
 
-function normalizeCvCourse(slide, image) {
-  // Corrige la denominación institucional del ejemplo sin modificar el PNG.
-  const fragments = [
-    ['Prácticas', [1970, 2527, 165, 41], [1970, 2510, 255, 75]],
-    ['Profesionalizantes III.', [175, 2573, 373, 36], [175, 2557, 490, 73]],
-  ];
-  for (const [label, mask, box] of fragments) {
-    fill(slide, 'FFFFFF', imageRegion(image, 'cv', mask));
-    text(slide, label, imageRegion(image, 'cv', box), { color: '000000', fontSize: image.h * 72 * 40 / 3580, valign: 'mid' });
-  }
-}
-
 function slideFrame(slide, number, [title, subtitle], theme) {
-  if (slide) slide.background = { color: theme.bg };
+  slide.background = { color: theme.bg };
+  if (number === SLIDE_COUNT) return;
   fill(slide, theme.blue, { x: 0, y: 0, w: WIDTH, h: 0.06 });
-  pill(slide, SECTIONS[number - 1], { x: LEFT, y: 0.23, w: 2.44, h: 0.29 }, theme, { fontSize: 8.5 });
+  const frameFontSize = number === 16 ? 10.5 : 9.5;
+  pill(slide, SECTIONS[number - 1], { x: LEFT, y: 0.23, w: 2.44, h: 0.29 }, theme, { fontSize: frameFontSize });
   text(slide, 'OneITB', { x: RIGHT - 1.35, y: 0.21, w: 1.35, h: 0.32 }, {
     color: theme.title, fontSize: 13, bold: true, align: 'right',
   });
@@ -349,31 +355,26 @@ function slideFrame(slide, number, [title, subtitle], theme) {
     });
   }
   rule(slide, theme.line, LEFT, 6.98, CONTENT_WIDTH);
-  text(slide, FOOTER, { x: LEFT, y: 7.06, w: 10.75, h: 0.21 }, { color: theme.text, fontSize: 8.5 });
+  text(slide, FOOTER, { x: LEFT, y: 7.06, w: 10.75, h: 0.21 }, { color: theme.text, fontSize: frameFontSize, small: true });
   text(slide, `${String(number).padStart(2, '0')} / ${SLIDE_COUNT}`, { x: RIGHT - 0.91, y: 7.06, w: 0.91, h: 0.21 }, {
-    color: theme.title, fontSize: 9, bold: true, align: 'right',
+    color: theme.title, fontSize: frameFontSize, small: true, bold: true, align: 'right',
   });
 }
 
-function detailCard(slide, { x, y, w, h }, title, body, { theme = LIGHT, accent = theme.blue, number, border, background } = {}) {
-  panel(slide, { x, y, w, h }, theme, { border, background });
-  const titleX = x + (number ? 0.71 : 0.24);
-  if (number) {
-    pill(slide, number, { x: x + 0.20, y: y + 0.19, w: 0.37, h: 0.29 }, theme);
-  } else {
-    fill(slide, accent, { x: x + 0.24, y: y + 0.19, w: 0.34, h: 0.035 });
-  }
-  text(slide, title, { x: titleX, y: y + 0.27, w: x + w - titleX - 0.18, h: 0.22 }, {
-    color: theme.title, fontSize: 11, bold: true, objectName: 'Panel heading',
+function detailCard(slide, { x, y, w, h }, title, body, { accent = LIGHT.blue, border, background } = {}) {
+  panel(slide, { x, y, w, h }, LIGHT, { border, background });
+  fill(slide, accent, { x: x + 0.21, y: y + 0.15, w: 0.32, h: 0.035 });
+  text(slide, title, { x: x + 0.21, y: y + 0.24, w: w - 0.42, h: 0.25 }, {
+    fontSize: 11, bold: true, objectName: 'Panel heading',
   });
-  text(slide, body, { x: x + 0.24, y: y + 0.58, w: w - 0.48, h: h - 0.70 }, { color: theme.text });
+  text(slide, body, { x: x + 0.21, y: y + 0.54, w: w - 0.42, h: h - 0.63 }, { color: LIGHT.text });
 }
 
-function compactCard(slide, { x, y, w, h }, label, { theme = LIGHT, accent = theme.teal, fontSize = 10.5 } = {}) {
+function compactCard(slide, { x, y, w, h }, label, { theme = LIGHT, accent = theme.teal } = {}) {
   panel(slide, { x, y, w, h }, theme);
   fill(slide, accent, { x: x + 0.13, y: y + (h - 0.13) / 2, w: 0.045, h: 0.13 });
   text(slide, label, { x: x + 0.25, y: y + 0.05, w: w - 0.34, h: h - 0.10 }, {
-    color: theme.title, fontSize, bold: true, valign: 'mid',
+    color: theme.title, bold: true, valign: 'mid',
   });
 }
 
@@ -418,241 +419,295 @@ function cover(slide, assets, [title, subtitle]) {
   panel(slide, box, LIGHT);
   fill(slide, LIGHT.blue, { x: LEFT + 0.12, y: box.y + 0.16, w: 0.05, h: box.h - 0.32 });
   const lines = [
-    ['Autores', 'Díaz, Francisco Agustín; Díaz, Leandro Dante; Enríquez, Rodrigo'],
-    ['Presentador', 'Díaz, Francisco Agustín'],
+    ['Autores', AUTHORS.join(' · ')],
+    ['Presentador', AUTHORS[0]],
     ['Ciclo lectivo de cursada', '2023  |  Año de presentación 2026'],
-    ['Mesa de examen', 'Viernes 11 de diciembre de 2026 · 18 h a 22 h'],
+    ['Mesa de examen', EXAM_SCHEDULE],
   ];
   for (const [index, [label, value]] of lines.entries()) {
     const y = 4.49 + index * 0.49;
-    text(slide, label, { x: 0.77, y, w: 5.40, h: 0.16 }, { fontSize: 8.5, bold: true, color: LIGHT.tealText });
-    text(slide, value, { x: 0.77, y: y + 0.18, w: 5.40, h: 0.24 }, { color: LIGHT.title, fontSize: 10.5 });
+    text(slide, label, { x: 0.77, y, w: 5.40, h: 0.20 }, { fontSize: 10.5, bold: true, color: LIGHT.tealText });
+    text(slide, value, { x: 0.77, y: y + 0.22, w: 5.40, h: 0.24 }, { color: LIGHT.title, fontSize: 10.5 });
   }
-  browser(slide, assets.landing, { x: 6.65, y: 2.00, w: 6.10, h: 4.56, url: 'oneitb.edu.ar', caption: 'Inicio público de la plataforma' });
+  browser(slide, assets.landing, { x: 6.65, y: 2.00, w: 6.10, h: 4.56, url: 'oneitb.edu.ar', caption: 'Inicio público con ingreso, registro estudiantil y alta de empresas' });
 }
 
 function valueProposition(slide, assets, meta) {
-  detailCard(slide, { x: LEFT, y: TOP, w: 7.60, h: 1.31 }, 'El problema',
-    'Consultas y archivos dispersos entre chats, sin historial de postulaciones ni moderación auditable.', { background: 'EFF6FF' });
-  text(slide, 'La solución OneITB', { x: LEFT, y: 2.99, w: 7.60, h: 0.28 }, { fontSize: 13, bold: true });
+  const headings = meta[2].split('|');
   const details = [
-    'Las consultas tienen un lugar por carrera y materia.', 'Cada candidatura conserva el CV que recibió la empresa.',
-    'Las empresas validadas publican vacantes para la comunidad.', 'La mensajería privada se integra con permisos y moderación.',
+    'Las respuestas y los apuntes quedan en el hilo de su materia y se pueden volver a encontrar.',
+    'El CV enviado queda asociado a la candidatura aunque el perfil cambie después.',
+    'La validación de empresas da un origen identificable a las vacantes de la comunidad.',
+    'El chat protege la conversación privada. Las denuncias del muro tienen seguimiento.',
   ];
-  meta[2].split('|').forEach((heading, index) => {
-    const x = LEFT + (index % 2) * 3.88;
-    const y = 3.36 + Math.floor(index / 2) * 1.62;
-    detailCard(slide, { x, y, w: 3.72, h: 1.46 }, heading, details[index], { accent: index % 2 ? LIGHT.teal : LIGHT.blue });
+  headings.forEach((heading, index) => {
+    const x = LEFT + (index % 2) * 3.96;
+    const y = 1.82 + Math.floor(index / 2) * 2.43;
+    detailCard(slide, { x, y, w: 3.77, h: 2.18 }, heading, details[index], {
+      accent: index % 2 ? LIGHT.teal : LIGHT.blue,
+      background: index < 2 ? LIGHT.card : LIGHT.paleBlue,
+    });
   });
-  diagram(slide, assets.infographic, { x: 8.58, y: TOP, w: 4.20, h: BOTTOM - TOP, caption: 'Infografía institucional de OneITB' });
+  diagram(slide, assets.infographic, { x: 8.55, y: TOP, w: 4.23, h: BOTTOM - TOP, caption: 'Infografía institucional de OneITB' });
 }
 
 function themes(slide, assets, meta) {
-  pill(slide, 'Modo Claro · Clean Tech', { x: 2.45, y: TOP, w: 2.85 }, LIGHT);
-  pill(slide, 'Modo Oscuro · Tech Noir', { x: 8.04, y: TOP, w: 2.85 }, LIGHT, { background: LIGHT.sky, color: LIGHT.skyText });
-  diagram(slide, assets.themes, { x: 1.14, y: 1.86, w: 11.05, h: 4.42 });
-  compactRow(slide, meta[2].split('|'), 6.39, 0.45);
+  diagram(slide, assets.themes, { x: 1.88, y: TOP, w: 9.58, h: 4.15, padding: 0.08 });
+  const bodies = [
+    'Compará la lectura del texto y de los botones en ambos fondos.',
+    'El navegador recupera el tema elegido al volver a abrir la app.',
+    'Los botones, las tarjetas y la navegación ocupan el mismo lugar.',
+  ];
+  evenlySpaced(meta[2].split('|'), LEFT, CONTENT_WIDTH, 0.16, (title, x, w, index) => {
+    detailCard(slide, { x, y: 5.75, w, h: 1.09 }, title, bodies[index]);
+  });
 }
 
 function identity(slide, assets, meta) {
   const roles = meta[2].split('|');
   detailStack(slide, [
-    [roles[0], 'Comunidad y perfil profesional. El seguimiento académico acompaña la cursada.'],
-    [roles[1], 'Acompaña consultas y gestiona comisiones dentro de las carreras asignadas.', { accent: LIGHT.cyan }],
-    [roles[2], 'Gestionan vacantes, moderación y administración institucional según su rol.', { accent: LIGHT.teal }],
-  ], { x: LEFT, y: TOP, w: 6.05, h: 3.52, gap: 0.12 });
-  detailCard(slide, { x: LEFT, y: 5.11, w: 6.05, h: 1.73 }, 'Autenticación y alta pública',
-    'Cuenta local con BCrypt + JWT. SSO con Microsoft Entra ID mediante OAuth 2.0 + PKCE.\nRegistro público exclusivo para estudiantes, con anti-enumeración y limitación de tasa.',
-    { background: 'EFF6FF' });
-  const image = browser(slide, assets.registration, { x: 6.93, y: TOP, w: 5.85, h: 4.48, url: 'oneitb.edu.ar/login', caption: 'Ingreso institucional y registro de estudiantes' });
+    [roles[0], 'Comparten consultas y completan su perfil. El Estudiante consulta el avance de la cursada.'],
+    [roles[1], 'Responde consultas y gestiona comisiones de sus carreras asignadas.', { accent: LIGHT.cyan }],
+    [roles[2], 'El Empleador gestiona vacantes propias, el Moderador atiende denuncias y el Administrador gestiona el catálogo y los roles.', { accent: LIGHT.teal }],
+  ], { x: LEFT, y: TOP, w: 4.30, h: BOTTOM - TOP });
+  const image = browser(slide, assets.registration, { x: 5.04, y: TOP, w: 7.74, h: 4.09, url: '/login  ·  /register',
+    caption: 'Acceso con cuenta local o Microsoft 365 y alta pública solo para estudiantes institucionales' });
   normalizeRegistrationTitle(slide, image);
-  compactCard(slide, { x: 6.93, y: 6.07, w: 5.85, h: 0.77 },
-    'La interfaz ayuda a navegar. El servidor autoriza cada operación.');
+  detailCard(slide, { x: 5.04, y: 5.72, w: 7.74, h: 1.12 }, 'Autenticación y permisos',
+    'Cuenta local con BCrypt y JWT. Microsoft Entra ID con PKCE. Cada acción protegida se valida en servidor.',
+    { accent: LIGHT.teal, background: LIGHT.paleBlue });
 }
 
 function architecture(slide, assets, meta) {
-  diagram(slide, assets.components, { x: LEFT, y: TOP, w: 8.05, h: BOTTOM - TOP, caption: 'Diagrama de componentes de OneITB' });
+  diagram(slide, assets.components, { x: LEFT, y: TOP, w: 8.70, h: BOTTOM - TOP, padding: 0.08 });
   const layers = meta[2].split('|');
   detailStack(slide, [
-    ['Frontend', layers[0]],
-    ['API y dominio', layers[1], { accent: LIGHT.cyan }],
-    ['Datos y binarios', layers[2], { accent: LIGHT.teal }],
-  ], { x: 8.90, y: TOP, w: 3.88, h: BOTTOM - TOP });
+    [layers[0], 'Al abrir la bolsa, React muestra la vista y Apollo pide las vacantes activas a GraphQL.'],
+    [layers[1], 'La API recibe la consulta. Los servicios aplican las reglas del dominio y verifican permisos.', { accent: LIGHT.cyan }],
+    [layers[2], 'EF Core consulta o persiste datos en SQL Server. La API devuelve el resultado a Apollo.', { accent: LIGHT.teal }],
+  ], { x: 9.43, y: TOP, w: 3.35, h: BOTTOM - TOP });
 }
 
 function dataModel(slide, assets) {
-  // Métricas y reglas -> cinta superior de una línea -> máxima altura para el DER.
-  const metrics = [
-    ['39 entidades', 1.65],
-    ['67 FKs (Restrict salvo 1)', 2.82],
-    ['38 migraciones (0 pendientes)', 3.17],
-    ['RowVersion · Borrado lógico · Catálogo acotado', 4.43],
-  ];
-  let x = 0.42;
-  for (const [label, w] of metrics) {
-    pill(slide, label, { x, y: 1.44, w, h: 0.34 }, LIGHT, { fontSize: 10.5 });
-    x += w + 0.14;
-  }
-  diagram(slide, assets.derFull, { x: 0.42, y: 1.86, w: 12.49, h: 5.04, padding: 0.04 });
+  // DER -> conserva 11,14 pulgadas de ancho -> tres guías de lectura al pie
+  const width = 11.14;
+  const height = width / assets.derFull.ratio;
+  addContainedImage(slide, assets.derFull.filePath, assets.derFull.ratio,
+    { x: (WIDTH - width) / 2, y: 1.36, w: width, h: height });
+  compactRow(slide, [
+    'Izq. identidad y empleo · Centro comunidad\nDer. cursada y auditoría',
+    'Restrict protege las referencias.\nÚnica cascada de Accounts a Users.',
+    'Borrado lógico conserva el contexto.\nRowVersion detecta ediciones en conflicto.',
+  ], 6.42, 0.50);
 }
 
-function showcasePair(slide, first, second, labels) {
-  browser(slide, first[0], { x: LEFT, y: TOP, w: 5.95, h: 4.43, url: first[1], caption: first[2] });
-  browser(slide, second[0], { x: RIGHT - 5.95, y: TOP, w: 5.95, h: 4.43, url: second[1], caption: second[2] });
-  compactRow(slide, labels, 6.05, 0.79);
+function showcaseWithDetails(slide, asset, url, caption, headings, bodies) {
+  browser(slide, asset, { x: LEFT, y: TOP, w: 8.45, h: BOTTOM - TOP, url, caption });
+  const accents = [LIGHT.blue, LIGHT.cyan, LIGHT.teal];
+  const cards = headings.map((title, index) => [title, bodies[index], { accent: accents[index] }]);
+  detailStack(slide, cards, { x: 9.18, y: TOP, w: 3.60, h: BOTTOM - TOP });
 }
 
 function community(slide, assets, meta) {
-  showcasePair(slide, [assets.feed, 'oneitb.edu.ar/feed', 'Muro por carrera y materia'],
-    [assets.academic, 'oneitb.edu.ar/academico', 'Comisiones, notas y constancias'], meta[2].split('|'));
+  showcaseWithDetails(slide, assets.feed, '/feed', 'Compositor, consultas y respuestas del muro académico', meta[2].split('|'), [
+    'Arriba se publica una consulta. Debajo se ven los hilos con su autor, materia y respuestas.',
+    'Carrera y materia ayudan a encontrar el hilo. Su estado determina si sigue visible.',
+    'Al retirar una publicación se conserva su referencia para consultas de moderación.',
+  ]);
 }
 
-function professionalProfile(slide, assets) {
-  browser(slide, assets.profile, { x: LEFT, y: TOP, w: 7.25, h: 4.27, url: 'oneitb.edu.ar/perfil', caption: 'Perfil de Martín Alejandro Gómez' });
-  detailCard(slide, { x: LEFT, y: 5.83, w: 7.25, h: 1.01 }, 'Snapshot inmutable (JobApplicationCv)',
-    'Al postularse se congela una proyección versionada. La empresa conserva el CV que recibió.', { background: 'EFF6FF', border: '93C5FD' });
-  const image = diagram(slide, assets.cv, { x: 8.13, y: TOP, w: 4.65, h: BOTTOM - TOP, caption: 'CV en PDF A4, preparado para filtros ATS' });
-  normalizeCvCourse(slide, image);
+function academicTracking(slide, assets, meta) {
+  showcaseWithDetails(slide, assets.academic, '/academico', 'Recursos de la materia y acceso a Progreso y notas', meta[2].split('|'), [
+    'UserCareer acota las carreras del Profesor. El servidor comprueba además su asignación a la comisión.',
+    'La pestaña Progreso y notas reúne la cursada por comisión y las calificaciones del período.',
+    'Al emitir una constancia, el sistema vuelve a comprobar la regularidad vigente que figura en el registro institucional.',
+  ]);
+}
+
+function professionalProfile(slide, assets, meta) {
+  browser(slide, assets.profile, { x: LEFT, y: TOP, w: 7.27, h: 3.79, url: '/perfil', caption: 'Perfil editable de Martín Alejandro Gómez' });
+  diagram(slide, assets.cv, { x: 8.00, y: TOP, w: 4.78, h: 3.79, padding: 0.08, caption: 'Ejemplo de PDF A4 con texto seleccionable para ATS' });
+  const bodies = [
+    'Martín incorpora nuevas habilidades y experiencias a su perfil.',
+    'Al confirmar el envío, JobApplicationCv guarda el contenido versionado de esa candidatura.',
+    'La empresa autorizada exporta el PDF A4 a partir del CV que recibió al momento de la postulación.',
+  ];
+  evenlySpaced(meta[2].split('|'), LEFT, CONTENT_WIDTH, 0.16, (title, x, w, index) => {
+    detailCard(slide, { x, y: 5.40, w, h: 1.44 }, title, bodies[index], { accent: index === 2 ? LIGHT.teal : LIGHT.blue });
+  });
 }
 
 function jobs(slide, assets, meta) {
-  showcasePair(slide, [assets.jobs, 'oneitb.edu.ar/empleos', 'Vacantes aprobadas'],
-    [assets.applications, 'oneitb.edu.ar/empleos/mis-ofertas', 'Seguimiento de postulaciones'], meta[2].split('|'));
+  showcaseWithDetails(slide, assets.jobs, '/empleos', 'Vacantes activas de empresas habilitadas por la institución', meta[2].split('|'), [
+    'La empresa pide el alta. La institución revisa la solicitud antes de habilitarle la publicación.',
+    'La descripción orienta sobre el perfil o carrera. La ubicación indica si el puesto es remoto, híbrido o presencial.',
+    'Revisar el origen de las ofertas reduce el ruido y el riesgo de avisos falsos.',
+  ]);
 }
 
-function showcaseWithDetails(slide, asset, url, caption, cards) {
-  browser(slide, asset, { x: LEFT, y: TOP, w: 7.30, h: BOTTOM - TOP, url, caption });
-  detailStack(slide, cards, { x: 8.18, y: TOP, w: 4.60, h: BOTTOM - TOP });
+function employerPortal(slide, assets, meta) {
+  showcaseWithDetails(slide, assets.applications, '/empleos/mis-ofertas', 'Panel de candidaturas agrupadas por vacante', meta[2].split('|'), [
+    'El servidor verifica EmployerId == actorId para modificar candidaturas de una oferta propia.',
+    'Las candidaturas nacen Pendientes. El titular puede marcarlas como Revisadas o Rechazadas.',
+    'El CV de cada candidatura sigue disponible aunque la persona edite después su perfil.',
+  ]);
 }
 
 function chat(slide, assets, meta) {
-  const headings = meta[2].split('|');
-  showcaseWithDetails(slide, assets.chat, 'oneitb.edu.ar/chat', 'Chat privado de Martín Alejandro Gómez y Lucía Fernández', [
-    [headings[0], 'Mensajes y avisos llegan a la identidad destinataria.', { number: '01' }],
-    [headings[1], 'Fuera de wwwroot. /api/message-attachments/{id} autoriza a los participantes y admite solicitudes Range.', { number: '02', accent: LIGHT.cyan }],
-    [headings[2], 'BroadcastChannel y sessionEpoch sincronizan el cierre de sesión y la purga de la caché de Apollo.', { number: '03', accent: LIGHT.teal }],
+  showcaseWithDetails(slide, assets.chat, '/chat', 'Conversación privada entre Martín y Lucía', meta[2].split('|'), [
+    'La suscripción entrega el aviso a la identidad destinataria. SQL conserva el mensaje.',
+    '/api/message-attachments/{id} verifica que seas participante. HTTP 206 entrega el rango solicitado.',
+    'Al cerrar sesión se detienen los transportes y las suscripciones y se limpia la caché de Apollo.',
   ]);
 }
 
 function moderation(slide, assets, meta) {
-  const headings = meta[2].split('|');
-  showcaseWithDetails(slide, assets.admin, 'oneitb.edu.ar/admin', 'Tablero de administración y moderación', [
-    [headings[0], 'La BD valida el par (CommentId, InquiryId) y limita los reportes pendientes duplicados.'],
-    [headings[1], 'La resolución queda registrada con protección de la identidad del denunciante.', { accent: LIGHT.cyan }],
-    [headings[2], 'Carreras, materias, comisiones, usuarios y empleadores en el panel.', { accent: LIGHT.teal }],
+  showcaseWithDetails(slide, assets.admin, '/admin', 'Panel de administración y moderación', meta[2].split('|'), [
+    'SQL confirma que el comentario denunciado pertenece a la publicación indicada.',
+    'La decisión queda registrada para revisión y la identidad del denunciante se protege.',
+    'El panel permite mantener carreras, materias y comisiones, además de gestionar usuarios y roles.',
   ]);
 }
 
 function quality(slide, _assets, meta) {
-  // meta[2] -> tres columnas KPI + pruebas relevantes -> banda de trazabilidad del corte
   const metrics = meta[2].split('|');
   const columns = [
     ['Frontend', 'Vitest · 72 suites', LIGHT.blue, [
-      'Aislamiento de sesión entre pestañas: BroadcastChannel y purga total de la caché Apollo al salir.',
-      'Bloqueo de rutas por rol: Estudiante y Profesor no acceden a vistas de Empleador ni de Administración.',
-      'Chat WebSocket que se recupera al reconectar sin duplicar mensajes y vista previa del CV ATS.',
+      'Cierre en una pestaña. Comprueba que las otras dejen de mostrar datos de la cuenta anterior.',
+      'Guardas por rol. Comprueban que las vistas reservadas queden restringidas.',
+      'Reconexión del chat. Comprueba que los mensajes del historial no se repitan.',
     ]],
-    ['Backend', 'xUnit · Release', LIGHT.teal, [
-      'Casos negativos de seguridad y pertenencia: EmployerId, alcance de Profesor por carrera y privacidad sin acceso por follow unilateral.',
-      'Descarga autenticada de adjuntos privados con HTTP 206 (Range) y rechazo a terceros.',
-      'Integridad de denuncias (CommentId, InquiryId), borrado lógico social y proyección inmutable JobApplicationCv.',
+    ['Backend', 'xUnit · Release', LIGHT.tealText, [
+      'Pertenencia. Rechaza cambios en candidaturas ajenas y acceso docente fuera de su carrera.',
+      'Adjuntos privados. Rechaza a terceros y entrega HTTP 206 a participantes con rango válido.',
+      'CV versionado. Verifica que editar el perfil no cambie el contenido ya enviado.',
     ]],
-    ['Concurrencia SQL', 'SQL Server 2022 · suite separada', LIGHT.cyan, [
-      'Escrituras simultáneas de calificaciones: RowVersion rechaza el conflicto en lugar de pisar notas.',
-      'Idempotencia bajo carga: índices únicos filtrados impiden postulaciones o reportes duplicados en carreras reales.',
-      'Consistencia transaccional sobre SQL Server 2022 real, con 38 migraciones y 0 cambios pendientes.',
+    ['Concurrencia SQL real', 'SQL Server 2022 · GOB12SqlConcurrency', LIGHT.skyText, [
+      'Calificaciones. RowVersion evita que dos ediciones simultáneas se pisen.',
+      'Envíos repetidos. El mismo identificador recupera el mensaje original.',
+      'Adjuntos privados. Dos envíos simultáneos no pueden consumir el mismo archivo.',
     ]],
   ];
   evenlySpaced(columns, LEFT, CONTENT_WIDTH, 0.18, ([name, runner, accent, bullets], x, w, index) => {
-    panel(slide, { x, y: TOP, w, h: 4.63 }, LIGHT);
+    panel(slide, { x, y: TOP, w, h: 4.60 }, LIGHT, { background: index === 2 ? LIGHT.paleBlue : LIGHT.card });
     fill(slide, accent, { x: x + 0.22, y: TOP + 0.22, w: 0.40, h: 0.05 });
-    text(slide, name, { x: x + 0.22, y: TOP + 0.34, w: w - 0.44, h: 0.26 }, { fontSize: 12, bold: true });
+    text(slide, name, { x: x + 0.22, y: TOP + 0.34, w: w - 0.44, h: 0.26 }, { fontSize: 12, bold: true, objectName: 'Panel heading' });
     text(slide, metrics[index], { x: x + 0.22, y: TOP + 0.62, w: w - 0.44, h: 0.70 }, { color: accent, fontSize: 34, bold: true });
     text(slide, runner, { x: x + 0.22, y: TOP + 1.36, w: w - 0.44, h: 0.24 }, { color: LIGHT.text, fontSize: 10.5, bold: true });
     rule(slide, LIGHT.line, x + 0.22, TOP + 1.74, w - 0.44);
     bullets.forEach((line, row) => {
-      const y = TOP + 1.88 + row * 0.85;
-      fill(slide, accent, { x: x + 0.22, y: y + 0.06, w: 0.07, h: 0.07 });
-      text(slide, line, { x: x + 0.40, y, w: w - 0.62, h: 0.80 }, { color: LIGHT.text, fontSize: 10.5 });
+      const y = TOP + 1.91 + row * 0.83;
+      fill(slide, accent, { x: x + 0.22, y: y + 0.07, w: 0.07, h: 0.07 });
+      text(slide, line, { x: x + 0.40, y, w: w - 0.62, h: 0.70 }, { color: LIGHT.text, fontSize: 11.5 });
     });
   });
-  panel(slide, { x: LEFT, y: 6.20, w: CONTENT_WIDTH, h: 0.64 }, LIGHT, { border: LIGHT.teal, background: LIGHT.tealSoft });
-  text(slide, 'Línea base recertificada sobre un mismo corte limpio (c629460): 837 pruebas de regresión core + 11 pruebas reales de concurrencia SQL reportadas por separado.',
-    { x: LEFT + 0.25, y: 6.30, w: CONTENT_WIDTH - 0.50, h: 0.44 }, { color: LIGHT.title, fontSize: 10.5, bold: true, valign: 'mid' });
+  compactCard(slide, { x: LEFT, y: 6.20, w: CONTENT_WIDTH, h: 0.64 },
+    'Corte c629460 · Regresión core 837/837 en el mismo SHA · Concurrencia SQL 11/11, ejecutada por separado');
 }
 
-function deployment(slide, assets) {
-  diagram(slide, assets.deployment, { x: LEFT, y: TOP, w: 6.55, h: BOTTOM - TOP, caption: 'Despliegue de la aplicación y dependencias externas' });
-  detailStack(slide, [
-    ['Verificado en esta entrega',
-      'Registro público de estudiantes con anti-enumeración y limitación de tasa.\nAlcance docente por carrera y privacidad protegida ante el seguimiento unilateral.\nCosto de BCrypt calibrado.',
-      { accent: LIGHT.teal, border: '0D9488', background: LIGHT.tealSoft }],
-    ['Abierto para producción pública externa',
-      'Autorización por objeto en /uploads/{file}. Los adjuntos de chat usan entrega privada.\nTLS y certificados en destino, observabilidad centralizada y validación real de SMTP, Redis, Cloudinary, tenant Entra ID y escaneo antimalware.',
-      { accent: LIGHT.amberText, border: 'D97706', background: LIGHT.amber }],
-  ], { x: 7.43, y: TOP, w: 5.35, h: BOTTOM - TOP });
-}
-
-function scopeCard(slide, { x, y, w, h }, title, body, accent) {
-  panel(slide, { x, y, w, h }, LIGHT);
-  fill(slide, accent, { x: x + 0.20, y: y + 0.15, w: 0.34, h: 0.035 });
-  text(slide, title, { x: x + 0.20, y: y + 0.24, w: w - 0.40, h: 0.22 }, { fontSize: 10.5, bold: true, objectName: 'Panel heading' });
-  text(slide, body, { x: x + 0.20, y: y + 0.50, w: w - 0.40, h: h - 0.58 }, { color: LIGHT.text, fontSize: 9.5 });
-}
-
-function closing(slide, _assets, meta) {
-  // Izquierda: alcance 117/117 desglosado en seis bloques. Derecha: hoja de ruta de la demo y cierre.
-  const leftW = 6.45;
-  panel(slide, { x: LEFT, y: TOP, w: leftW, h: 1.30 }, LIGHT, { border: LIGHT.blue, background: LIGHT.paleBlue });
-  text(slide, 'Alcance funcional 117 / 117 — Qué incluye realmente', { x: LEFT + 0.24, y: TOP + 0.14, w: leftW - 0.48, h: 0.26 }, {
-    color: LIGHT.tealText, fontSize: 11, bold: true,
-  });
-  text(slide, '117 / 117', { x: LEFT + 0.24, y: TOP + 0.44, w: 3.40, h: 0.76 }, { color: LIGHT.blue, fontSize: 44, bold: true });
-  text(slide, '100 % del alcance acordado, cerrado ítem por ítem', { x: LEFT + 3.70, y: TOP + 0.56, w: leftW - 3.94, h: 0.56 }, {
-    color: LIGHT.title, fontSize: 12.5, bold: true, valign: 'mid',
-  });
-  const pillars = [
-    ['Identidad y acceso', 'Login local BCrypt + JWT, SSO Entra ID (PKCE) y 6 roles con RBAC en servidor.', LIGHT.blue],
-    ['Comunidad académica', 'Muro por carrera y materia, respuestas, likes y recursos docentes.', LIGHT.teal],
-    ['Seguimiento y cursada', 'Comisiones, inscripciones, calificaciones con RowVersion y constancias.', LIGHT.cyan],
-    ['Perfil y CV ATS', 'Perfil estructurado, PDF A4 optimizado y snapshot inmutable JobApplicationCv.', LIGHT.blue],
-    ['Bolsa laboral B2B', 'Aprobación de empleadores, vacantes curadas y seguimiento de postulaciones.', LIGHT.teal],
-    ['Tiempo real y gobierno', 'Chat WebSocket, adjuntos HTTP 206, moderación auditable y panel admin.', LIGHT.cyan],
+function deployment(slide, assets, meta) {
+  // Diagrama y rótulos -> dimensiona las tarjetas de lectura -> compone la topología.
+  diagram(slide, assets.deployment, { x: LEFT, y: TOP, w: 7.84, h: BOTTOM - TOP, padding: 0.08 });
+  const headings = meta[2].split('|');
+  const cards = [
+    [1.35, 'El navegador entra por el proxy seguro. GitHub Actions compila y prueba antes de publicar. Las claves se configuran en el servidor, fuera de Git.'],
+    [0.94, 'NGINX sirve React y reenvía las solicitudes a la API .NET.'],
+    [1.35, 'SQL Server guarda datos, Redis distribuye eventos y un volumen guarda archivos. Entra ID, Cloudinary y correo (SMTP) son servicios externos.'],
+    [1.48, 'Inicio de sesión con PKCE y tokens (JWT)\nPermisos por rol (RBAC) en el servidor\nBorrado restringido (Restrict) y control RowVersion\nDescarga autenticada de adjuntos privados',
+      { accent: LIGHT.teal, border: LIGHT.teal, background: LIGHT.tealSoft }],
   ];
-  const gridTop = TOP + 1.30 + 0.14;
-  const gap = 0.12;
-  const cardW = (leftW - 0.15) / 2;
-  const cardH = (BOTTOM - gridTop - 2 * gap) / 3;
-  pillars.forEach(([title, body, accent], index) => {
-    const x = LEFT + (index % 2) * (cardW + 0.15);
-    const y = gridTop + Math.floor(index / 2) * (cardH + gap);
-    scopeCard(slide, { x, y, w: cardW, h: cardH }, title, body, accent);
+  let y = TOP;
+  cards.forEach(([h, body, options], index) => {
+    detailCard(slide, { x: 8.57, y, w: RIGHT - 8.57, h }, headings[index], body, options);
+    y += h + 0.09;
   });
-
-  const rightX = LEFT + leftW + 0.25;
-  const rightW = RIGHT - rightX;
-  panel(slide, { x: rightX, y: TOP, w: rightW, h: 3.65 }, LIGHT);
-  fill(slide, LIGHT.blue, { x: rightX, y: TOP + 0.20, w: 0.06, h: 0.30 });
-  text(slide, 'Hoja de ruta de la demostración en vivo', { x: rightX + 0.26, y: TOP + 0.20, w: rightW - 0.50, h: 0.30 }, {
-    fontSize: 14, bold: true, objectName: 'Panel heading',
-  });
-  meta[6].split('|').forEach((label, index) => {
-    const y = TOP + 0.72 + index * 0.72;
-    pill(slide, String(index + 1).padStart(2, '0'), { x: rightX + 0.26, y: y + 0.08, w: 0.44, h: 0.34 }, LIGHT, { color: LIGHT.blue });
-    text(slide, label, { x: rightX + 0.88, y, w: rightW - 1.14, h: 0.50 }, { fontSize: 11, bold: true, valign: 'mid' });
-    if (index < 3) rule(slide, LIGHT.line, rightX + 0.26, y + 0.61, rightW - 0.52);
-  });
-  evenlySpaced(meta[2].split('|'), rightX, rightW, 0.15, (label, x, w, index) => {
-    compactCard(slide, { x, y: TOP + 3.80, w, h: 0.66 }, label, { accent: index ? LIGHT.cyan : LIGHT.teal, fontSize: 9.5 });
-  });
-  panel(slide, { x: rightX, y: TOP + 4.60, w: rightW, h: BOTTOM - TOP - 4.60 }, LIGHT, { border: LIGHT.blue, background: LIGHT.paleBlue });
-  text(slide, 'Muchas gracias — Quedo a disposición de la mesa evaluadora.', {
-    x: rightX + 0.25, y: TOP + 4.68, w: rightW - 0.50, h: BOTTOM - TOP - 4.76,
-  }, { fontSize: 13, bold: true, align: 'center', valign: 'mid' });
 }
 
-const DRAW_SLIDE = [cover, valueProposition, themes, identity, architecture, dataModel, community, professionalProfile,
-  jobs, chat, moderation, quality, deployment, closing];
+function productionGaps(slide, _assets, meta) {
+  // Brechas y compuertas de producción -> distribuye tres filas por grupo -> presenta los pendientes.
+  const groups = [
+    [
+      ['GAP-FILE-01 · Archivos públicos sin permiso por objeto', 'Sumar control de acceso por archivo en /uploads/{file}. Los adjuntos del chat ya usan un canal privado autenticado.'],
+      ['GAP-INFRA-01 · Cifrado de transporte (TLS) en destino', 'Configurar y verificar certificados digitales y conexiones seguras web (HTTPS) y en tiempo real (WSS) en el servidor definitivo.'],
+      ['GAP-OPS-01 · Observabilidad centralizada', 'Unificar registros de actividad (logs), métricas de rendimiento y alertas operativas en producción.'],
+    ],
+    [
+      ['PR-01 y PR-02 · Correo (SMTP) y memoria caché (Redis)', 'Validar el envío de correo institucional mediante el protocolo SMTP y la conexión con un servicio Redis administrado.'],
+      ['PR-03 y PR-04 · Medios en nube (Cloudinary) e identidad (Entra ID)', 'Ambas integraciones ya están en el código. Falta probar Cloudinary con una cuenta productiva y validar Microsoft Entra ID en el entorno institucional.'],
+      ['PR-06 y PR-07 · Operación continua y seguridad de archivos', 'Validar alertas ante fallos de almacenamiento e incorporar escaneo antimalware y desarmado y reconstrucción de archivos (CDR).'],
+    ],
+  ];
+  evenlySpaced(meta[2].split('|'), LEFT, CONTENT_WIDTH, 0.20, (title, x, w, index) => {
+    panel(slide, { x, y: TOP, w, h: 4.62 }, LIGHT);
+    fill(slide, LIGHT.amber, { x: x + 0.22, y: TOP + 0.20, w: w - 0.44, h: 0.51 }, 'roundRect');
+    text(slide, title, { x: x + 0.36, y: TOP + 0.32, w: w - 0.72, h: 0.27 },
+      { color: LIGHT.amberText, fontSize: 14, bold: true, objectName: 'Panel heading' });
+    groups[index].forEach(([label, body], row) => {
+      const y = TOP + 0.85 + row * 1.27;
+      text(slide, label, { x: x + 0.28, y, w: w - 0.56, h: 0.43 }, { fontSize: 12, bold: true });
+      text(slide, body, { x: x + 0.28, y: y + 0.44, w: w - 0.56, h: 0.64 }, { color: LIGHT.text, fontSize: 11.5 });
+      if (row < 2) rule(slide, LIGHT.line, x + 0.28, y + 1.15, w - 0.56);
+    });
+  });
+  compactCard(slide, { x: LEFT, y: 6.23, w: CONTENT_WIDTH, h: 0.61 },
+    'La defensa puede ejecutarse en el entorno controlado. Estos puntos delimitan la aceptación para producción pública.');
+}
+
+function balance(slide, _assets, meta) {
+  const leftW = 6.55;
+  panel(slide, { x: LEFT, y: TOP, w: leftW, h: 0.94 }, LIGHT, { border: LIGHT.blue, background: LIGHT.paleBlue });
+  text(slide, '117/117', { x: LEFT + 0.22, y: TOP + 0.09, w: 2.62, h: 0.76 }, { color: LIGHT.blue, fontSize: 40, bold: true });
+  text(slide, 'Ítems del alcance acordado', { x: LEFT + 2.95, y: TOP + 0.32, w: 3.35, h: 0.27 },
+    { fontSize: 13, bold: true });
+  const pillars = [
+    ['Identidad y acceso', 'Ingreso local y Entra ID, con permisos de 6 roles en servidor.'],
+    ['Comunidad académica', 'Consultas por carrera y materia, respuestas y recursos docentes.'],
+    ['Seguimiento de cursada', 'Comisiones, inscripciones, notas y constancias de regularidad.'],
+    ['Perfil y CV ATS', 'Perfil editable, CV A4 y copia versionada por candidatura.'],
+    ['Bolsa laboral y portal B2B', 'Empresas habilitadas, vacantes y seguimiento de candidaturas.'],
+    ['Tiempo real y gobierno', 'Chat privado, adjuntos, denuncias auditables y administración.'],
+  ];
+  pillars.forEach(([title, body], index) => {
+    const w = (leftW - 0.15) / 2;
+    const x = LEFT + (index % 2) * (w + 0.15);
+    const y = 2.52 + Math.floor(index / 2) * 1.47;
+    detailCard(slide, { x, y, w, h: 1.38 }, title, body, { accent: index % 2 ? LIGHT.teal : LIGHT.blue });
+  });
+
+  const rightX = LEFT + leftW + 0.22;
+  const rightW = RIGHT - rightX;
+  panel(slide, { x: rightX, y: TOP, w: rightW, h: 4.28 }, LIGHT);
+  text(slide, 'Demostración en vivo', { x: rightX + 0.24, y: TOP + 0.23, w: rightW - 0.48, h: 0.30 },
+    { fontSize: 14, bold: true, objectName: 'Panel heading' });
+  meta[6].split('|').forEach((label, index) => {
+    const y = TOP + 0.73 + index * 0.85;
+    pill(slide, String(index + 1), { x: rightX + 0.24, y: y + 0.09, w: 0.37, h: 0.33 }, LIGHT);
+    text(slide, label, { x: rightX + 0.78, y, w: rightW - 1.02, h: 0.64 }, { fontSize: 11.5, valign: 'mid' });
+    if (index < 3) rule(slide, LIGHT.line, rightX + 0.24, y + 0.72, rightW - 0.48);
+  });
+  meta[2].split('|').forEach((label, index) => {
+    compactCard(slide, { x: rightX, y: 5.85 + index * 0.51, w: rightW, h: 0.46 }, label);
+  });
+}
+
+function closing(slide, { oneitbHd }, [title, footer]) {
+  // Logo HD y texto institucional -> centra las tres piezas -> compone el cierre.
+  const logoWidth = 6.00;
+  const logoHeight = logoWidth / oneitbHd.ratio;
+  const logoY = 1.70;
+  const textBox = { x: (WIDTH - CONTENT_WIDTH) / 2, w: CONTENT_WIDTH };
+  addContainedImage(slide, oneitbHd.filePath, oneitbHd.ratio,
+    { x: (WIDTH - logoWidth) / 2, y: logoY, w: logoWidth, h: logoHeight });
+  text(slide, title, { ...textBox, y: logoY + logoHeight + 0.30, h: 0.88 },
+    { fontSize: 44, bold: true, align: 'center', objectName: 'Title' });
+  text(slide, footer, { ...textBox, y: 6.99, h: 0.26 },
+    { fontSize: 11, color: LIGHT.text, align: 'center' });
+}
+
+const DRAW_SLIDE = [
+  cover, valueProposition, themes, identity, architecture, dataModel, community, academicTracking, professionalProfile,
+  jobs, employerPortal, chat, moderation, quality, deployment, productionGaps, balance, closing,
+];
 
 async function main() {
   const flags = process.argv.slice(2);
@@ -661,15 +716,18 @@ async function main() {
   const contentPath = path.join(DEFENSE_DIR, 'defense-content.json');
   const data = JSON.parse(await readFile(contentPath, 'utf8'));
   const { notes, durationSeconds } = validateContent(data);
-  const assets = await loadAssets(dryRun);
+  const assets = await loadAssets();
+  if (DRAW_SLIDE.length !== SLIDE_COUNT || SECTIONS.length !== SLIDE_COUNT) {
+    throw new Error('El orden de las funciones de diseño debe cubrir las 18 láminas.');
+  }
 
   let pptx;
   if (!dryRun) {
     const PptxGenJS = loadPptxGenJS();
     pptx = new PptxGenJS();
     pptx.layout = 'LAYOUT_WIDE';
-    pptx.author = 'Díaz, Francisco Agustín · Díaz, Leandro Dante · Enríquez, Rodrigo';
-    pptx.company = 'ISFT N.º 197 — Instituto Tecnológico Beltrán';
+    pptx.author = AUTHORS.join(' · ');
+    pptx.company = INSTITUTION;
     pptx.subject = 'Defensa de Prácticas Profesionalizantes III';
     pptx.title = 'OneITB — Defensa académica';
     pptx.lang = 'es-AR';
@@ -678,20 +736,20 @@ async function main() {
 
   data.slides.forEach((meta, index) => {
     const number = index + 1;
-    const slide = pptx?.addSlide();
+    const slide = pptx?.addSlide() ?? {};
+    slideGeometry.set(slide, { number, text: [], images: [], panels: [] });
     slideFrame(slide, number, meta, LIGHT);
     DRAW_SLIDE[index](slide, assets, meta);
-    const note = [`Lámina ${number} — ${meta[0]}`, meta[4], ...notes[index], `Referencias: ${meta[5]}`].join('\n\n');
-    slide?.addNotes(note);
+    const note = [`Lámina ${number} — ${meta[0]}`, meta[4], notes[index], `Referencias: ${meta[5]}`].join('\n\n');
+    slide.addNotes?.(note);
   });
 
   if (pptx) {
     await pptx.writeFile({ fileName: OUTPUT, compression: true });
-    await copyFile(OUTPUT, COMPAT_OUTPUT);
   }
   console.log(JSON.stringify({ mode: dryRun ? 'DRY_RUN' : 'BUILD', slides: data.slides.length, images: Object.keys(assets).length,
     speechBlocks: data.speech.length, notes: notes.length, durationSeconds, qaItems: data.qa.length,
-    pptx: OUTPUT, compatibilityPptx: COMPAT_OUTPUT }, null, 2));
+    pptx: OUTPUT }, null, 2));
 }
 
 main().catch((error) => {

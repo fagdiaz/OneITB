@@ -475,7 +475,7 @@ El Anexo 7.10 reúne el cronograma general (Figura 29), el calendario de referen
 | **D** | Capturas reales de interfaz en Clean Tech y ejemplo impreso de CV ATS A4 | Etapa A | Sí | **Completado** |
 | **E** | Maquetación APA 7 y exportación de la memoria a DOCX y PDF | Etapas B, C y D | Sí | **Completado** |
 | **F** | Revisión visual íntegra página por página de la memoria técnica | Etapa E | Sí | **Completado** |
-| **G** | Preparación del material de defensa (14 láminas), guion oral y banco de preguntas | Etapa E | Paralelo | **Completado** |
+| **G** | Preparación del material de defensa (18 láminas), guion oral y banco de preguntas | Etapa E | Paralelo | **Completado** |
 | **H** | Empaquetado final, impresión a color y respaldo digital offline | Etapas F y G | Sí | **Pendiente de completar** |
 
 *Nota.* Secuencia representada gráficamente en la Red PERT de la Figura 31 (Anexo 7.10).
@@ -593,7 +593,7 @@ Los controles propios de la aplicación (registro público exclusivo para estudi
 - Compilación limpia en modo Release para backend (.NET 8) y bundle productivo para frontend (React 18 / Vite 8), con análisis estático (`oxlint`) en cero errores y cero advertencias.
 - En el corte `c629460` aprobaron `837/837` pruebas de regresión (`417` xUnit y `420` Vitest en `72` suites) y, por separado en el mismo corte, `11/11` pruebas de concurrencia sobre SQL Server 2022. La validación integrada incluyó también pruebas HTTP contra Kestrel y SQL Server 2022.
 - Validación en vivo de los seis roles institucionales (`Estudiante`, `Profesor`, `Egresado`, `Empleador`, `Moderador` y `Administrador`), sesiones simultáneas por WebSocket y base de demostración reproducible desde las 38 migraciones canónicas.
-- La entrega académica incluye esta memoria en APA 7 con 30 figuras, la presentación de 14 láminas y el Paquete Maestro de defensa.
+- La entrega académica incluye esta memoria en APA 7 con 31 figuras, la presentación de 18 láminas y el Paquete Maestro de defensa.
 - Antes de la defensa se verificará la base demo con `scripts/validate-demo-database.ps1` en el equipo de exposición, y se prepararán la copia impresa encuadernada a color y el respaldo digital offline en pendrive.
 
 ### 5.4 Integración de Dimensiones de Cierre
@@ -607,7 +607,7 @@ La Tabla 9 consolida el estado de cierre de las dimensiones técnica, editorial,
 | Dimensión | Alcance incluido | Criterio de validación | Estado |
 |---|---|---|---|
 | **Cierre técnico** | Backend .NET 8, Frontend React 18, modelo EF Core (39 entidades / 38 migraciones) y seguridad (`c629460`) | Builds Release limpios, `837/837` pruebas core, `11/11` pruebas de concurrencia SQL, humo HTTP y QA de los 6 roles | **Verificado** |
-| **Cierre editorial** | Memoria APA 7, 30 figuras, presentación de 14 láminas y Paquete Maestro | Revisión integral de paginación, coherencia entre figuras y texto, y verificación visual del PDF de imprenta | **Completado** |
+| **Cierre editorial** | Memoria APA 7, 31 figuras, presentación de 18 láminas y Paquete Maestro | Revisión integral de paginación, coherencia entre figuras y texto, y verificación visual del PDF de imprenta | **Completado** |
 | **Presentación presencial** | Copia impresa encuadernada a color, notebook con entorno local validado, adaptador HDMI y respaldo digital offline | Entorno autónomo operativo sin dependencia de Internet y ensayos cronometrados de 22–25 minutos | **Ensayos y logística pendientes de confirmación** |
 | **Despliegue productivo externo** | SMTP institucional, Redis administrado, Cloudinary privado, tenant Entra ID completo y observabilidad central | Inyección de credenciales reales y pruebas de aceptación en infraestructura productiva de destino | **Aceptación en destino pendiente** |
 

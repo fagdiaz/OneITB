@@ -37,9 +37,9 @@ lectura impresa; los DER se dividen por subdominio para evitar una única lámin
 Para la entrega se recomienda exportar las figuras 1, 2, 6, 9, 10, 11 y 12 como SVG. Los
 tres DER deben recrearse o ajustarse en diagrams.net si la exportación Mermaid no permite
 controlar el enrutamiento Crow's Foot y el tamaño tipográfico requerido por la impresión.
-Estas 13 vistas forman un paquete técnico complementario y no coinciden uno a uno con las
-30 figuras principales enumeradas en `GUIA_MAQUETACION_FINAL.md` (`v4.2` / `FIGURE_MANIFEST.md`
-`v3.2`); las vistas adicionales se incorporan únicamente como respaldo técnico o anexos citados
+Estas 13 vistas forman el paquete técnico complementario. La Memoria Técnica `v3.7` tiene
+86 páginas A4 y 31 figuras APA 7. El orden de inserción figura en `scripts/docs-build/figures.manifest.json`
+y en `GUIA_MAQUETACION_FINAL.md`. Las vistas adicionales se incorporan como respaldo técnico o anexos citados
 después de revisar su legibilidad.
 
 ## 4.2 Figura 1 - Contexto del sistema

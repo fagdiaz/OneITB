@@ -21,14 +21,17 @@ const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const DEFENSE_DIR = path.join(REPO_ROOT, 'docs/academic/defense');
 const ENTREGA_ASSETS = path.join(REPO_ROOT, 'docs/entrega_final/assets');
+const SLIDE_COUNT = 18;
+const SPEECH_MINUTES = 24;
 
 // Línea base técnica publicada en la Memoria Técnica v3.7 (cifras recertificadas sobre un mismo commit limpio).
 const BASELINE_ROWS = [
   ['Memoria técnica y manual de usuario', '86 páginas A4 y 31 figuras (infografía institucional, DER en 3 láminas legibles y comparativa de los temas Clean Tech y Tech Noir), con diseño apto para impresión doble faz y anillado.'],
   ['Alcance funcional', '117/117 ítems del alcance acordado (100 %).'],
-  ['Modelo de datos', '39 entidades, 67 claves foráneas (DeleteBehavior.Restrict y borrado lógico social, sin propiedades sombra) y 38 migraciones de EF Core.'],
+  ['Modelo de datos', '39 entidades, 67 claves foráneas (Restrict salvo una cascada, borrado lógico social y sin propiedades sombra) y 38 migraciones de EF Core.'],
   ['Pruebas automatizadas core', '837/837: 417 de backend con xUnit en Release y 420 de frontend con Vitest en 72 suites.'],
-  ['Concurrencia en SQL Server (por separado)', '11/11 pruebas de concurrencia real: idempotencia, condiciones de carrera e índices filtrados.'],
+  ['Concurrencia en SQL Server (por separado)', '11/11 en GOB12SqlConcurrency: edición simultánea de notas, reenvíos de mensajes y consumo único de adjuntos.'],
+  ['Corte técnico recertificado', 'c629460 para la regresión core y la ejecución separada de concurrencia SQL.'],
   ['Roles persistidos', 'Administrador, Moderador, Profesor, Estudiante, Egresado y Empleador.'],
   ['Tecnologías', '.NET 8, Entity Framework Core 8.0.6, HotChocolate 14.2.0 y SQL Server 2022; React 18, Apollo Client 3.7, Vite 8 y Tailwind CSS 4.'],
 ];
@@ -41,10 +44,10 @@ const REMEDIATED_ITEMS = [
 ];
 
 const OPEN_ITEMS = [
-  'Entrega de archivos en /uploads/{file} sin autorización por objeto (los adjuntos de mensajería privada sí usan el endpoint autenticado /api/message-attachments/{attachmentId}).',
-  'TLS y certificados en el destino real de despliegue.',
-  'Observabilidad centralizada de producción.',
-  'Proveedores externos reales: SMTP, Redis gestionado, Cloudinary, tenant real de Microsoft Entra ID y escaneo antimalware.',
+  'GAP-FILE-01 · Entrega de archivos en /uploads/{file} sin autorización por objeto (los adjuntos de mensajería privada sí usan el endpoint autenticado /api/message-attachments/{attachmentId}).',
+  'GAP-INFRA-01 · TLS y certificados en el destino real de despliegue.',
+  'GAP-OPS-01 · Observabilidad centralizada de producción.',
+  'PR-01 a PR-04 y PR-06 a PR-07 · SMTP, Redis gestionado, Cloudinary, tenant de Microsoft Entra ID, alertas operativas y escaneo antimalware/CDR.',
 ];
 
 // Documentación incluida en el repositorio de entrega (Tabla 10 de la Memoria Técnica v3.7).
@@ -62,7 +65,7 @@ function parseArgs(argv) {
     cutoffDate: '',
     sha: 'PENDIENTE-SHA-LIMPIO',
     input: path.join(DEFENSE_DIR, 'defense-content.json'),
-    outPdf: path.join(DEFENSE_DIR, 'OneITB23-Paquete-maestro.pdf'),
+    outPdf: path.join(DEFENSE_DIR, 'OneITB-Paquete-maestro.pdf'),
     chrome: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
     dryRun: false,
   };
@@ -110,7 +113,8 @@ function buildHtml(data, opts) {
     const [title, subtitle, pills, visual, notes, refs, nodes] = s;
     const pillList = String(pills || '').split('|').filter(Boolean).map((p) => `<span class="pill">${esc(p)}</span>`).join('');
     const nodeList = String(nodes || '').split('|').filter(Boolean).map((n) => `<span class="node">${esc(n)}</span>`).join(' <span class="arrow">→</span> ');
-    const flowHtml = nodeList ? `<div><strong>Esquema / Flujo:</strong> ${nodeList}</div>` : '';
+    const flowLabel = idx === SLIDE_COUNT - 2 ? 'Recorrido de la demo' : 'Flujo';
+    const flowHtml = nodeList ? `<div><strong>${flowLabel}:</strong> ${nodeList}</div>` : '';
     return `
       <article class="card">
         <div class="card-head">
@@ -253,7 +257,7 @@ function buildHtml(data, opts) {
     .qa-ref { margin: 0; font-size: 8.5pt; color: #475569; overflow-wrap: anywhere; }
     .gap-list { margin: 2pt 0 0; padding-left: 15pt; font-size: 8.8pt; line-height: 1.32; }
     .gap-list li { margin-bottom: 2pt; break-inside: avoid; overflow-wrap: anywhere; }
-    .infografia-page { break-before: page; page-break-before: always; break-inside: avoid; text-align: center; }
+    .infografia-page { margin: 0; break-before: page; page-break-before: always; break-inside: avoid; text-align: center; }
     .infografia-page img { display: block; margin: 0 auto; width: auto; height: auto; max-width: 100%; max-height: 236mm; }
     .infografia-page figcaption { margin-top: 6pt; font-size: 8.5pt; color: #475569; }
     code { font-family: Consolas, monospace; font-size: 8.3pt; background: #e2e8f0; padding: 0.5pt 3pt; border-radius: 2pt; overflow-wrap: anywhere; }
@@ -270,14 +274,14 @@ function buildHtml(data, opts) {
       <div class="cover-brand"><img src="${logoOneItb}" alt="OneITB" /></div>
       <div class="kicker">Prácticas Profesionalizantes III · Tecnicatura Superior en Análisis de Sistemas</div>
       <h1>OneITB — Paquete Maestro de Defensa Oral</h1>
-      <p class="lead">Compendio operativo para la mesa evaluadora: línea base técnica, síntesis de las ${data.slides.length} diapositivas, guion cronometrado de exposición (22–25 min) y banco de ${data.qa.length} preguntas y respuestas técnicas con trazabilidad al código fuente.</p>
+      <p class="lead">Compendio operativo para la mesa evaluadora: línea base técnica, síntesis de las ${data.slides.length} diapositivas, guion cronometrado de exposición (${SPEECH_MINUTES} min) y banco de ${data.qa.length} preguntas y respuestas técnicas con trazabilidad al código fuente.</p>
       <table class="meta-table">
         <tr><td>Institución</td><td>Instituto Superior de Formación Técnica N.º 197 — Instituto Tecnológico Beltrán (Sede Avellaneda)</td></tr>
         <tr><td>Espacio curricular</td><td>Prácticas Profesionalizantes III</td></tr>
         <tr><td>Autores</td><td>Díaz, Francisco Agustín; Díaz, Leandro Dante; Enríquez, Rodrigo</td></tr>
         <tr><td>Presentador</td><td>Díaz, Francisco Agustín</td></tr>
         <tr><td>Mesa evaluadora</td><td>Saldivar, Sebastián Alfredo (presidente) · Benitez, Silvio Daniel (vocal)</td></tr>
-        <tr><td>Mesa de examen</td><td>Viernes 11 de diciembre de 2026 · 18:00 a 22:00 · Tercer Turno Diciembre 2026 · Prácticas Profesionalizantes III Regular TN · ISFT N.º 197 Sede Avellaneda</td></tr>
+        <tr><td>Mesa de examen</td><td>Viernes 11 de diciembre de 2026 · 18:00–22:00 · Tercer Turno Diciembre 2026 · Prácticas Profesionalizantes III Regular TN · ISFT N.º 197 Sede Avellaneda</td></tr>
         <tr><td>Ciclo / Año</td><td>Ciclo lectivo de cursada: 2023 | Año de presentación: 2026</td></tr>
         <tr><td>Corte documental</td><td>${esc(opts.cutoffDate)}</td></tr>
       </table>
@@ -291,7 +295,7 @@ function buildHtml(data, opts) {
   <ul class="gap-list">${remediatedHtml}</ul>
   <h3 class="sub-title">Abierto para un despliegue público productivo</h3>
   <ul class="gap-list">${openHtml}</ul>
-  <p class="qa-ref">La aceptación académica controlada no equivale a una producción pública cerrada: estos puntos requieren validación en el entorno de destino.</p>
+  <p class="qa-ref">La defensa se realiza en un entorno controlado. La apertura al público requiere validar estos puntos en el entorno de destino.</p>
   <h3 class="sub-title">Documentación incluida en el repositorio de entrega</h3>
   <table class="data-table docs">${deliveryDocsHtml}</table>
   <figure class="infografia-page">
@@ -302,7 +306,7 @@ function buildHtml(data, opts) {
   <h2 class="section-title">2. Estructura y Notas de las ${data.slides.length} Diapositivas</h2>
   ${slidesHtml}
 
-  <h2 class="section-title">3. Guion Cronometrado de Exposición (${data.speech.length} Bloques · 22–25 min)</h2>
+  <h2 class="section-title">3. Guion Cronometrado de Exposición (${data.speech.length} Bloques · ${SPEECH_MINUTES} min)</h2>
   ${speechHtml}
 
   <h2 class="section-title">4. Banco Técnico de Preguntas y Respuestas (${data.qa.length} Ítems)</h2>
@@ -317,14 +321,15 @@ function main() {
     throw new Error(`No existe defense-content.json en ${opts.input}`);
   }
   const data = JSON.parse(fs.readFileSync(opts.input, 'utf8'));
-  if (!Array.isArray(data.slides) || data.slides.length !== 14) {
-    throw new Error(`Se esperaban 14 diapositivas en defense-content.json, encontradas: ${data.slides?.length}`);
+  if (!Array.isArray(data.slides) || data.slides.length !== SLIDE_COUNT) {
+    throw new Error(`Se esperaban ${SLIDE_COUNT} diapositivas en defense-content.json, encontradas: ${data.slides?.length}`);
   }
-  if (!Array.isArray(data.speech) || data.speech.length < 15) {
-    throw new Error(`Bloques de guion insuficientes en defense-content.json: ${data.speech?.length}`);
+  if (!Array.isArray(data.speech) || data.speech.length !== SLIDE_COUNT
+      || !data.speech.every((block, index) => block?.[0] === index + 1)) {
+    throw new Error(`Se esperaba un bloque de guion por cada una de las ${SLIDE_COUNT} diapositivas en orden.`);
   }
-  if (!Array.isArray(data.qa) || data.qa.length < 20) {
-    throw new Error(`Se esperaban al menos 20 Q&A en defense-content.json, encontrados: ${data.qa?.length}`);
+  if (!Array.isArray(data.qa) || data.qa.length !== 20) {
+    throw new Error(`Se esperaban 20 Q&A en defense-content.json, encontrados: ${data.qa?.length}`);
   }
   if (!opts.dryRun && !fs.existsSync(opts.chrome)) {
     throw new Error(`Chrome no encontrado en ${opts.chrome}`);

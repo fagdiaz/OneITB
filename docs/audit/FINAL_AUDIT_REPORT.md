@@ -2,7 +2,7 @@
 
 | Dato de control | Valor |
 |---|---|
-| **Fecha de corte documental** | 2026-12-07 (reconciliación canónica sobre corte `305fe2b`/`55156ca` y Memoria `v3.2` `882a797`) |
+| **Fecha de corte documental** | Dictamen técnico del 07/12/2026. Referencias académicas reconciliadas el 10/12/2026. |
 | **Stack auditado** | .NET 8, EF Core 8.0.6, HotChocolate 14.2.0, React 18, Apollo Client 3.7, Vite 8, Tailwind CSS 4, SQL Server 2022 en Docker |
 | **Estado funcional del roadmap** | 100%: 117/117 ítems, compuesto por 109 ítems funcionales/operativos y 8 remediaciones de auditoría |
 | **Distribución de evidencia** | 46 ítems verificados `[V]` y 71 implementados `[I]` |
@@ -44,9 +44,10 @@ En noviembre y diciembre de 2026, se completaron y certificaron las compuertas `
 (recorrido de los seis roles en `CF-04` y `MOD-00`, validación realtime multi-sesión en `CF-05`,
 tag `v1.0.0-rc` sobre `d806822` / `origin` `9faddd9`), el hardening quirúrgico GraphQL (`d715598`),
 el cierre de hallazgos modulares `A1–A3` y `OBS-02` (`8952144`, ratificado por auditoría cross-family
-con **`837/837` core + `11/11` SQL** sobre `305fe2b`/`55156ca`) y la consolidación de la Memoria Técnica
-`v3_OFICIAL` en su edición `v3.2` de **84 páginas** (`882a797`, pendiente acta visual delta `MOD-06`
-previa a imprenta `LG-01`; la edición previa `v3.0` de 73 págs. aprobó `73/73` págs. sin bloqueantes).
+con **`837/837` core + `11/11` SQL** sobre `305fe2b`/`55156ca`).
+La Memoria Técnica `v3.7` tiene 86 páginas A4 y 31 figuras APA 7. La presentación de defensa tiene
+18 diapositivas en PPTX, PPT y PDF. El Paquete Maestro de 18 páginas A4 incluye los 18 bloques del guion.
+El corte anterior `v3.0` de 73 páginas aprobó la auditoría visual `MOD-06` sin bloqueantes.
 La mesa oficial quedó inscripta y aceptada en SIU Guaraní para el **viernes 11 de diciembre de 2026,
 de 18:00 a 22:00** (**Tercer Turno Diciembre 2026**, *Prácticas Profesionalizantes III Regular TN*,
 ISFT N.º 197 Sede Avellaneda). No corresponde declararlo listo para producción pública hasta validar
@@ -158,7 +159,7 @@ Son condiciones pendientes para aceptación manual, piloto institucional o produ
 
 Las compuertas técnicas `CF-01`–`CF-06`, `MOD-00`–`MOD-08` y `DF-01`–`DF-07` ya se encuentran cerradas y evidenciadas (`837/837` core + `11/11` SQL sobre `305fe2b`/`55156ca`). Restan únicamente:
 
-1. Completar la inspección visual delta `MOD-06` de la Memoria `v3.2` (`84` págs., `30` figs.) antes de enviar a imprenta.
+1. Registrar el acta visual de la Memoria `v3.7` (86 páginas A4, 31 figuras APA 7) y revisar la muestra física antes de encuadernar (`LG-01`).
 2. Ejecutar los dos ensayos orales cronometrados de 22–25 min (`DF-08`).
 3. Completar la logística presencial `LG-01`–`LG-05` (copia color encuadernada, notebook Dell + HDMI verificados, pendrive con kit offline `Preparar-Kit-Offline.cmd`, snapshot local y llegada anticipada a la mesa `18:00–22:00`).
 
@@ -862,9 +863,9 @@ como sobreprometer controles que aún dependen de infraestructura externa.
 8. El futuro commit candidato queda etiquetado o registrado de forma inmutable y existe
    un respaldo offline recuperable; al 08/08/2026 no existe commit presentado.
 
-### 8.6 Decisión Go/No-Go por destino (actualización al 07/12/2026)
+### 8.6 Decisión Go/No-Go por destino (dictamen histórico del 07/12/2026)
 
-| Destino | Decisión actual | Condición para avanzar |
+| Destino | Decisión al 07/12/2026 | Condición para avanzar |
 |---|---|---|
 | Mesa académica del 07/08/2026 *(histórica)* | **NO REALIZADA** | Documentación final, refinamiento/cierre y auditoría manual no se completaron; no hubo versión presentada |
 | Demo académica controlada — Mesa oficial 11/12/2026 | **GO** | `CF-01`–`CF-06` y `MOD-00`–`MOD-08` cerrados (`837/837` core + `11/11` SQL en `305fe2b`/`55156ca`, 6/6 roles, realtime multi-sesión y arranque verificado en Dell `e3d1421`) |
@@ -874,3 +875,5 @@ como sobreprometer controles que aún dependen de infraestructura externa.
 | Producción pública | **NO-GO** | Además del piloto: TLS SQL real, SMTP/Redis/storage administrados, observabilidad, backup/restore, alertas, antivirus/CDR y pruebas de carga/seguridad |
 
 La línea base core certificada vigente (`Certified: true`, **`837/837` PASS**: `417` backend Release xUnit + `420` frontend Vitest en `72` suites, `oxlint 0/0`; `evidencias/PREFLIGHT_CERTIFIED_MOD08_2026-12-02.json`) y la suite de concurrencia SQL (**`11/11` PASS** en el mismo SHA `305fe2b`; `evidencias/SQL_CONCURRENCY_MOD08_2026-12-02.md`) acreditan la estabilidad técnica del sistema rumbo a la mesa oficial del **11/12/2026**. La demo académica local controlada permanece en **GO definitivo** bajo Code Freeze estricto; la impresión final queda condicionada a la verificación visual delta de `v3.2` (`84` págs.) y la muestra `LG-01`, y la producción pública permanece condicionada a los gates externos `PR-*`.
+
+**Actualización editorial del 10/12/2026.** El acta `MOD-06` del 08/12/2026 documenta el cierre visual de `v3.2`. Para imprimir la edición vigente `v3.7`, el recibo registra `PENDIENTE_ACTAS_VISUALES_MOD06` y la muestra física `LG-01` sigue pendiente. Las huellas de la memoria y los materiales de defensa figuran en la [lista de exportación](../entrega_final/EXPORT_CHECKLIST.md).

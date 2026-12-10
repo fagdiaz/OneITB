@@ -3,220 +3,274 @@
     [
       1,
       "Apertura",
-      "Ritmo 00:00–01:20 min. Saludar a la mesa y dar unos segundos para mirar la pantalla de inicio.",
-      "Buenas tardes. Soy Francisco Agustín Díaz y presento OneITB, el proyecto que desarrollamos con Leandro Dante Díaz y Rodrigo Enríquez para Prácticas Profesionalizantes III del Instituto Tecnológico Beltrán. La imagen es la pantalla de inicio de la aplicación. Desde ahí se entra a un espacio que reúne la comunidad de la carrera, el seguimiento de la cursada y la búsqueda de empleo. Voy a mostrar qué puede hacer cada persona dentro de ese espacio y qué reglas conservan el contexto de sus acciones. Para guiar el recorrido, pensemos en Martín, un usuario de ejemplo. Durante la cursada consulta a un docente y, más adelante, prepara su perfil para una vacante. En cada trayecto cambia el tipo de información y quién tiene permiso para verla. Primero veamos qué problema institucional aparece cuando esas interacciones quedan dispersas."
+      "Ritmo 00:00–01:05 min. Saludar, señalar los tres accesos de la pantalla y hacer una pausa breve.",
+      "Buenas tardes. Soy Francisco Agustín Díaz y presento OneITB, que desarrollamos con Leandro Dante Díaz y Rodrigo Enríquez para Prácticas Profesionalizantes III. Esta es la pantalla que ve cualquier visitante. Desde acá puede entrar con su cuenta, iniciar un registro estudiantil o solicitar el alta de una empresa. Para recorrer el sistema voy a seguir a Martín, un usuario de ejemplo. Durante la cursada consulta a un docente y, más adelante, prepara su perfil para una vacante. Quiero mostrar cómo lo acompaña la plataforma en esos dos momentos y qué información conserva cuando intervienen otras personas."
     ],
     [
       2,
       "Del problema a la propuesta",
-      "Ritmo 01:20–03:00 min. Señalar el problema a la izquierda y después recorrer la infografía.",
-      "Imaginemos que Martín pregunta por una materia en un grupo, recibe un archivo por privado y, semanas después, necesita encontrarlo. Para reconstruir lo ocurrido tiene que saber quién envió el archivo y en qué conversación quedó. La misma dificultad aparece cuando una persona quiere consultar el estado de una postulación o cuando la institución necesita revisar un reporte. OneITB conserva ese contexto dentro de cada operación. Una consulta queda vinculada a una materia. La candidatura conserva una versión del currículum. La bolsa permite publicar vacantes con intervención de la institución y el chat separa las conversaciones privadas del muro. La infografía de la memoria reúne estos flujos. Cada acción tiene un lugar reconocible y un responsable. Por ejemplo, si la empresa vuelve a abrir una candidatura, puede leer el currículum entregado en ese momento. Más adelante vamos a ver cómo el sistema conserva ese dato y cómo decide quién puede acceder."
+      "Ritmo 01:05–02:30 min. Recorrer las tarjetas junto a la infografía. Hacer una pausa en el ejemplo de la consulta.",
+      "Pensemos en una consulta que Martín hace en un grupo. El docente responde por privado y le manda un archivo. Semanas después, para recuperarlo, Martín necesita recordar quién respondió y en qué conversación quedó. En OneITB, la consulta y sus respuestas quedan en el muro de la materia. La misma idea se aplica al empleo. Si Martín actualiza su perfil, la empresa conserva igual lo que recibió al postularse. La bolsa reúne vacantes de empleadores habilitados por la institución, para que la búsqueda tenga un contexto reconocible. Y el chat permite conversar en privado, mientras que el muro tiene un circuito de denuncias con resolución registrada. En la infografía se puede seguir esa relación entre la cursada y la salida laboral."
     ],
     [
       3,
       "Dos temas para la misma experiencia",
-      "Ritmo 03:00–04:15 min. Comparar el mismo inicio en ambos temas y señalar el contraste.",
-      "Las dos vistas corresponden al mismo inicio de OneITB. Clean Tech usa superficies claras y Tech Noir usa una base oscura. El orden de las secciones y la ubicación de los controles principales se mantienen entre temas. Eso permite cambiar la presentación visual sin volver a aprender cómo entrar o cómo recorrer una pantalla. La memoria documenta el contraste tipográfico con criterio WCAG AA. El diseño se adapta a escritorio y móvil y conserva los patrones visuales entre los seis roles. Un estudiante y un empleador reconocen la misma estructura de navegación, aunque las acciones disponibles dependen de su cuenta. En la siguiente lámina se ve cómo se otorga esa identidad desde el ingreso y qué permisos tiene cada grupo de usuarios."
+      "Ritmo 02:30–03:35 min. Comparar un botón y la navegación en ambos lados de la captura.",
+      "A la izquierda está Clean Tech, con superficies claras. A la derecha está Tech Noir, con una base oscura. Si miramos el acceso principal o la tarjeta de comunidad, tienen el mismo lugar y la misma función. La persona puede elegir cómo ver la aplicación y el navegador recuerda la preferencia. Para los textos y los controles se tomó el contraste WCAG AA como criterio de diseño. La comparación muestra cómo se aplica en estas dos vistas. Los temas cambian la apariencia. Las acciones disponibles dependen del rol y del recurso que la persona quiere abrir."
     ],
     [
       4,
       "Identidad, roles y autorización",
-      "Ritmo 04:15–06:00 min. Nombrar los seis roles y señalar la pantalla de acceso antes de explicar los permisos.",
-      "Estudiante y Egresado pueden participar en la comunidad y mantener su perfil profesional. Profesor acompaña la actividad académica dentro de sus carreras asignadas. Empleador gestiona ofertas y candidaturas propias. Moderador interviene en reportes y Administrador mantiene el catálogo y la operación institucional. La aplicación ofrece ingreso con cuenta local y con Microsoft Entra ID. Para una cuenta local, BCrypt protege la credencial almacenada y un JWT identifica la sesión. El acceso con Entra usa un código de autorización y PKCE para vincular el intercambio con el cliente que inició el flujo. El alta pública es exclusiva para estudiantes. Las respuestas evitan divulgar qué direcciones ya tienen cuenta y hay límites de frecuencia. Una vez iniciada la sesión, el servidor verifica el rol y la relación con el objeto en cada acción protegida. Si dos empleadores están habilitados, cada uno sigue teniendo acceso únicamente a sus propias ofertas. Enseguida voy a seguir el recorrido de una consulta a través de esa frontera."
+      "Ritmo 03:35–05:15 min. Nombrar los seis roles, señalar el registro y cerrar con el ejemplo de la oferta propia.",
+      "Estudiante y Egresado participan en la comunidad y mantienen su perfil. El estudiante además puede seguir su cursada. El Profesor responde consultas y trabaja con comisiones de su alcance. El Empleador gestiona ofertas y postulantes propios. El Moderador resuelve denuncias y el Administrador mantiene el catálogo y los roles. En la captura, el panel de la izquierda muestra la cuenta local y el botón de Microsoft 365. BCrypt protege la contraseña local almacenada y el JWT identifica la sesión. Con Microsoft Entra ID, PKCE vincula el intercambio del código con el cliente que inició el ingreso. El formulario de la derecha se reserva al alta pública de estudiantes institucionales. Tiene límites de frecuencia y sus respuestas evitan revelar si una cuenta ya existe. Después del ingreso, el servidor vuelve a verificar cada acción protegida. Por ejemplo, un empleador habilitado puede revisar sus propias candidaturas."
     ],
     [
       5,
       "De la interfaz a los datos",
-      "Ritmo 06:00–07:50 min. Recorrer el diagrama del cliente al servidor y volver con la respuesta.",
-      "Cuando Martín abre la bolsa, React presenta la interfaz y Apollo arma la operación GraphQL. Vite construye el frontend y Tailwind define el sistema de presentación. La operación llega a HotChocolate sobre .NET 8. El resolver deriva la regla de negocio al servicio y Entity Framework Core consulta SQL Server. Para una oferta, el sistema debe decidir si puede mostrarla y, para una acción empresarial, si pertenece al empleador que la solicita. La misma arquitectura admite dos transportes de GraphQL. HTTP atiende consultas y mutaciones. WebSocket entrega eventos a suscriptores autorizados. Los archivos usan HTTP por separado. En chat, el endpoint de descarga verifica que quien pide el adjunto sea participante de la conversación. Esta división también facilita la verificación: puedo evaluar el esquema público, la regla del servicio y lo que conserva SQL Server como capas de una misma acción. Vayamos ahora al modelo que sostiene esas relaciones."
+      "Ritmo 05:15–06:50 min. Seguir una consulta de vacantes del cliente a SQL y volver con el resultado.",
+      "Cuando Martín abre la bolsa, React muestra la pantalla y Apollo solicita las vacantes activas por GraphQL. HotChocolate recibe la operación sobre .NET y la deriva al servicio. Ahí se aplican las reglas del producto. Por ejemplo, si en lugar de leer vacantes un empleador quiere cambiar el estado de una candidatura, el servicio comprueba quién pide el cambio y de quién es la oferta. EF Core traduce las operaciones sobre el modelo y SQL Server conserva los datos. El resultado vuelve por la API y Apollo actualiza la pantalla. Si seguimos las flechas del diagrama, HTTP atiende consultas y mutaciones y WebSocket lleva eventos. Los binarios tienen endpoints HTTP propios. En chat, la descarga pasa por un control de pertenencia a la conversación."
     ],
     [
       6,
-      "El modelo protege reglas de negocio",
-      "Ritmo 07:50–09:40 min. Recorrer el DER completo de izquierda a derecha y leer los cuatro indicadores sin ir tabla por tabla.",
-      "Este es el diagrama entidad-relación completo del sistema, proyectado en una sola vista horizontal. Se ven las treinta y nueve entidades con sus relaciones, desde identidad y currículum hasta empleabilidad y moderación. Hay sesenta y siete claves foráneas y treinta y ocho migraciones sin cambios pendientes frente al modelo de referencia. Las relaciones se modelan sin propiedades sombra. Restrict es la regla de borrado en las relaciones. La memoria identifica una única excepción, el vínculo uno a uno de Users con Accounts. Abajo se resumen tres claves de diseño que producen un comportamiento visible. Si se retira una publicación o un comentario, el borrado lógico conserva la referencia que necesita una auditoría. Si dos editores parten de la misma versión de una calificación, RowVersion permite detectar el conflicto al guardar y pedir una actualización. Y aunque las relaciones de carrera y materia existen en la base, Career.userCareers y Subject.sections quedan excluidas del esquema público de GraphQL. La base expresa las relaciones y el esquema define cuáles puede consultar cada consumidor."
+      "Cómo leer el modelo de datos",
+      "Ritmo 06:50–08:25 min. Leer los tres dominios de izquierda a derecha. Dar un ejemplo del efecto de dos ediciones.",
+      "El diagrama reúne treinta y nueve entidades, sesenta y siete claves foráneas y treinta y ocho migraciones sin cambios de modelo pendientes en el corte verificado. A la izquierda están identidad, perfil y empleo. En el centro están el muro, el chat y la moderación. A la derecha quedan la cursada, las comisiones y la auditoría. Esas agrupaciones ayudan a seguir las relaciones sin repasar cada tabla. Restrict protege las dependencias: no se elimina por arrastre una inscripción necesaria para una nota. La única cascada enlaza la cuenta con el usuario. El borrado lógico retira del muro una publicación sin perder la referencia que puede necesitar una denuncia. Y si dos personas editan la misma calificación, la versión de fila permite detectar que una de ellas guardó con datos que quedaron desactualizados."
     ],
     [
       7,
-      "Comunidad y seguimiento académico",
-      "Ritmo 09:40–11:20 min. Señalar primero una consulta del muro y después las notas y constancias.",
-      "A la izquierda se ve el muro con publicaciones de la comunidad. En vez de ubicar una consulta únicamente por su autor o por el chat donde apareció, se la vincula con una materia y queda disponible dentro del contexto de la carrera. A la derecha está el seguimiento académico, donde se reúnen comisiones, notas y constancias. Para un profesor, el alcance se controla por las carreras que tiene asignadas. El servicio verifica la inscripción y la comisión al trabajar con una calificación. También distingue la situación académica de una materia de la acreditación vigente que requiere una constancia institucional. Al emitir la constancia, el sistema vuelve a evaluar esa vigencia. Si una persona deja de cumplir el criterio, el estado anterior de la pantalla no alcanza para emitirla. Son decisiones distintas que se apoyan en la misma estructura de carreras, materias y comisiones. Veamos ahora qué conserva OneITB cuando Martín usa su perfil en una candidatura."
+      "El muro y el contexto de la consulta",
+      "Ritmo 08:25–09:35 min. Señalar el compositor, una publicación y el lugar donde aparecen las respuestas.",
+      "Arriba está el formulario para escribir una consulta y elegir la materia. Debajo se ven publicaciones de docentes, con su materia, respuestas y reacciones. Si Martín busca una consulta de Programación, la puede ubicar por carrera y materia. La publicación conserva el hilo y su estado determina si sigue visible en el muro. Cuando se desactiva, el borrado lógico mantiene su referencia para moderación. Así una consulta útil queda disponible para quienes cursan la misma materia y, si la institución tiene que intervenir, puede identificar el contenido al que se refiere el reporte."
     ],
     [
       8,
-      "El currículum que queda en la candidatura",
-      "Ritmo 11:20–13:20 min. Contrastar la edición del perfil con el PDF A4 que recibe la empresa.",
-      "A la izquierda se ve el perfil profesional de Martín Alejandro Gómez. A la derecha está el ejemplo de CV en PDF A4, con una estructura apta para filtros ATS. Martín puede actualizar su perfil cuando incorpora una experiencia. Cuando confirma una postulación, el sistema toma una proyección versionada de los datos que entrega y la guarda en JobApplicationCv. Esa versión queda vinculada a la candidatura. Imaginemos que Martín envió un currículum donde destacaba SQL y que, una semana más tarde, agregó C# a su perfil. Si la empresa reabre esa candidatura, vuelve a consultar el CV que Martín confirmó al postularse. El perfil actualizado puede usarse en un envío posterior. Esta decisión permite que ambas partes reconstruyan qué información se compartió para una oferta concreta y evita que una edición posterior cambie una candidatura ya evaluada. En la demostración voy a señalar el momento en que se confirma ese contenido y dónde lo consulta el empleador. La siguiente pantalla muestra cómo la vacante y la postulación llegan a esa vista."
+      "Seguimiento y constancias",
+      "Ritmo 09:35–10:50 min. Señalar los selectores y la pestaña Progreso y notas. Distinguir nota y constancia.",
+      "Esta captura abre el módulo académico en Recursos. Los selectores de carrera y materia dan contexto y al lado está la pestaña Progreso y notas. Allí se reúnen las comisiones y calificaciones de la cursada. Para que un profesor actúe, el servicio comprueba su asignación a la comisión y el vínculo con la carrera en UserCareer. Para emitir una constancia de alumno regular, el servicio evalúa la vigencia institucional registrada para ese estudiante y esa carrera, incluida una eventual revocación. Una calificación describe una materia y un período. La constancia responde una pregunta distinta: si la persona reúne las condiciones de regularidad al momento de emitirla."
     ],
     [
       9,
-      "Bolsa curada y vista del empleador",
-      "Ritmo 13:20–14:55 min. Pasar de las vacantes aprobadas al seguimiento de candidaturas.",
-      "La pantalla de la izquierda muestra las vacantes disponibles para la comunidad. Antes de que una empresa pueda ofrecer puestos, la institución valida su alta. La revisión de la oferta precede a su publicación en la bolsa. La pantalla de la derecha muestra el seguimiento de las postulaciones. Cuando un empleador consulta o gestiona candidaturas, el servidor comprueba que la oferta le pertenece. En el servicio esa comparación se expresa como EmployerId igual al identificador del actor autenticado. Si la oferta pertenece a otra empresa, la solicitud se rechaza. Cuando una candidatura pasa por una revisión, el estado queda asociado a esa candidatura. Así quien participa puede entender el punto del proceso en el que está. Vimos cómo se controla una interacción entre una empresa y un postulante. El chat aplica la misma idea de pertenencia a los participantes de una conversación."
+      "El CV que recibe la empresa",
+      "Ritmo 10:50–12:25 min. Señalar el perfil a la izquierda y el PDF a la derecha. Pausar después de cada paso.",
+      "A la izquierda se ve el perfil profesional de Martín. Lo puede actualizar al incorporar una experiencia. Al postularse, revisa los datos que va a enviar y confirma la candidatura. Ahí guardamos en JobApplicationCv una copia versionada del contenido. La empresa autorizada puede abrir esa copia y exportar el PDF A4 de esa candidatura, con texto seleccionable y una estructura preparada para sistemas de selección. Supongamos que Martín destacó SQL al postularse y después agregó C# al perfil. La nueva habilidad queda disponible para un envío posterior. Cuando la empresa vuelve a la primera candidatura, consulta los datos que recibió en ese momento. Lo que se conserva es el contenido. El PDF se genera al exportar esa versión."
     ],
     [
       10,
-      "Aislamiento de mensajes y archivos",
-      "Ritmo 14:55–16:55 min. Señalar la conversación y recorrer en orden identidad, archivo y cierre de sesión.",
-      "Esta conversación de ejemplo es entre Martín Alejandro Gómez y Lucía Fernández. La persistencia del mensaje y el aviso inmediato son operaciones complementarias. SQL Server conserva el mensaje y WebSocket entrega el evento al destinatario según su identidad. Al reconectar, el historial persistido permite reconciliar lo que la persona ve. Cuando hay un archivo, se guarda fuera de wwwroot. El navegador solicita el adjunto mediante un endpoint y el servidor verifica que la cuenta sea participante de la conversación. Si el cliente pide un rango, la respuesta autorizada puede llevar estado HTTP 206 y devolver solo ese intervalo. Es la base para leer parte de un audio o un archivo sin descargarlo entero. Hay otra frontera en el navegador. Si cierro sesión con dos pestañas abiertas, BroadcastChannel comunica el cambio y sessionEpoch permite invalidar el estado de la sesión anterior. Apollo detiene los transportes y limpia la caché de esa identidad. En la demo, dos sesiones aisladas permiten distinguir qué mensaje llega a cada cuenta y quién puede recuperar el archivo."
+      "De la habilitación a la vacante",
+      "Ritmo 12:25–13:30 min. Señalar una oferta, su descripción y el dato de ubicación o modalidad.",
+      "Esta es la bolsa que ve un estudiante. Para publicar vacantes, una empresa primero solicita el alta y la institución aprueba su acceso. Después la empresa habilitada puede publicar una oferta. En las tarjetas se ve el puesto, la empresa, la descripción y la ubicación o modalidad. Martín puede revisar ahí si la oferta se relaciona con su carrera y si le sirve la modalidad indicada. La validación de la empresa reduce el riesgo de publicaciones poco confiables y deja un responsable identificable para cada oferta. En la pantalla siguiente vamos a ver qué ocurre del lado de la empresa cuando recibe una candidatura."
     ],
     [
       11,
-      "De una denuncia a una resolución",
-      "Ritmo 16:55–18:30 min. Señalar el panel y seguir el ejemplo de un reporte de comentario.",
-      "Esta pantalla reúne funciones de administración y moderación. Para entender qué se registra, sigamos una denuncia sobre un comentario. El servidor resuelve la publicación a la que pertenece ese comentario y la base valida el par CommentId e InquiryId. Eso mantiene la relación con el destino correcto. La unicidad de reportes pendientes limita los duplicados para el mismo denunciante y destino. Cuando se resuelve un reporte, el sistema registra la decisión para poder revisarla. La identidad de quien denunció se protege frente a los usuarios de la comunidad. El panel también permite mantener carreras, materias, comisiones, usuarios y empleadores. Separar esas responsabilidades ayuda a dar acceso según la tarea. El ejemplo de la denuncia muestra cómo colaboran la autorización del servicio y las restricciones en SQL. El siguiente cuadro presenta las pruebas con las que se verificaron estas reglas."
+      "Seguimiento desde el portal B2B",
+      "Ritmo 13:30–14:45 min. Elegir una oferta y señalar los filtros Pendientes, Revisados y Rechazados.",
+      "En Mis ofertas y postulantes, la empresa ve quién se postuló a cada vacante propia. Puede filtrar por Pendiente, Revisado o Rechazado. Cuando cambia un estado, el servicio verifica que el identificador del empleador de la oferta coincida con el de la cuenta autenticada. Por ejemplo, un empleador no puede modificar la candidatura de una vacante que publicó otra empresa. Al abrir el CV, consulta la versión que quedó asociada a esa candidatura. El estado registra el avance de la revisión y el vínculo con el CV permite recuperar el contenido presentado, aunque la persona haya seguido editando su perfil."
     ],
     [
       12,
-      "Línea base de pruebas",
-      "Ritmo 18:30–20:20 min. Recorrer las tres columnas y explicar un caso concreto de cada una, sin quedarse en las cifras.",
-      "La recertificación que figura en la memoria corresponde al corte c629460. Las cifras importan por lo que prueban, así que recorro las tres columnas. En frontend aprobaron cuatrocientas veinte pruebas de Vitest en setenta y dos suites. Verifican que el cierre de sesión en una pestaña purgue la caché de Apollo en las demás mediante BroadcastChannel, que un Estudiante o un Profesor no entren a las vistas de Empleador o Administración, y que el chat WebSocket se recupere al reconectar sin duplicar mensajes. En backend aprobaron cuatrocientas diecisiete pruebas de xUnit en Release. Cubren casos negativos de pertenencia, como EmployerId y el alcance de un Profesor por carrera, la privacidad sin acceso por seguimiento unilateral, la descarga autenticada de adjuntos con estado 206 y rechazo a terceros, y la integridad de las denuncias y de la proyección inmutable del currículum. La suma es ochocientas treinta y siete de regresión. En el mismo corte se ejecutó por separado la suite que usa SQL Server 2022 para reproducir condiciones de concurrencia. Aprobaron once de once. Dos editores que guardan una nota a la vez no se pisan, porque RowVersion rechaza el conflicto, y los índices únicos filtrados impiden postulaciones o reportes duplicados. Las treinta y ocho migraciones coinciden con el modelo vigente. Al dejar una regresión automatizada para cada hallazgo corregido se puede repetir la comprobación sobre un corte identificado. La última parte diferencia esa evidencia de las dependencias que todavía requieren aceptación externa."
+      "Del mensaje al cierre de sesión",
+      "Ritmo 14:45–16:30 min. Seguir los tres pasos. Dar unos segundos para ubicar el hilo en la captura.",
+      "Acá se ve una conversación entre Martín y Lucía. Primero se guarda el mensaje y WebSocket avisa a la identidad destinataria. Si la conexión se corta, el historial persistido permite recuperar lo que pasó. Segundo, los adjuntos se guardan fuera de la carpeta pública. Al abrir uno, el servidor autentica a la persona y comprueba que participa en el chat. Cuando el cliente solicita un intervalo válido, el endpoint puede responder HTTP 206 y entregar solo esa parte, por ejemplo para reproducir un tramo de audio. Tercero, si una persona cierra la sesión en una pestaña, BroadcastChannel avisa a las otras. Apollo detiene los transportes y las suscripciones, limpia su caché y la época de sesión deja afuera eventos atrasados. En la demo voy a usar dos sesiones aisladas para mostrar a qué cuenta llega el mensaje y quién puede abrir el archivo."
     ],
     [
       13,
-      "Controles verificados",
-      "Ritmo 20:20–21:20 min. Recorrer el despliegue y señalar el bloque verde.",
-      "El diagrama muestra cómo se conectan el cliente, la API, SQL Server y los servicios de los que puede depender una instalación externa. En el entorno verificado, el registro público se limita a estudiantes e incluye respuestas contra la enumeración y límites de frecuencia. La autorización docente usa las carreras asignadas. En los perfiles, seguir unilateralmente a una persona no concede acceso a información privada. El costo de BCrypt se calibró con una medición específica. Estos resultados acompañan el entorno controlado que vamos a utilizar para la demostración."
-    ],
-    [
-      13,
-      "Validaciones pendientes en producción",
-      "Ritmo 21:20–22:20 min. Señalar el bloque ámbar y ubicar el límite de entrega de archivos.",
-      "En un despliegue público, la entrega estática en uploads todavía requiere autorización por objeto. Los archivos privados del chat ya se entregan mediante su endpoint autenticado y con validación de participantes. Queda por comprobar TLS y certificados en el destino real, aceptar una plataforma centralizada de observabilidad y validar SMTP, Redis, Cloudinary, el tenant de Entra ID y el escaneo antimalware con los proveedores de destino. Estas condiciones forman parte de la aceptación de una instalación pública externa. Las enumeramos para que se pueda evaluar con precisión qué queda por validar en ese entorno."
+      "De una denuncia a una resolución",
+      "Ritmo 16:30–17:45 min. Ubicar el panel y recorrer denuncia, resolución y gestión institucional.",
+      "Sigamos una denuncia sobre un comentario. El sistema conserva qué comentario se reportó y a qué publicación pertenece. SQL valida el par de identificadores y evita que un reporte quede asociado a una publicación equivocada. La moderación puede resolver el caso y la decisión queda registrada, con la identidad del denunciante protegida ante la comunidad. El mismo panel ofrece tareas de administración para mantener carreras, materias, comisiones y roles de usuario. Son responsabilidades con permisos diferentes. En la próxima lámina voy a mostrar cómo se comprobó, entre otras cosas, que ciertas operaciones se rechazan cuando el usuario carece del permiso necesario."
     ],
     [
       14,
+      "Qué demuestra cada grupo de pruebas",
+      "Ritmo 17:45–19:35 min. Leer la suma core y luego las tres columnas. Dejar la suite SQL explícitamente aparte.",
+      "Las cifras corresponden al corte c629460. Las cuatrocientas veinte pruebas de Vitest, en setenta y dos suites, verifican comportamientos en el cliente. Un ejemplo es que cerrar sesión en una pestaña limpia los datos de esa cuenta en las demás. Las cuatrocientas diecisiete pruebas de xUnit, ejecutadas en Release, cubren las reglas del servidor. Por ejemplo, una empresa ajena no puede modificar el estado de una candidatura. Juntas son ochocientas treinta y siete pruebas core aprobadas. En ese mismo corte se ejecutó aparte GOB12SqlConcurrency sobre SQL Server 2022 real. Pasaron once de once. Una prueba enfrenta dos ediciones de la misma nota y comprueba que se conserva la primera que pudo guardar. Otras prueban que reenviar el mismo mensaje recupera el original y que dos mensajes concurrentes no consumen el mismo adjunto. El recibo identifica el corte, el motor y los resultados de esa ejecución."
+    ],
+    [
+      15,
+      "Lectura del despliegue",
+      "Ritmo 19:35–21:00 min. Recorrer el diagrama de despliegue de arriba abajo y señalar al final el bloque verde.",
+      "El navegador entra por el proxy seguro. NGINX sirve el cliente React y reenvía las solicitudes a la API .NET dentro de Docker Compose. SQL Server guarda los datos, Redis distribuye eventos y un volumen conserva los archivos. Microsoft Entra ID se usa para identidad, Cloudinary para medios y el protocolo SMTP para correo. GitHub Actions automatiza la integración continua. Compila y ejecuta pruebas antes de publicar. Las claves de la aplicación se configuran en el servidor, fuera del repositorio. En la tarjeta verde están los controles comprobados. Los tokens (JWT) identifican la sesión. PKCE protege el intercambio del código de inicio de sesión y el servidor aplica permisos por rol (RBAC). Las claves foráneas con borrado restringido protegen relaciones y RowVersion detecta cambios hechos por otra persona antes de guardar. Para descargar un adjunto privado, el servidor verifica quién lo pide y si participa en la conversación."
+    ],
+    [
+      16,
+      "Qué queda para producción pública",
+      "Ritmo 21:00–22:15 min. Señalar primero las tres brechas y después las validaciones con proveedores.",
+      "Para abrir el sistema al público, cada archivo servido por /uploads debe tener su propio control de acceso. En el chat ya comprobamos los permisos de cada participante al descargar un adjunto. En el servidor definitivo hay que verificar los certificados y el cifrado de transporte (TLS) para las conexiones web y en tiempo real. Para operar el sistema, queda centralizar registros de actividad, métricas y alertas. Del lado de las integraciones, falta probar el correo institucional por SMTP y un servicio Redis administrado. Cloudinary y Microsoft Entra ID ya se integran en el código. Queda probar una cuenta productiva de Cloudinary y completar las pruebas de identidad en el entorno institucional. También hay que validar alertas ante fallos de almacenamiento e incorporar escaneo antimalware y desarmado y reconstrucción de archivos (CDR). La demostración se realiza en el entorno controlado."
+    ],
+    [
+      17,
       "Balance y pase a la demostración",
-      "Ritmo 22:20–24:00 min. Leer el balance, anticipar los cuatro recorridos y hacer una pausa antes de cambiar de ventana.",
-      "El alcance funcional contabilizado suma ciento diecisiete ítems cerrados, y no son un número suelto. Se reparten en seis bloques. Identidad y acceso reúne el login local con BCrypt y JWT, el ingreso con Entra ID y seis roles con autorización en el servidor. Comunidad académica incluye el muro por carrera y materia, respuestas, likes y recursos docentes. Seguimiento y cursada cubre comisiones, inscripciones, calificaciones con RowVersion y constancias. Perfil y CV ATS abarca el perfil estructurado, el PDF A4 y la copia inmutable de la candidatura. La bolsa laboral B2B incluye la aprobación de empleadores, las vacantes curadas y el seguimiento de postulaciones. Y tiempo real y gobierno suma el chat WebSocket, los adjuntos con respuesta 206, la moderación auditable y el panel de administración. El recorrido integrado cubrió seis roles institucionales. La memoria técnica v3.7 documenta la solución en ochenta y seis páginas y treinta y una figuras. Para esta mesa tenemos un entorno local autónomo con Docker, .NET 8 y React 18. Primero voy a entrar a la comunidad y seguir el perfil de Martín hasta el CV asociado a su candidatura. En el segundo recorrido voy a abrir la bolsa y mostrar qué ve una empresa habilitada. Después usaré dos sesiones para mostrar la entrega de un mensaje y la descarga parcial de un adjunto privado. Finalmente voy a ubicar el tratamiento de una denuncia y el conflicto que detecta RowVersion al editar una nota. Las capturas que acabamos de ver sirven de referencia para todo el recorrido. Muchas gracias. Quedo a disposición de la mesa evaluadora."
+      "Ritmo 22:15–23:35 min. Recorrer los seis bloques con la vista y anticipar los cuatro pasos de la demo.",
+      "Los ciento diecisiete ítems corresponden al alcance acordado. Las seis tarjetas agrupan identidad, comunidad, cursada, perfil profesional, empleo y operación con moderación y tiempo real. La memoria documenta el sistema y su uso en ochenta y seis páginas y treinta y una figuras. Cuando pasemos a la aplicación, primero voy a abrir una consulta y seguir el perfil hasta confirmar el CV de una candidatura. Después voy a mostrar una vacante y el postulante desde la cuenta de su empleador. En el tercer paso usaré dos cuentas para mostrar el aviso del chat y abrir un adjunto privado. Finalmente voy a ubicar una denuncia y explicar el conflicto que detecta el sistema al guardar una nota que otra persona ya editó."
+    ],
+    [
+      18,
+      "Cierre e invitación al tribunal",
+      "Ritmo 23:35–24:00 min. Hacer una pausa después del agradecimiento y ceder la palabra al tribunal.",
+      "Muchas gracias por su tiempo. Quedo a disposición del tribunal para responder preguntas. Si quieren ver OneITB en funcionamiento, podemos empezar por el muro o abrir el recorrido que prefieran."
     ]
   ],
   "slides": [
     [
       "OneITB",
-      "Plataforma Web Integrada de Comunidad Académica, Seguimiento y Empleabilidad",
-      "Prácticas Profesionalizantes III|Presentador: Díaz, Francisco Agustín|ISFT N.º 197 · Instituto Tecnológico Beltrán",
-      "Franja institucional clara con los tres logos, tarjeta de datos académicos y captura del inicio público en un marco de navegador luminoso.",
-      "Abrir con el recorrido de Martín durante la cursada y al buscar empleo.",
-      "Memoria técnica v3.7 · portada, presentación general e inicio público",
+      "Plataforma web de comunidad académica, seguimiento y empleabilidad",
+      "Prácticas Profesionalizantes III|Presentador: Díaz, Francisco Agustín|ISFT N.º 197 — Instituto Tecnológico Beltrán",
+      "Tres logos institucionales y captura del inicio público con sus entradas a sesión, registro y alta empresarial.",
+      "Presentar a los autores y seguir a Martín desde la cursada hasta una postulación.",
+      "Memoria técnica · portada y Figura 14",
       ""
     ],
     [
       "El problema institucional y la propuesta de valor",
-      "Consultas, cursada y empleo reunidos en un espacio institucional",
-      "Comunidad por carrera y materia|Perfil y CV ATS inmutable|Bolsa de empleo curada B2B|Chat privado y gobierno por rol",
-      "La infografía de la memoria acompaña una síntesis del problema y cuatro respuestas funcionales.",
-      "Usar la dispersión de la información como ejemplo y señalar el historial que conserva cada operación.",
-      "Memoria técnica v3.7 · planteo del problema e infografía",
+      "Un espacio institucional para recuperar el contexto que se pierde entre chats, archivos y avisos",
+      "Comunidad por carrera y materia|Perfil y CV ATS|Bolsa de empleo curada|Chat privado y moderación",
+      "Infografía institucional y cuatro tarjetas que vinculan cada pilar con un problema cotidiano.",
+      "Partir de una consulta que se pierde en un chat y recorrer las cuatro tarjetas.",
+      "Memoria técnica · planteo del problema y Figura 1",
       ""
     ],
     [
-      "Experiencia visual dual: Clean Tech y Tech Noir",
-      "Un mismo inicio con dos temas y una estructura común de navegación",
-      "Contraste tipográfico WCAG AA|Diseño adaptable a escritorio y móvil|Identidad unificada en los 6 roles",
-      "Captura panorámica del inicio público en modo claro y oscuro, con etiquetas por tema.",
-      "Comparar las dos vistas sin abrir la aplicación y señalar el orden compartido de los controles.",
-      "Memoria técnica v3.7 · experiencia visual, accesibilidad y comparación de temas",
+      "Experiencia visual dual · Clean Tech y Tech Noir",
+      "Las dos vistas muestran el mismo inicio público",
+      "Contraste con criterio WCAG AA|Preferencia guardada|Paridad de componentes",
+      "Comparativa panorámica del inicio en ambos temas, con tres pistas para leer las diferencias y coincidencias.",
+      "Señalar texto, botones y navegación. El criterio AA orienta el contraste, sin afirmar una auditoría WCAG completa.",
+      "Memoria técnica · experiencia visual. FrontEnd/OneItb-FE/src/context/ThemeContext.jsx",
       ""
     ],
     [
       "Ecosistema de 6 roles e identidad segura",
-      "El rol y la relación con cada recurso determinan qué operaciones autoriza el servidor",
+      "El servidor verifica el rol y los permisos sobre el recurso solicitado",
       "Estudiante y Egresado|Profesor|Empleador, Moderador y Administrador",
-      "Tres grupos de roles y una tarjeta de autenticación junto a la captura de acceso institucional.",
-      "Seguir el ingreso local o institucional y dar el ejemplo de dos empleadores con permisos sobre ofertas diferentes.",
-      "Memoria técnica v3.7 · roles y acceso. API Graphql/Services/Auth/",
+      "Captura del ingreso local o por Microsoft 365 y del registro público institucional, junto a los tres grupos de roles.",
+      "Señalar las dos entradas y explicar con una oferta propia cómo se comprueba la pertenencia.",
+      "Memoria técnica · roles y acceso. API Graphql/Services/Auth/",
       ""
     ],
     [
-      "Arquitectura desacoplada",
-      "La interfaz solicita la operación, el servicio aplica la regla y SQL Server conserva el resultado",
-      "React 18 · Apollo Client 3.7 · Vite 8 · Tailwind CSS 4|.NET 8 · HotChocolate 14.2 · /graphql por HTTP y WebSocket · Servicios|EF Core 8.0.6 · SQL Server 2022 · Endpoints autenticados de adjuntos",
-      "Diagrama de componentes junto a tres tarjetas de tecnología por capa.",
-      "Seguir la consulta de una oferta. Ubicar HTTP, WebSocket y descarga autenticada.",
-      "Memoria técnica v3.7 · arquitectura de componentes. API Graphql/OneITB/Startup.cs",
+      "Arquitectura desacoplada por capas",
+      "Una consulta a la bolsa recorre el cliente, la API y la base de datos",
+      "1. React y Apollo|2. .NET y HotChocolate|3. EF Core y SQL Server",
+      "Figura 25 a gran escala con tres tarjetas que siguen el recorrido de una consulta.",
+      "Seguir la consulta de vacantes y ubicar en el diagrama el transporte de eventos y archivos.",
+      "Memoria técnica · arquitectura de componentes (Figura 26 en la Memoria). API Graphql/OneITB/Startup.cs",
       "Cliente web|API y servicios|Datos"
     ],
     [
-      "Modelo de datos relacional y reglas de dominio",
-      "El DER completo de las 39 entidades se proyecta en una sola vista horizontal",
-      "39 entidades|67 claves foráneas · Restrict salvo 1|38 migraciones · 0 pendientes|Sin propiedades sombra",
-      "DER completo horizontal de 39 entidades a ancho panorámico, con cuatro indicadores arriba y tres claves de diseño abajo: borrado lógico social, concurrencia optimista RowVersion y catálogo público acotado.",
-      "Nombrar la excepción Cascade entre Users y Accounts. Explicar RowVersion y la exclusión de relaciones del catálogo público.",
-      "Memoria técnica v3.7 · modelo relacional. API Graphql/Data/OneItbContext.cs. API Graphql/OneITB/GraphQL/GraphQlTypeConfiguration.cs",
+      "Modelo de datos relacional · DER completo",
+      "39 entidades · 67 claves foráneas · 38 migraciones · 0 cambios pendientes de EF Core",
+      "Tres dominios|Restrict con una cascada|Borrado lógico y RowVersion",
+      "DER horizontal de 39 entidades, con tres notas de lectura debajo de la imagen.",
+      "Leer de izquierda a derecha e ilustrar Restrict y RowVersion con una calificación.",
+      "Memoria técnica · modelo relacional. API Graphql/Data/OneItbContext.cs",
       ""
     ],
     [
-      "Comunidad académica y seguimiento",
-      "Las consultas se vinculan a materias y el seguimiento conserva su contexto institucional",
-      "Consultas vinculadas a materia|Alcance docente acotado por carrera|Constancias con vigencia institucional verificada",
-      "Capturas del muro académico y de la vista de comisiones, notas y constancias.",
-      "Seguir una consulta del muro y distinguir la calificación de la acreditación institucional.",
-      "Memoria técnica v3.7 · comunidad y gestión académica. API Graphql/Services/Academic/AcademicService.cs",
+      "Comunidad académica · Muro por carrera y materia",
+      "Las consultas quedan vinculadas al contexto de la cursada",
+      "Qué se ve en el muro|Carrera, materia y estado|Borrado lógico",
+      "Captura ampliada del compositor y las publicaciones reales de ejemplo.",
+      "Señalar una consulta del muro, su materia y el lugar donde quedan las respuestas.",
+      "Memoria técnica · Figura 16. FrontEnd/OneItb-FE/src/Components/publication/Feed.jsx",
+      ""
+    ],
+    [
+      "Seguimiento académico · Comisiones, notas y constancias",
+      "La calificación de una materia y la vigencia institucional se comprueban por separado",
+      "Alcance docente por carrera|Comisiones y notas|Constancias con vigencia",
+      "Captura ampliada del módulo académico con selectores y pestaña de progreso y notas.",
+      "Ubicar la pestaña de progreso y distinguir una nota de una constancia de alumno regular.",
+      "Memoria técnica · gestión académica. API Graphql/Services/Academic/AcademicService.cs",
       ""
     ],
     [
       "Perfil profesional y CV ATS inmutable",
-      "La empresa puede volver a consultar el currículum que recibió con la candidatura",
-      "Perfil profesional|JobApplicationCv versionado|CV en PDF A4 preparado para ATS",
-      "Perfil de Martín Alejandro Gómez junto al ejemplo de CV A4 y su regla de conservación.",
-      "Explicar qué ocurre cuando Martín modifica el perfil después de haber confirmado el envío.",
-      "Memoria técnica v3.7 · perfil y CV ATS. API Graphql/Services/Jobs/JobService.ApplicationCv.cs",
-      "Perfil|Candidatura|CV conservado"
+      "La candidatura conserva el contenido que el postulante confirmó al enviar",
+      "1. El perfil evoluciona|2. La candidatura fija el CV|3. La empresa exporta el PDF A4",
+      "Perfil profesional de Martín y ejemplo de PDF A4 con texto seleccionable, más el recorrido de tres pasos.",
+      "Ejemplificar con una habilidad agregada al perfil después de postularse.",
+      "Memoria técnica · perfil y CV ATS. API Graphql/Services/Jobs/JobService.ApplicationCv.cs",
+      "Perfil editable|Copia versionada|PDF A4"
     ],
     [
-      "Bolsa de empleo curada y portal B2B",
-      "La institución valida a los empleadores y el sistema conserva el historial de las candidaturas",
-      "Validación institucional de empleadores|Pertenencia en servidor: EmployerId == actorId|Trazabilidad de estados de postulación",
-      "Capturas de las vacantes aprobadas y del seguimiento de postulaciones.",
-      "Explicar la habilitación institucional, el control de titularidad de la oferta y sus estados.",
-      "Memoria técnica v3.7 · bolsa de empleo. API Graphql/Services/Jobs/",
+      "Bolsa de empleo curada y validación de empleadores",
+      "La institución habilita a las empresas que pueden publicar vacantes",
+      "Alta institucional|Vacantes activas|Relevancia y confianza",
+      "Captura ampliada de la bolsa, con descripción, ubicación o modalidad y estado de postulación en cada oferta.",
+      "Usar una vacante remota o híbrida de ejemplo. Carrera y modalidad orientan la lectura de sus datos.",
+      "Memoria técnica · Figura 22. API Graphql/Services/Auth/EmployerAuthService.cs y API Graphql/Services/Jobs/JobService.cs",
+      ""
+    ],
+    [
+      "Portal B2B y trazabilidad de candidaturas",
+      "La empresa consulta postulaciones y CV asociados a sus propias ofertas",
+      "Pertenencia de la oferta|Estados de postulación|CV versionado",
+      "Captura ampliada de Mis ofertas y postulantes, con filtros por estado y candidatos agrupados por vacante.",
+      "Señalar los tres estados y explicar qué controla el servidor al modificar una candidatura.",
+      "Memoria técnica · Figura 23. API Graphql/Services/Jobs/JobService.cs",
       ""
     ],
     [
       "Chat en tiempo real y adjuntos privados",
-      "El destinatario recibe el evento y el servidor autoriza cada descarga",
-      "WebSocket por identidad|Adjuntos privados HTTP 206|Aislamiento entre pestañas",
-      "Captura del chat entre Martín Alejandro Gómez y Lucía Fernández junto a tres controles de privacidad.",
-      "Seguir el mensaje, la lectura parcial del archivo y el cierre de sesión en dos pestañas.",
-      "Memoria técnica v3.7 · mensajería privada. API Graphql/OneITB/Controllers/MessageAttachmentsController.cs. FrontEnd/OneItb-FE/src/data/graphql/GraphqlProvider.js",
-      ""
+      "Cada aviso llega a su destinatario y cada archivo exige permiso sobre la conversación",
+      "1. WebSocket por identidad|2. Descarga privada con HTTP 206|3. Cierre de sesión",
+      "Captura ampliada de la conversación entre Martín y Lucía, junto a tres controles de privacidad.",
+      "Seguir el aviso, la lectura parcial del archivo y el cambio de identidad en dos pestañas.",
+      "Memoria técnica · mensajería. API Graphql/OneITB/Controllers/MessageAttachmentsController.cs. FrontEnd/OneItb-FE/src/data/graphql/GraphqlProvider.js",
+      "Aviso en vivo|Adjunto autorizado|Limpieza de sesión"
     ],
     [
       "Gobernanza, moderación y panel de administración",
-      "Las denuncias tienen un destino consistente y una resolución que se puede auditar",
-      "Integridad en denuncias|Moderación auditable|Gestión institucional",
-      "Captura del panel administrativo junto a los controles para denuncias y gestión del catálogo.",
-      "Seguir una denuncia sobre un comentario desde su identificación hasta la decisión registrada.",
-      "Memoria técnica v3.7 · moderación. API Graphql/Services/Social/SocialService.cs",
+      "Cada denuncia apunta a un contenido concreto y su resolución queda registrada",
+      "Integridad de la denuncia|Moderación auditable|Catálogo académico y roles",
+      "Captura ampliada del panel administrativo y tres tarjetas sobre las tareas del Moderador y del Administrador.",
+      "Seguir una denuncia de comentario hasta la resolución y luego ubicar el catálogo.",
+      "Memoria técnica · moderación. API Graphql/Services/Social/SocialService.cs",
       "Comentario y publicación|Denuncia|Resolución"
     ],
     [
       "Calidad, pruebas automatizadas y concurrencia real",
-      "Qué comprueba cada suite y por qué importa, verificado sobre el mismo corte",
-      "420 / 420|417 / 417|11 / 11",
-      "Tres columnas (frontend, backend y concurrencia SQL) con su cifra destacada y tres pruebas relevantes cada una, más la trazabilidad del corte c629460.",
-      "Explicar 837/837 de regresión y 11/11 de concurrencia SQL por separado. Dar un ejemplo concreto por columna.",
-      "Memoria técnica v3.7 · validación y evidencia de recertificación c629460",
+      "837/837 pruebas core en el corte c629460. La concurrencia SQL se ejecutó aparte",
+      "420/420|417/417|11/11",
+      "Tres columnas con evidencias de Vitest, xUnit Release y SQL Server real.",
+      "Leer la suma de regresión core y explicar qué error detecta cada columna. Nombrar GOB12SqlConcurrency.",
+      "docs/audit/evidencias/PREFLIGHT_CERTIFIED_SPEC243_2026-12-08.json · docs/audit/evidencias/SQL_CONCURRENCY_SPEC243_2026-12-08.md",
       ""
     ],
     [
-      "Despliegue, seguridad verificada y brechas abiertas",
-      "La defensa usa un entorno controlado y la aceptación externa se verifica en destino",
-      "Controles verificados|Dependencias externas pendientes|Autorización por objeto en archivos públicos pendiente",
-      "Diagrama de despliegue y dos paneles para evaluar los controles verificados y las dependencias pendientes.",
-      "Distinguir la protección de adjuntos de chat de la entrega estática y nombrar los servicios externos pendientes.",
-      "Memoria técnica v3.7 · despliegue y alcance operativo. docs/project_docs/architecture-and-design.md",
+      "Topología de despliegue y controles verificados",
+      "El navegador entra por el proxy y la API coordina datos, eventos y archivos",
+      "Entrada y publicación|Servicios en Docker|Datos e integraciones|Controles verificados",
+      "Figura 27 de la Memoria con tarjetas sobre proxy, servicios en Docker, almacenamiento e integraciones. El bloque verde reúne los controles verificados.",
+      "Explicar cómo GitHub Actions compila y prueba antes de publicar y cómo el servidor recibe las claves fuera del repositorio. Recorrer el flujo y señalar los controles verificados.",
+      "Memoria técnica · topología de despliegue (Figura 27 en la Memoria). docs/project_docs/architecture-and-design.md",
+      "Navegador y proxy seguro|NGINX y API .NET|SQL Server, Redis y archivos"
+    ],
+    [
+      "Brechas abiertas y ruta a producción",
+      "La defensa usa un entorno controlado. La apertura al público exige resolver estos puntos",
+      "Brechas técnicas conocidas|Validaciones con proveedores",
+      "Dos columnas con las brechas en archivos, cifrado y observabilidad y las compuertas de correo, Redis, medios, identidad, operación y seguridad de archivos.",
+      "Distinguir la entrega de /uploads del canal autenticado del chat. Explicar qué controles y pruebas con proveedores quedan pendientes en producción.",
+      "docs/project_docs/ROADMAP.md · gates de producción. docs/audit/FINAL_AUDIT_REPORT.md",
       ""
     ],
     [
-      "Balance integral y pase a la demostración en vivo",
-      "El recorrido muestra cómo se aplican las reglas de identidad, pertenencia y versión",
-      "Memoria técnica: 86 págs. y 31 figuras|Entorno autónomo: Docker + .NET 8 + React 18",
-      "Balance de 117/117 ítems desglosado en seis bloques y hoja de ruta de cuatro pasos para la demostración en vivo, con cierre sobrio.",
-      "Dar una pausa para leer el recorrido y cambiar de ventana al final del minuto 24.",
-      "Memoria técnica v3.7 · balance y manual de usuario. docs/project_docs/scope-and-requirements.md",
-      "Comunidad y CV ATS inmutable|Bolsa B2B y vista de empleador|Chat WebSocket en 2 sesiones y adjunto privado HTTP 206|Moderación y calificación con RowVersion"
+      "Balance integral y hoja de ruta de la demo",
+      "Seis bloques funcionales y cuatro recorridos para verificar el sistema en vivo",
+      "Memoria técnica · 86 págs. y 31 figuras|Demo local · Docker, .NET 8 y React 18",
+      "Balance de 117/117 ítems acordados, seis tarjetas de alcance y cuatro pasos concretos de la demo.",
+      "Anticipar los cuatro recorridos y dejar el cambio de ventana para después del cierre.",
+      "Memoria técnica · balance y manual de usuario. docs/project_docs/ROADMAP.md",
+      "Muro y perfil: abrir una consulta y confirmar el CV de una candidatura.|Bolsa B2B: abrir una oferta propia y revisar un postulante.|Chat: intercambiar un mensaje entre dos sesiones y abrir un adjunto privado.|Gobierno y notas: ubicar una denuncia y mostrar un conflicto de edición."
+    ],
+    [
+      "Muchas gracias",
+      "Prácticas Profesionalizantes III · ISFT N.º 197 — Instituto Tecnológico Beltrán",
+      "",
+      "Logo OneITB en alta resolución, agradecimiento y pie institucional sobre fondo claro.",
+      "Agradecer y dar paso a la aplicación o a las preguntas del tribunal.",
+      "Memoria técnica · portada institucional y convocatoria de la mesa",
+      ""
     ]
   ],
   "qa": [
@@ -242,7 +296,7 @@
     ],
     [
       "Si edito mi CV o la plantilla mañana, ¿qué verá el empleador?",
-      "La proyección visible se serializa como JSON con versión de esquema. Al confirmar se contrasta el hash de la vista previa y se guarda una captura asociada a la candidatura. El empleador autorizado lee esa captura, de modo que una edición posterior del perfil no cambia sus datos. Preservamos contenido, no un PDF idéntico píxel por píxel. Una postulación histórica sin captura mantiene ese estado.",
+      "La proyección visible se serializa como JSON con versión de esquema. Al confirmar se contrasta el hash de la vista previa y se guarda una captura asociada a la candidatura. El empleador autorizado lee esa captura, de modo que una edición posterior del perfil no cambia sus datos. El PDF A4 se genera luego a partir del contenido que quedó guardado. Una postulación histórica sin captura mantiene ese estado.",
       "API Graphql/Services/Jobs/CapturedApplicationCv.cs; JobService.ApplicationCv.cs; JobApplicationCvTests.cs"
     ],
     [
@@ -277,7 +331,7 @@
     ],
     [
       "¿Los tests verdes y cero migraciones pendientes certifican producción?",
-      "Las suites respaldan 837 pruebas automatizadas core ejecutadas en verde: 417 de backend con xUnit en Release y 420 de frontend con Vitest en 72 suites, sobre un árbol limpio en el commit c629460 de la rama de entrega. Como evidencia reportada por separado se suman 11/11 pruebas de concurrencia sobre SQL Server 2022 y la calibración de costo de BCrypt. La verificación de drift compara el modelo EF de 39 entidades y 67 claves foráneas con su snapshot, sin cambios pendientes. Para saber si una base específica está al día hay que consultar sus migraciones aplicadas. Siguen abiertos para un despliegue público: la entrega de /uploads/{file} sin autorización por objeto, el TLS en el destino real, la observabilidad centralizada y los proveedores externos reales (SMTP, Redis gestionado, Cloudinary, tenant de Microsoft Entra ID y escaneo antimalware). Por eso no se afirma una producción pública cerrada.",
+      "Las suites respaldan 837 pruebas automatizadas core ejecutadas en verde: 417 de backend con xUnit en Release y 420 de frontend con Vitest en 72 suites, sobre un árbol limpio en el commit c629460 de la rama de entrega. La evidencia por separado incluye 11/11 pruebas de concurrencia sobre SQL Server 2022 y la calibración de costo de BCrypt. La verificación de drift compara el modelo EF de 39 entidades y 67 claves foráneas con su snapshot, sin cambios pendientes. Para saber si una base específica está al día hay que consultar sus migraciones aplicadas. Siguen abiertos para un despliegue público: la entrega de /uploads/{file} sin autorización por objeto, el TLS en el destino real, la observabilidad centralizada y los proveedores externos reales (SMTP, Redis gestionado, Cloudinary, tenant de Microsoft Entra ID y escaneo antimalware/CDR). Por eso no se afirma una producción pública cerrada.",
       "docs/project_docs/architecture-and-design.md (brechas abiertas); docs/audit/RUNBOOK_DEV.md (validación)"
     ],
     [
