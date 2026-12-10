@@ -166,6 +166,7 @@ pnpm-debug.log*
 *.pdf
 *.docx
 *.pptx
+*.ppt
 *.xlsx
 ~$*.docx
 ~$*.pptx

@@ -13,16 +13,23 @@
     - Márgenes simétricos de anillado a doble faz (portada simple faz + cuerpo doble faz): Portrait `82 pt` izq/der (`2,89 cm`), Landscape `80 pt` sup/inf (`2,82 cm`) con H/F a `48 pt` (`1,69 cm`).
     - Persona ficticia consistente en capturas (`Martín Alejandro Gómez`, `Lucía Fernández`, `Carlos Méndez`), `Figura 25` comparativa `Clean Tech` vs `Tech Noir`, DER `07a/07b/07c` pastel con carriles separados (`18 px`), infografía comercial/institucional `Figura 1`, `Tabla 10` alineada a los 5 `.md` del repo limpio.
 
-## Próximo Paso Inmediato (Tras `/compact` -> `Pool C · Claude Sonnet · Alto`, respaldo `Pool A · Codex`)
+- **Entregables de Defensa (`Diapositivas Claras Aptas Impresión` + `DER Horizontal 39 Entidades` + `Paquete Maestro`) — REDISEÑADOS, COMPILADOS Y AUDITADOS VISUALMENTE (pendiente confirmación del usuario para commit/push):**
+  - Generadores reproducibles:
+    - `scripts/docs-build/generate-defense-erd.mjs` -> `docs/academic/defense/assets/der-completo-proyeccion.{svg,png}` (`2200 × 980 px` alta legibilidad proyector/impresión, 39 entidades contabilizadas y 67 FKs verificadas contra `OneItbContextModelSnapshot.cs`, 18 cajas troncales grandes + 6 tarjetas satélite con nombres exactos + 19 conectores Crow's Foot + 2 puentes entre dominios).
+    - `scripts/docs-build/build-defense-deck.mjs` (`pptxgenjs` 16:9 widescreen nativo editable, **100 % fondo claro ergonómico apto impresión** `#F8FAFC` / `#0F294A` / `#1D4ED8` / `#0D9488`, cero fondos oscuros, DER panorámico de alta legibilidad en Lámina 6 a `11,14" × 4,96"`, pruebas relevantes explicadas en Lámina 12, desglose 2×3 de los `117/117` ítems funcionales en Lámina 14, `18` visuales HD, `14` notas nativas del orador, `0` horarios `mm:ss`, `0` `OneITB23`, `0` `v3.7`, `0` `§`, `0` rastros de IA).
+  - `docs/academic/defense/OneITB-Defensa.pptx` (copia compat. `OneITB23-Defensa.pptx`): `SHA-256 = 62BD7071459BAD3A8BB77EB871BA12ACB8E8D8E491B20E4E65E9BDE56C4A21CE`.
+  - `docs/academic/defense/OneITB-Defensa.ppt` (formato binario clásico exportado vía PowerPoint COM, `ComCleanupStatus = RELEASED_AND_GC_COLLECTED`): `SHA-256 = 98FC24B8058CBA4D724900915C8BB2E1B09159930AB7A0BF92191953F816FE8A`.
+  - `docs/academic/defense/OneITB-Diapositivas.pdf` (copia compat. `OneITB23-Diapositivas.pdf`): **`14` láminas** (`960×540 pt`), `0` en blanco, `0` hits prohibidos, `0` timestamps visibles, `0` fondos oscuros, `SHA-256 = 668E5FED8824D6BE772D0FBE0F3B570716A1104E1E4B8C079448CFDE73C46D4B`.
+  - `docs/academic/defense/OneITB23-Paquete-maestro.pdf`: **`17` páginas A4**, sincronizado 1 a 1 con las 14 láminas + 15 bloques de guion (24 min) + 20 Q&A + infografía en P3, `0` en blanco, `0` huérfanas, `0` hits prohibidos, `SHA-256 = 834E06D718C0C5FD674B97CC32B79790DE7DC83E48D4C1CEDBEB234B46D895D7`.
+  - Archivos rastreados modificados/nuevos en worktree (sin commit aún): `scripts/docs-build/generate-defense-erd.mjs`, `scripts/docs-build/build-defense-deck.mjs`, `scripts/docs-build/sync-defense-deck.ps1`, `scripts/docs-build/build-master-packet.mjs`, `docs/academic/defense/defense-content.json`, `docs/academic/defense/assets/`, `prompt.txt` (más cambios preexistentes en `docs/entrega_final/EXPORT_CHECKLIST.md` sin revertir).
 
-1. **Alinear los otros 2 entregables de defensa con `v3.7` (alcance cerrado a `docs/academic/defense/` y `scripts/docs-build/`, sin tocar `API Graphql/` ni `FrontEnd/`):**
-   - Editar fuente única `docs/academic/defense/defense-content.json` (y ajustar layout en `scripts/docs-build/sync-defense-deck.ps1` / `scripts/docs-build/build-master-packet.mjs` solo si hace falta) aplicando el criterio editorial de `v3.7`: marca `OneITB` (sin `23`), `Prácticas Profesionalizantes III`, `Presentador: Díaz, Francisco Agustín`, `2023 | 2026`, cero `§`, cero rastros de IA, y cifras sincronizadas (`86` págs., `31` figuras, `837/837` + `11/11` SQL, `39` entidades / `67` FKs / `38` migraciones, corregir `PR-05` ya cerrado en el Paquete Maestro).
-   - Recompilar y validar con scripts locales (`pdfinfo`/`pdftotext`, `0` páginas en blanco, `0` rastros prohibidos + inspección visual delta):
-     - `docs/academic/defense/OneITB23-Defensa.pptx` + `docs/academic/defense/OneITB23-Diapositivas.pdf` (`scripts/docs-build/sync-defense-deck.ps1`)
-     - `docs/academic/defense/OneITB23-Paquete-maestro.pdf` (`scripts/docs-build/build-master-packet.mjs`)
-   - Si `Pool C` se quedara corto o se requiere doble chequeo `R2`, usar `Pool A · Codex (gpt-6.2-sol / gpt-6.2-astra)` cuya cuota ya está renovada.
+## Próximo Paso Inmediato
+
+1. **Revisión visual rápida por el usuario y cierre Git (solo con autorización explícita):**
+   - Confirmar visto bueno sobre `OneITB23-Diapositivas.pdf` (`14` láminas) y `OneITB23-Paquete-maestro.pdf` (`18` páginas).
+   - Con confirmación explícita: sincronizar `EXPORT_CHECKLIST.md` / `ROADMAP.md` si corresponde y hacer commit + push de los 3 entregables alineados.
 2. **Siguientes hitos (jueves 10/12 y viernes 11/12):**
    - **Jueves 10/12 (antes de 10:30 AM):** enviar `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf` (`86` págs., portada simple faz + cuerpo doble faz, anillado color) a imprenta (`LG-01`).
-   - **Repositorio limpio sin rastros de IA:** preparar copia limpia basada en el código certificado actual (`c629460`/`d229baa`) conservando solo los 5 `.md` públicos depurados.
+   - **Repositorio limpio sin rastros de IA:** preparar copia limpia basada en el código certificado actual (`c629460`/`d229baa`) conservando solo los 5 `.md` públicos depurados (`Tabla 10`).
    - **Demo y kit offline (`LG-02`–`LG-05`, `DF-08`):** encender Docker Desktop, correr `scripts/Test-DefenseDemoReadiness.ps1`, repaso ágil 6 roles, armar/verificar pendrive (`Preparar-Kit-Offline.cmd` + `OneITB23_repo.bundle`), prueba Dell + HDMI y ensayo cronometrado 20–25 min.
    - **Externos post-defensa (no bloquean defensa académica):** `PR-01..04`, `PR-06..07` (`GAP-FILE-01`, `GAP-INFRA-01`, `GAP-OPS-01` explícitos).

@@ -1,186 +1,173 @@
-﻿<#
+<#
 .SYNOPSIS
-  Sincronizador de notas del orador, métricas KPI visibles (S11/S14) y exportador PDF vía PowerPoint COM (MOD-07).
+  Exporta un PPTX de defensa a PowerPoint clasico y PDF.
 .DESCRIPTION
-  Lee docs/academic/defense/defense-content.json, valida 14 láminas y >=20 Q&A, actualiza:
-    1) Las notas del orador de las 14 diapositivas (-SyncSpeakerNotes, activo por defecto).
-    2) Las formas de texto KPI visibles de S11 y S14 cuando se habilita -SyncVisibleMetrics
-       (y opcionalmente sobrescribe el resumen inferior de S11 vía -S11SummaryText).
-  Guarda el PPTX de salida y exporta OneITB23-Diapositivas.pdf con hashes SHA-256.
-  ALCANCE EXPLÍCITO (G02-04): este script automatiza notas del orador, métricas KPI de S11/S14
-  y exportación PDF; los cambios estructurales de maquetación visual o la inserción/reemplazo
-  de capturas HD en diapositivas permanecen como paso de edición visual explícita en PowerPoint
-  seguido de inspección 14/14 del PDF exportado.
+  Verifica 14 laminas en formato 16:9, conserva el PPTX fuente,
+  publica ambos PDF con contenido identico e informa sus SHA-256.
+  DryRun muestra el plan y funciona antes de generar el PPTX.
 #>
 [CmdletBinding()]
 param(
-  [string]$ContentJsonPath = "docs/academic/defense/defense-content.json",
-  [string]$SourcePptxPath = "docs/academic/defense/OneITB23-Defensa.pptx",
-  [string]$OutPptxPath = "",
-  [string]$OutPdfPath = "",
-  [switch]$SyncSpeakerNotes = $true,
-  [switch]$SyncVisibleMetrics = $true,
-  [string]$S11SummaryText = "",
-  [switch]$DryRun = $false
+  [string]$SourcePptxPath = "docs/academic/defense/OneITB-Defensa.pptx",
+  [switch]$DryRun
 )
 
 $ErrorActionPreference = "Stop"
-$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
-
-function Resolve-RepoPath([string]$p) {
-  if ([System.IO.Path]::IsPathRooted($p)) { return $p }
-  return Join-Path $repoRoot $p
+$repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "../..")).Path
+$defenseDir = Join-Path $repoRoot "docs/academic/defense"
+$srcPptx = if ([IO.Path]::IsPathRooted($SourcePptxPath)) {
+  [IO.Path]::GetFullPath($SourcePptxPath)
+} else {
+  [IO.Path]::GetFullPath((Join-Path $repoRoot $SourcePptxPath))
 }
+$dstPpt = Join-Path $defenseDir "OneITB-Defensa.ppt"
+$dstPdf = Join-Path $defenseDir "OneITB-Diapositivas.pdf"
+$compatPdf = Join-Path $defenseDir "OneITB23-Diapositivas.pdf"
+$ppSaveAsPresentation = 1
+$ppSaveAsPDF = 32
+$expectedSlides = 14
 
-$jsonFull = Resolve-RepoPath $ContentJsonPath
-$srcPptx = Resolve-RepoPath $SourcePptxPath
-$dstPptx = if ($OutPptxPath) { Resolve-RepoPath $OutPptxPath } else { $srcPptx }
-$dstPdf = if ($OutPdfPath) { Resolve-RepoPath $OutPdfPath } else { Join-Path (Split-Path $dstPptx -Parent) "OneITB23-Diapositivas.pdf" }
-
-if (-not (Test-Path $jsonFull)) { throw "No existe defense-content.json en $jsonFull" }
-if (-not (Test-Path $srcPptx)) { throw "No existe PPTX fuente en $srcPptx" }
-
-$data = Get-Content -Path $jsonFull -Raw -Encoding UTF8 | ConvertFrom-Json
-if ($data.slides.Count -ne 14) { throw "Se esperaban 14 láminas en defense-content.json, encontradas: $($data.slides.Count)" }
-if ($data.qa.Count -lt 20) { throw "Se esperaban >=20 Q&A en defense-content.json, encontrados: $($data.qa.Count)" }
-
-# Extraer KPIs visibles de S11 (índice 10, campo 6) y S14 (índice 13, campo 2) desde defense-content.json
-$s11Stats = @(([string]$data.slides[10][6]) -split '\|') | ForEach-Object { $_.Trim() }
-if ($s11Stats.Count -lt 3) {
-  throw "La lámina 11 de defense-content.json debe contener 3 KPIs separados por '|' en slides[10][6] (encontrados: $($s11Stats.Count))."
+if ([IO.Path]::GetExtension($srcPptx) -ne ".pptx") {
+  throw "El archivo fuente debe tener extension .pptx: $srcPptx"
 }
-$s14Lines = @(([string]$data.slides[13][2]) -split '\|') | ForEach-Object { $_.Trim() }
-
-# Agrupar speech[] por número de lámina (1..14) para construir notas completas del orador
-$notesBySlide = @{}
-for ($s = 1; $s -le 14; $s++) {
-  $slideMeta = $data.slides[$s - 1]
-  $speechBlocks = @($data.speech | Where-Object { [int]$_[0] -eq $s })
-  $lines = New-Object System.Collections.Generic.List[string]
-  $lines.Add("Lámina $s — $($slideMeta[0])")
-  $lines.Add("Guía: $($slideMeta[4])")
-  foreach ($b in $speechBlocks) {
-    $lines.Add("")
-    $lines.Add("[$($b[1])] ($($b[2]))")
-    $lines.Add([string]$b[3])
-  }
-  $lines.Add("")
-  $lines.Add("Referencias: $($slideMeta[5])")
-  $notesBySlide[$s] = ($lines -join "`r`n")
-}
+$sourceExists = Test-Path -LiteralPath $srcPptx -PathType Leaf
 
 if ($DryRun) {
-  $summary = [ordered]@{
-    Mode               = "DRY_RUN"
-    SourcePptx         = $srcPptx
-    OutPptx            = $dstPptx
-    OutPdf             = $dstPdf
-    SlidesValidated    = $data.slides.Count
-    SpeechBlocks       = $data.speech.Count
-    QaItems            = $data.qa.Count
-    NotesPrepared      = $notesBySlide.Count
-    SyncVisibleMetrics = [bool]$SyncVisibleMetrics
-    PlannedS11Kpis     = $s11Stats
-    VisualLayoutScope  = "NOTAS_Y_KPI_S11_S14_SOLO_LAYOUT_VISUAL_MANUAL"
+  [ordered]@{
+    Mode             = "DRY_RUN"
+    SourcePptx       = $srcPptx
+    SourceExists     = $sourceExists
+    ExpectedSlides   = $expectedSlides
+    OutPpt           = $dstPpt
+    PptSaveAsFormat  = $ppSaveAsPresentation
+    OutPdf           = $dstPdf
+    PdfSaveAsFormat  = $ppSaveAsPDF
+    CompatibilityPdf = $compatPdf
+    ComCleanupStatus = "NOT_STARTED"
+  } | ConvertTo-Json
+  return
+}
+if (-not $sourceExists) {
+  throw "No existe el PPTX fuente: $srcPptx. Generarlo con build-defense-deck.mjs o indicar -SourcePptxPath."
+}
+
+function Assert-FileSignature([string]$filePath, [byte[]]$signature) {
+  $stream = [IO.File]::OpenRead($filePath)
+  try {
+    foreach ($expectedByte in $signature) {
+      if ($stream.ReadByte() -ne $expectedByte) {
+        throw "La exportacion no tiene la firma de archivo esperada: $filePath"
+      }
+    }
+  } finally {
+    $stream.Dispose()
   }
-  Write-Output ("SYNC_DEFENSE_DECK_DRY_RUN_PASS " + ($summary | ConvertTo-Json -Compress))
-  exit 0
 }
 
-New-Item -ItemType Directory -Force -Path (Split-Path $dstPptx -Parent) | Out-Null
-New-Item -ItemType Directory -Force -Path (Split-Path $dstPdf -Parent) | Out-Null
+$pptxHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $srcPptx).Hash
+$stage = Join-Path $defenseDir (".defense-export-" + [Guid]::NewGuid().ToString("N"))
+$stagePpt = Join-Path $stage "OneITB-Defensa.ppt"
+$stagePdf = Join-Path $stage "OneITB-Diapositivas.pdf"
+[IO.Directory]::CreateDirectory($stage) | Out-Null
 
-if ($srcPptx -ne $dstPptx) {
-  Copy-Item -Path $srcPptx -Destination $dstPptx -Force
-}
+$app = $null
+$presentations = $null
+$presentation = $null
+$slides = $null
+$pageSetup = $null
+$quitApplication = $false
+$savedAlerts = $null
+$cleanupStatus = "PENDING"
+$cleanupErrors = [Collections.Generic.List[string]]::new()
 
-$ppt = $null
-$pres = $null
-$visibleUpdated = New-Object System.Collections.Generic.List[string]
 try {
-  $ppt = New-Object -ComObject PowerPoint.Application
-  $officeVersion = "$($ppt.Version) (build $($ppt.Build))"
-  # 0 = msoFalse (ReadOnly), 0 = Untitled, 0 = WithWindow (oculto en segundo plano)
-  $pres = $ppt.Presentations.Open($dstPptx, 0, 0, 0)
-  if ($pres.Slides.Count -ne 14) {
-    throw "El PPTX contiene $($pres.Slides.Count) láminas; se esperaban exactamente 14."
-  }
+  try {
+    $app = New-Object -ComObject PowerPoint.Application
+    $officeVersion = "$($app.Version) (build $($app.Build))"
+    $presentations = $app.Presentations
+    $quitApplication = $presentations.Count -eq 0 -and $app.Visible -eq 0
+    $savedAlerts = $app.DisplayAlerts
+    $app.DisplayAlerts = 1 # ppAlertsNone
 
-  if ($SyncSpeakerNotes) {
-    for ($i = 1; $i -le 14; $i++) {
-      $slide = $pres.Slides.Item($i)
-      $notesShape = $slide.NotesPage.Shapes.Placeholders.Item(2)
-      $notesShape.TextFrame.TextRange.Text = $notesBySlide[$i]
+    # Open(FileName, ReadOnly=msoTrue, Untitled=msoTrue, WithWindow=msoFalse)
+    $presentation = $presentations.Open($srcPptx, -1, -1, 0)
+    $slides = $presentation.Slides
+    $slideCount = $slides.Count
+    if ($slideCount -ne $expectedSlides) {
+      throw "El PPTX contiene $slideCount laminas. Se esperaban $expectedSlides."
     }
-  }
+    $pageSetup = $presentation.PageSetup
+    if ([Math]::Abs(($pageSetup.SlideWidth / $pageSetup.SlideHeight) - (16.0 / 9)) -gt 0.002) {
+      throw "El PPTX fuente no tiene formato 16:9."
+    }
 
-  if ($SyncVisibleMetrics) {
-    # S11: actualizar KPIs visibles identificados por nombre estable de forma en la plantilla
-    $slide11 = $pres.Slides.Item(11)
-    foreach ($sh in $slide11.Shapes) {
-      if (-not $sh.HasTextFrame) { continue }
-      $nm = [string]$sh.Name
-      if ($nm -eq "281 / 281" -or $nm -eq "KPI_FRONTEND_TESTS") {
-        $sh.TextFrame.TextRange.Text = $s11Stats[0]
-        $visibleUpdated.Add("S11:$nm=$($s11Stats[0])")
-      } elseif ($nm -eq "264 / 264" -or $nm -eq "KPI_BACKEND_TESTS") {
-        $sh.TextFrame.TextRange.Text = $s11Stats[1]
-        $visibleUpdated.Add("S11:$nm=$($s11Stats[1])")
-      } elseif ($nm -eq "0" -or $nm -eq "KPI_MIGRATIONS") {
-        $sh.TextFrame.TextRange.Text = $s11Stats[2]
-        $visibleUpdated.Add("S11:$nm=$($s11Stats[2])")
-      } elseif ($S11SummaryText -and ($nm -like "65 archivos Vitest*" -or $nm -eq "KPI_S11_SUMMARY")) {
-        $sh.TextFrame.TextRange.Text = $S11SummaryText
-        $visibleUpdated.Add("S11:$nm=CUSTOM_SUMMARY")
+    # SaveCopyAs conserva el PPTX como origen de la exportacion PDF.
+    $presentation.SaveCopyAs($stagePpt, $ppSaveAsPresentation, 0)
+    $presentation.SaveAs($stagePdf, $ppSaveAsPDF)
+  } finally {
+    if ($null -ne $presentation) {
+      try { $presentation.Saved = -1 }
+      catch { $cleanupErrors.Add("Presentation.Saved: $($_.Exception.Message)") }
+      try { $presentation.Close() }
+      catch { $cleanupErrors.Add("Presentation.Close: $($_.Exception.Message)") }
+    }
+    if ($null -ne $app -and $null -ne $savedAlerts) {
+      try { $app.DisplayAlerts = $savedAlerts }
+      catch { $cleanupErrors.Add("Application.DisplayAlerts: $($_.Exception.Message)") }
+    }
+    if ($null -ne $app -and $quitApplication) {
+      try { $app.Quit() }
+      catch { $cleanupErrors.Add("Application.Quit: $($_.Exception.Message)") }
+    }
+    foreach ($comObject in @($pageSetup, $slides, $presentation, $presentations, $app)) {
+      if ($null -ne $comObject -and [Runtime.InteropServices.Marshal]::IsComObject($comObject)) {
+        try { [Runtime.InteropServices.Marshal]::FinalReleaseComObject($comObject) | Out-Null }
+        catch { $cleanupErrors.Add("FinalReleaseComObject: $($_.Exception.Message)") }
       }
     }
-
-    # S14: sincronizar bloque de cierre si coincide la forma de resumen
-    $slide14 = $pres.Slides.Item(14)
-    foreach ($sh in $slide14.Shapes) {
-      if (-not $sh.HasTextFrame) { continue }
-      $nm = [string]$sh.Name
-      if ($nm -like "Cuatro recorridos demostrables*" -or $nm -eq "KPI_S14_SUMMARY") {
-        $s14Text = "$($s14Lines[0]) · $($s14Lines[1])`r`nLa aceptación institucional y operativa se verifica por entorno."
-        $sh.TextFrame.TextRange.Text = $s14Text
-        $visibleUpdated.Add("S14:$nm=SYNCED")
-      }
+    $pageSetup = $slides = $presentation = $presentations = $app = $comObject = $null
+    [GC]::Collect()
+    [GC]::WaitForPendingFinalizers()
+    [GC]::Collect()
+    [GC]::WaitForPendingFinalizers()
+    if ($cleanupErrors.Count -gt 0) {
+      throw ("Fallo la limpieza COM. " + ($cleanupErrors -join " | "))
     }
+    $cleanupStatus = "RELEASED_AND_GC_COLLECTED"
   }
 
-  $pres.Save()
-  # 32 = ppSaveAsPDF
-  $pres.SaveAs($dstPdf, 32)
-  $slideCount = $pres.Slides.Count
-  $pres.Close()
-  [System.Runtime.InteropServices.Marshal]::ReleaseComObject($pres) | Out-Null
-  $pres = $null
+  Assert-FileSignature $stagePpt ([byte[]](0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1))
+  Assert-FileSignature $stagePdf ([Text.Encoding]::ASCII.GetBytes("%PDF-"))
+  if ((Get-FileHash -Algorithm SHA256 -LiteralPath $srcPptx).Hash -ne $pptxHash) {
+    throw "El PPTX fuente cambio durante la exportacion: $srcPptx"
+  }
+
+  [IO.File]::Copy($stagePpt, $dstPpt, $true)
+  [IO.File]::Copy($stagePdf, $dstPdf, $true)
+  [IO.File]::Copy($dstPdf, $compatPdf, $true)
+  $pptHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $dstPpt).Hash
+  $pdfHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $dstPdf).Hash
+  $compatHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $compatPdf).Hash
+  if ($compatHash -ne $pdfHash) {
+    throw "Las dos copias del PDF tienen SHA-256 distintos."
+  }
 } finally {
-  if ($null -ne $pres) {
-    try { $pres.Close() } catch {}
-    try { [System.Runtime.InteropServices.Marshal]::ReleaseComObject($pres) | Out-Null } catch {}
-  }
-  if ($null -ne $ppt) {
-    try { $ppt.Quit() } catch {}
-    try { [System.Runtime.InteropServices.Marshal]::ReleaseComObject($ppt) | Out-Null } catch {}
-  }
-  [GC]::Collect()
-  [GC]::WaitForPendingFinalizers()
+  [IO.File]::Delete($stagePpt)
+  [IO.File]::Delete($stagePdf)
+  [IO.Directory]::Delete($stage)
 }
 
-$pptxHash = (Get-FileHash -Algorithm SHA256 -Path $dstPptx).Hash
-$pdfHash = (Get-FileHash -Algorithm SHA256 -Path $dstPdf).Hash
-
-$result = [ordered]@{
-  Mode                 = "BUILD"
-  OfficeVersion        = $officeVersion
-  ComCleanupStatus     = "RELEASED_AND_GC_COLLECTED"
-  Slides               = $slideCount
-  VisibleShapesUpdated = @($visibleUpdated)
-  VisualLayoutScope    = "NOTAS_Y_KPI_S11_S14_SOLO_LAYOUT_VISUAL_MANUAL"
-  OutPptx              = $dstPptx
-  PptxSha256           = $pptxHash
-  OutPdf               = $dstPdf
-  PdfSha256            = $pdfHash
-}
-$result | ConvertTo-Json -Depth 4
+[ordered]@{
+  Mode                   = "BUILD"
+  OfficeVersion          = $officeVersion
+  ComCleanupStatus       = $cleanupStatus
+  Slides                 = $slideCount
+  SourcePptx             = $srcPptx
+  PptxSha256             = $pptxHash
+  OutPpt                 = $dstPpt
+  PptSha256              = $pptHash
+  OutPdf                 = $dstPdf
+  PdfSha256              = $pdfHash
+  CompatibilityPdf       = $compatPdf
+  CompatibilityPdfSha256 = $compatHash
+} | ConvertTo-Json
