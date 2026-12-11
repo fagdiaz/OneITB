@@ -440,6 +440,51 @@ else {
     Write-StatusLine -Level 'INFO' -Label 'Compilacion' -Detail 'Omitida por parametro -SkipBuild.'
 }
 
+# Optional 1-click offline SSMS installation + defense SQL queries shortcut (strictly non-blocking)
+$ssmsReady = $false
+$ssmsNotice = ''
+try {
+    $ssmsInstalled = @(
+        Get-ChildItem -Path "${env:ProgramFiles(x86)}\Microsoft SQL Server Management Studio*","${env:ProgramFiles}\Microsoft SQL Server Management Studio*" -Filter 'Ssms.exe' -Recurse -ErrorAction SilentlyContinue
+    ).Count -gt 0
+    $kitRootForExtras = if ($offlineKit -and $offlineKit.KitRoot) { $offlineKit.KitRoot } else { '' }
+    $ssmsExe = if ($kitRootForExtras) { Join-Path $kitRootForExtras 'Herramientas_Extras\SSMS-Setup-ENU.exe' } else { '' }
+    $defenseSql = if ($kitRootForExtras) { Join-Path $kitRootForExtras 'Herramientas_Extras\OneITB_Consultas_Defensa.sql' } else { '' }
+
+    if ($ssmsInstalled) {
+        $ssmsReady = $true
+        $ssmsNotice = 'Ya instalado'
+    }
+    elseif ($ssmsExe -and (Test-Path -LiteralPath $ssmsExe)) {
+        Write-StatusLine -Level 'INFO' -Label 'SSMS Offline' -Detail 'Instalando Microsoft SQL Server Management Studio en segundo plano (/quiet /norestart)...'
+        $ssmsProc = Start-Process -FilePath $ssmsExe -ArgumentList '/install','/quiet','/norestart' -PassThru -ErrorAction Stop
+        if (-not $ssmsProc.WaitForExit(600000)) {
+            $ssmsNotice = 'En progreso en segundo plano'
+            Write-StatusLine -Level 'WARN' -Label 'SSMS Offline' -Detail 'SSMS excedio 10 min; continuando con OneITB sin bloquear.'
+        }
+        elseif ($ssmsProc.ExitCode -in @(0, 3010)) {
+            $ssmsReady = $true
+            $ssmsNotice = if ($ssmsProc.ExitCode -eq 3010) { 'Instalado (reinicio diferido)' } else { 'Instalado OK' }
+            Write-StatusLine -Level 'OK' -Label 'SSMS Offline' -Detail $ssmsNotice
+        }
+        else {
+            $ssmsNotice = "Codigo $($ssmsProc.ExitCode) (no bloqueante)"
+            Write-StatusLine -Level 'WARN' -Label 'SSMS Offline' -Detail "El instalador devolvio codigo $($ssmsProc.ExitCode). OneITB continua normalmente."
+        }
+    }
+
+    if ($defenseSql -and (Test-Path -LiteralPath $defenseSql)) {
+        $desktopDir = [Environment]::GetFolderPath('Desktop')
+        if ($desktopDir -and (Test-Path -LiteralPath $desktopDir)) {
+            Copy-Item -LiteralPath $defenseSql -Destination (Join-Path $desktopDir 'OneITB_Consultas_Defensa.sql') -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+catch {
+    $ssmsNotice = 'Omitido por advertencia'
+    Write-StatusLine -Level 'WARN' -Label 'SSMS Offline' -Detail "No se pudo completar SSMS ($($_.Exception.Message)). OneITB continua normalmente."
+}
+
 # Cleanup state & RunOnce cleanly upon reaching ready state
 Unregister-OneItbResumeOnBoot
 Clear-OneItbSetupState
@@ -455,6 +500,9 @@ if ($fullGreen) {
     Write-Host '  SISTEMA ONEITB23 LISTO Y VERIFICADO' -ForegroundColor White
     Write-Host '  - Herramientas, certificado HTTPS, secretos y dependencias: OK' -ForegroundColor Green
     Write-Host '  - SQL Server 2022 + esquema EF Core sincronizado + builds BE/FE : OK' -ForegroundColor Green
+    if ($ssmsReady) {
+        Write-Host "  - SSMS ($ssmsNotice): Server=localhost,$sqlPort | Auth=SQL (sa) | DB=OneItb | TrustCert=ON" -ForegroundColor Cyan
+    }
     Write-Host '========================================================================' -ForegroundColor Green
 }
 else {
