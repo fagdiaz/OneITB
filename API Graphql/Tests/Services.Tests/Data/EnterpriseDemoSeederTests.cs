@@ -155,7 +155,7 @@ public sealed class EnterpriseDemoSeederTests
         Assert.False(string.IsNullOrWhiteSpace(approvedTicket.ResolutionNote));
         Assert.NotNull(approvedTicket.ResolvedAt);
         Assert.Equal(6, second.JobApplications);
-        Assert.Equal(3, second.EmployerRequests);
+        Assert.Equal(4, second.EmployerRequests);
         Assert.Equal(1, second.EmployerOnboardingOutboxMessages);
         Assert.Equal(12, second.CvExperiences);
         Assert.Equal(12, second.CvEducations);

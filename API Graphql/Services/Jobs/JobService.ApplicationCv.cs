@@ -92,7 +92,7 @@ public sealed partial class JobService
         return (new ApplicationSummary(application.Id, offerId, application.Status, application.AppliedAt), notices.SingleOrDefault()?.Id);
     }
 
-    // Usuario -> consulta perfil activo Estudiante/Egresado sin seguimiento -> CapturedApplicationCv
+    // Usuario -> consulta perfil activo habilitado para postularse sin seguimiento -> CapturedApplicationCv
     private static async Task<CapturedApplicationCv> CaptureAsync(OneItbContext db, Guid actorId, CancellationToken ct)
     {
         var applicant = await db.Users.AsNoTracking().AsSplitQuery()
@@ -101,7 +101,7 @@ public sealed partial class JobService
             .Include(u => u.CvExperiences).Include(u => u.CvEducations).Include(u => u.CvProjects)
             .Include(u => u.CvSkills).Include(u => u.CvLanguages)
             .SingleOrDefaultAsync(u => u.Id == actorId && u.IsActive &&
-                (u.Role == "Estudiante" || u.Role == "Egresado"), ct)
+                (u.Role == "Estudiante" || u.Role == "Egresado" || u.Role == "Moderador"), ct)
             ?? throw new ApplicationCvException("No puedes postularte con esta cuenta.");
         return CapturedApplicationCv.From(applicant);
     }

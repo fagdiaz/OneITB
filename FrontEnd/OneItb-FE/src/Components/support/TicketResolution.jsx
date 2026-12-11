@@ -11,7 +11,9 @@ const fieldClass = 'mt-1 block w-full rounded-lg border border-slate-300 p-2 dar
 // Estado y participación -> elige la acción del titular -> texto y permiso del formulario
 const ownerCommentLabel = (ticket) => {
   if (ticket.status === 'Rejected' && !ticket.appealedAt) return 'Apelar con comentario';
-  if (isOpenSupportTicket(ticket) && ticket.canSendFollowUp) return 'Enviar seguimiento (eleva a Alta Prioridad)';
+  if (isOpenSupportTicket(ticket) && ticket.canSendFollowUp && !ticket.isHighPriority) {
+    return 'Enviar seguimiento (eleva a Alta Prioridad)';
+  }
   if (ticket.status === 'InProgress') return 'Responder comentario';
   return null;
 };

@@ -272,7 +272,7 @@ public sealed class SupportTicketService(OneItbContext context, INotificationSer
     private static bool IsOpen(string status) => NormalizeStatus(status) is "Pending" or "InProgress";
 
     public static bool CanSendFollowUp(SupportTicket ticket, DateTime nowUtc) =>
-        IsOpen(ticket.Status) && HasElapsedBusinessDays(ticket.CreatedAt, nowUtc);
+        IsOpen(ticket.Status) && !ticket.IsHighPriority && HasElapsedBusinessDays(ticket.CreatedAt, nowUtc);
 
     private static bool CanManage(SupportTicket ticket, Guid actorId, string? role) =>
         role == "Administrador" || (role == "Profesor" && ticket.AssignedProfessorId == actorId);

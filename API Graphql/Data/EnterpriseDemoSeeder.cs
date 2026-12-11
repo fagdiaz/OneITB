@@ -16,6 +16,7 @@ namespace OneItb.Data
         public static readonly Guid ProfessorAds1Id = StableGuid("enterprise-user:profesor1.ads@itbeltran.com.ar");
         public static readonly Guid StudentAds1Id = StableGuid("enterprise-user:estudiante1.ads@itbeltran.com.ar");
         public static readonly Guid Employer1Id = StableGuid("enterprise-user:empleador1@itbeltran.com.ar");
+        public static readonly Guid Employer2Id = StableGuid("enterprise-user:empleador2@itbeltran.com.ar");
         private const string Employer1Avatar = "/demo-uom-logo.svg";
         private static readonly Guid Graduate1Id = StableGuid("enterprise-user:egresado1@itbeltran.com.ar");
 
@@ -256,9 +257,10 @@ namespace OneItb.Data
             CancellationToken cancellationToken)
         {
             Guid approvedId = StableGuid("enterprise-employer-request:approved");
+            Guid approved2Id = StableGuid("enterprise-employer-request:approved-2");
             Guid pendingId = StableGuid("enterprise-employer-request:pending");
             Guid rejectedId = StableGuid("enterprise-employer-request:rejected");
-            Guid[] managedIds = { approvedId, pendingId, rejectedId };
+            Guid[] managedIds = { approvedId, approved2Id, pendingId, rejectedId };
             HashSet<Guid> existingIds = (await context.EmployerRequests
                     .Where(request => managedIds.Contains(request.Id))
                     .Select(request => request.Id)
@@ -281,6 +283,25 @@ namespace OneItb.Data
                     ProcessedAt = SeedStart.AddDays(-3),
                     ProcessedByAdminId = Admin1Id,
                     ProvisionedUserId = Employer1Id,
+                    PrivacyConsentAt = SeedStart.AddDays(-4),
+                    EmailDeliveryStatus = EmployerEmailDeliveryStatus.Delivered,
+                    LastEmailAttemptAt = SeedStart.AddDays(-3),
+                    EmailDeliveryAttempts = 1
+                },
+                new EmployerRequest
+                {
+                    Id = approved2Id,
+                    CompanyName = "Data Campus Consulting",
+                    ContactName = "Empleador Innovación",
+                    Email = "empleador2@itbeltran.com.ar",
+                    Phone = "+5491112345679",
+                    TaxId = "30712345672",
+                    Comments = "Consultora demo aprobada para publicar búsquedas laborales.",
+                    Status = EmployerRequestStatus.Approved,
+                    CreatedAt = SeedStart.AddDays(-4),
+                    ProcessedAt = SeedStart.AddDays(-3),
+                    ProcessedByAdminId = Admin1Id,
+                    ProvisionedUserId = Employer2Id,
                     PrivacyConsentAt = SeedStart.AddDays(-4),
                     EmailDeliveryStatus = EmployerEmailDeliveryStatus.Delivered,
                     LastEmailAttemptAt = SeedStart.AddDays(-3),

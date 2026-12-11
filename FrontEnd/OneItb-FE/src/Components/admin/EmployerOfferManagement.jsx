@@ -5,7 +5,11 @@ import { JobDialog } from '../jobs/ApplicationCvDialog';
 import useAuth from '../../hooks/useAuth';
 import { AdminIdBadge, AdminSearchInput, ModerationFeedback, useDebouncedAdminSearch } from './PublicationManagement';
 
-const actionClass = 'rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-50 dark:border-white/20';
+const actionClass = 'rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold transition disabled:opacity-50 dark:border-white/20';
+const priorityActiveClass = 'rounded-lg border border-amber-400 bg-amber-100 px-3 py-2 text-sm font-semibold text-amber-900 transition hover:bg-amber-200 disabled:opacity-50 dark:border-amber-400/50 dark:bg-amber-500/20 dark:text-amber-200 dark:hover:bg-amber-500/30';
+const priorityIdleClass = 'rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-amber-400 hover:bg-amber-50 disabled:opacity-50 dark:border-white/20 dark:text-slate-200 dark:hover:border-amber-400/50 dark:hover:bg-amber-500/10';
+const deactivateClass = 'rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800 transition hover:bg-rose-100 disabled:opacity-50 dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/25';
+const reactivateClass = 'rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-400/40 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/25';
 
 // Oferta y permisos -> presenta acciones disponibles y confirma cambios -> estado actualizado
 const EmployerOfferActions = ({ offer, canSetPriority, canReview, onStatusChange }) => {
@@ -32,8 +36,11 @@ const EmployerOfferActions = ({ offer, canSetPriority, canReview, onStatusChange
       setReviewing(false);
       setNote('');
       if (!changes.reviewNote) onStatusChange();
-    } catch {
-      setFeedback({ text: 'No se pudo guardar el cambio de la oferta. Reintentá.', error: true });
+    } catch (err) {
+      setFeedback({
+        text: err?.graphQLErrors?.[0]?.message || 'No se pudo guardar el cambio de la oferta. Reintentá.',
+        error: true,
+      });
     }
   };
 
@@ -49,14 +56,15 @@ const EmployerOfferActions = ({ offer, canSetPriority, canReview, onStatusChange
       </p>
       <div className="flex flex-wrap gap-2">
         {canSetPriority && (
-          <button type="button" className={actionClass} disabled={loading} aria-pressed={offer.isHighPriority}
+          <button type="button" className={offer.isHighPriority ? priorityActiveClass : priorityIdleClass}
+            disabled={loading} aria-pressed={offer.isHighPriority}
             onClick={() => save({ isHighPriority: !offer.isHighPriority })}>Alta prioridad</button>
         )}
         {canReview && (
           <button type="button" className={actionClass} disabled={loading} aria-expanded={reviewing}
             onClick={() => setReviewing((current) => !current)}>Enviar a revisión</button>
         )}
-        <button type="button" className={actionClass} disabled={loading}
+        <button type="button" className={offer.isActive ? deactivateClass : reactivateClass} disabled={loading}
           onClick={() => save({ isActive: !offer.isActive })}>{offer.isActive ? 'Desactivar' : 'Reactivar'}</button>
       </div>
       {reviewing && (
