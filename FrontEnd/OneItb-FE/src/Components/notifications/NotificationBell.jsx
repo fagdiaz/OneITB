@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useSubscription } from '@apollo/client';
 import useAuth from '../../hooks/useAuth';
@@ -12,13 +12,14 @@ import {
 import { NotificationPreferencesModal } from './NotificationPreferencesModal';
 import { getSafeInternalPath } from '../../utils/safeInternalPath';
 
+const LEGACY_CHAT_NOTIFICATION = 'PRIVATE_MESSAGE';
+
 const notificationLabels = {
   ACADEMIC_RESOURCE: 'Recursos',
   ACADEMIC_PROGRESS: 'Progreso',
   SIU_SYNC: 'SIU',
   SOCIAL_COMMENT: 'Comentarios',
   SOCIAL_REACTION: 'Me gusta',
-  PRIVATE_MESSAGE: 'Mensajes',
 };
 
 const notificationIcons = {
@@ -27,7 +28,6 @@ const notificationIcons = {
   SIU_SYNC: 'fa-solid fa-arrows-rotate',
   SOCIAL_COMMENT: 'fa-regular fa-comment-dots',
   SOCIAL_REACTION: 'fa-regular fa-thumbs-up',
-  PRIVATE_MESSAGE: 'fa-regular fa-comment-dots',
 };
 
 // Timestamp ISO -> formatea fecha/hora corta es-AR -> etiqueta de notificación
@@ -63,7 +63,8 @@ export const NotificationBell = () => {
     refetch: refetchUnreadCount,
   } = useQuery(GET_UNREAD_NOTIFICATION_COUNT, {
     skip: !isAuthenticated,
-    fetchPolicy: 'cache-and-network',
+    // Caché de versiones previas -> pide el total filtrado al servidor -> contador de la campana
+    fetchPolicy: 'network-only',
   });
 
   const { data: subscriptionData } = useSubscription(NOTIFICATION_RECEIVED, {
@@ -73,7 +74,8 @@ export const NotificationBell = () => {
   const [markNotificationRead] = useMutation(MARK_NOTIFICATION_READ);
   const [markAllNotificationsRead, { loading: markingAllRead }] = useMutation(MARK_ALL_NOTIFICATIONS_READ);
 
-  const notifications = notificationsData?.myNotifications ?? [];
+  const notifications = (notificationsData?.myNotifications ?? [])
+    .filter((notification) => notification.type !== LEGACY_CHAT_NOTIFICATION);
   const unreadCount = unreadData?.unreadNotificationCount ?? 0;
 
   useEffect(() => {
@@ -96,20 +98,20 @@ export const NotificationBell = () => {
     };
   }, [isOpen]);
 
-  useEffect(() => {
-    if (!subscriptionData?.notificationReceived) return;
-    refetchNotifications();
-    refetchUnreadCount();
-  }, [subscriptionData, refetchNotifications, refetchUnreadCount]);
-
   // Acción sync -> reconsulta lista y contador de no leídas sin romper UI -> Apollo
-  const refresh = async () => {
+  const refresh = useCallback(async () => {
     try {
       await Promise.all([refetchNotifications(), refetchUnreadCount()]);
     } catch {
       // Keep optimistic/cached state on network failure
     }
-  };
+  }, [refetchNotifications, refetchUnreadCount]);
+
+  useEffect(() => {
+    const notification = subscriptionData?.notificationReceived;
+    if (!notification || notification.type === LEGACY_CHAT_NOTIFICATION) return;
+    void refresh();
+  }, [subscriptionData, refresh]);
 
   // Clic campana -> alterna apertura del panel desplegable -> estado isOpen
   const handleOpen = () => {
@@ -174,9 +176,9 @@ export const NotificationBell = () => {
         aria-label="Notificaciones"
         aria-expanded={isOpen}
       >
-        <i className="fa-regular fa-bell text-base" />
+        <i aria-hidden="true" className="fa-regular fa-bell text-base" />
         {unreadCount > 0 && (
-          <span className="absolute -right-1 -top-1 min-w-[1.15rem] rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+          <span className="absolute -right-1 -top-1 min-w-[1.15rem] rounded-full bg-red-700 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -184,7 +186,7 @@ export const NotificationBell = () => {
 
       {isOpen && (
         <div className="absolute right-0 top-[calc(100%+12px)] z-[80] w-[22rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white/95 text-slate-900 shadow-[0_24px_70px_rgba(15,23,42,0.14)] backdrop-blur-xl ring-1 ring-slate-900/5 dark:border-white/10 dark:bg-slate-800/96 dark:text-slate-100 dark:shadow-[0_24px_70px_rgba(15,23,42,0.36)] dark:ring-blue-400/10">
-          <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/80 px-4 py-3 dark:border-white/10 dark:bg-white/[0.03]">
+          <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/80 px-4 py-3 dark:border-white/10 dark:bg-white/[0.03]">
             <div>
               <p className="text-sm font-bold text-slate-950 dark:text-white">Notificaciones</p>
               <p className="text-xs text-slate-500 dark:text-slate-400">{unreadCount} sin leer</p>
@@ -193,9 +195,9 @@ export const NotificationBell = () => {
               type="button"
               disabled={markingAllRead || unreadCount === 0}
               onClick={handleMarkAllRead}
-              className="rounded-lg border border-transparent px-2 py-1 text-xs font-semibold text-blue-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-800 disabled:cursor-not-allowed disabled:text-slate-400 dark:text-blue-300 dark:hover:border-blue-300/20 dark:hover:bg-blue-400/10 dark:hover:text-blue-100 dark:disabled:text-slate-600"
+              className="max-w-40 rounded-lg border border-transparent px-2 py-1 text-right text-xs font-semibold text-blue-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-800 disabled:cursor-not-allowed disabled:text-slate-500 dark:text-blue-300 dark:hover:border-blue-300/20 dark:hover:bg-blue-400/10 dark:hover:text-blue-100 dark:disabled:text-slate-400"
             >
-              Marcar leidas
+              Marcar todas las notificaciones como leídas
             </button>
           </div>
 
@@ -232,7 +234,7 @@ export const NotificationBell = () => {
                         {!notification.isRead && <span className="h-2 w-2 rounded-full bg-blue-500" />}
                       </span>
                       <span className="mt-1 block text-sm font-medium text-slate-800 dark:text-slate-100">{notification.message}</span>
-                      <span className="mt-1 block text-xs text-slate-500">{formatNotificationDate(notification.updatedAt || notification.createdAt)}</span>
+                      <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">{formatNotificationDate(notification.updatedAt || notification.createdAt)}</span>
                     </span>
                   </div>
                 );

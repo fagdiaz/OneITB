@@ -81,6 +81,48 @@ namespace Services.Jobs
                 .SingleAsync(offer => offer.Id == jobOffer.Id, cancellationToken);
         }
 
+        // Titular activo -> valida campos y actualiza su oferta abierta -> oferta guardada
+        public async Task<JobOffer> UpdateJobOfferAsync(
+            Guid actorId,
+            string? actorRole,
+            Guid jobOfferId,
+            string title,
+            string company,
+            string description,
+            string location,
+            CancellationToken cancellationToken = default)
+        {
+            JobOffer offer = await LoadOwnedOfferAsync(actorId, actorRole, jobOfferId, cancellationToken);
+            if (!offer.IsActive)
+                throw new InvalidOperationException("La oferta está cerrada.");
+
+            string normalizedTitle = NormalizeRequired(title, MaxTitleLength, "título");
+            string normalizedCompany = NormalizeRequired(company, MaxCompanyLength, "empresa");
+            string normalizedDescription = NormalizeRequired(description, MaxDescriptionLength, "descripción");
+            string normalizedLocation = NormalizeRequired(location, MaxLocationLength, "ubicación");
+            offer.Title = normalizedTitle;
+            offer.Company = normalizedCompany;
+            offer.Description = normalizedDescription;
+            offer.Location = normalizedLocation;
+            await _context.SaveChangesAsync(cancellationToken);
+            return await JobOfferGraph(includeAllApplications: true)
+                .SingleAsync(item => item.Id == offer.Id, cancellationToken);
+        }
+
+        // Titular activo -> desactiva su oferta y conserva las postulaciones -> oferta cerrada
+        public async Task<JobOffer> CloseJobOfferAsync(
+            Guid actorId,
+            string? actorRole,
+            Guid jobOfferId,
+            CancellationToken cancellationToken = default)
+        {
+            JobOffer offer = await LoadOwnedOfferAsync(actorId, actorRole, jobOfferId, cancellationToken);
+            offer.IsActive = false;
+            await _context.SaveChangesAsync(cancellationToken);
+            return await JobOfferGraph(includeAllApplications: true)
+                .SingleAsync(item => item.Id == offer.Id, cancellationToken);
+        }
+
         // Solicitud -> valida rol, usuario y oferta activos y rechaza duplicados -> postulación Pending
         public async Task<JobApplication> ApplyToJobAsync(
             Guid applicantId,
@@ -157,6 +199,22 @@ namespace Services.Jobs
                 .Where(user => user.IsActive && user.Id != excludedUserId)
                 .Select(user => user.Id)
                 .ToArrayAsync(cancellationToken);
+        }
+
+        // Actor y oferta -> exige rol y titular activo en base de datos -> oferta rastreada
+        private async Task<JobOffer> LoadOwnedOfferAsync(
+            Guid actorId,
+            string? actorRole,
+            Guid jobOfferId,
+            CancellationToken cancellationToken)
+        {
+            EnsureCanCreateJobOffer(actorRole);
+            return await _context.JobOffers.SingleOrDefaultAsync(
+                offer => offer.Id == jobOfferId && offer.EmployerId == actorId &&
+                    offer.Employer.IsActive &&
+                    (offer.Employer.Role == "Empleador" || offer.Employer.Role == "Administrador"),
+                cancellationToken)
+                ?? throw new InvalidOperationException("La oferta no está disponible para esta cuenta.");
         }
 
         // JobOffers -> incluye empleador y postulaciones según opciones -> consulta AsNoTracking

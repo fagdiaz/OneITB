@@ -25,7 +25,7 @@ function Get-OneItbInstallPlan {
     $hasProject = Test-OneItbProject -Root $root
     $action = $Mode
     if ($Mode -eq 'Configure' -and -not $hasProject) {
-        throw 'No se encontró OneITB23 en esa carpeta. Elegí la raíz del proyecto.'
+        throw 'No se encontró OneITB en esa carpeta. Elegí la raíz del proyecto.'
     }
 
     if ($Mode -eq 'Offline') {
@@ -33,7 +33,7 @@ function Get-OneItbInstallPlan {
             throw 'Hay una extracción offline en curso o interrumpida. Verificá la carpeta antes de continuar.'
         }
         if (-not $hasProject -and (Get-ChildItem -LiteralPath $root -Force | Select-Object -First 1)) {
-            throw 'La carpeta contiene archivos y no es OneITB23. Elegí una carpeta vacía u otra copia del proyecto.'
+            throw 'La carpeta contiene archivos y no es OneITB. Elegí una carpeta vacía u otra copia del proyecto.'
         }
         $kit = Find-OneItbOfflineKit -RepositoryRoot $root -ExplicitPath $OfflineKitPath
         $kitError = 'Elegí la carpeta del kit offline generado con Preparar-Kit-Offline.cmd.'
@@ -58,11 +58,11 @@ function Get-OneItbInstallPlan {
 
     if ($Mode -eq 'Sync') {
         if (Test-Path -LiteralPath (Join-Path $root '.git')) {
-            if (-not $hasProject) { throw 'El repositorio elegido no parece ser OneITB23.' }
+            if (-not $hasProject) { throw 'El repositorio elegido no parece ser OneITB.' }
             $action = 'Pull'
         }
         elseif ($hasProject) {
-            throw 'La carpeta contiene OneITB23 sin historial Git. Elegí «Solo configurar» o una carpeta vacía para descargar.'
+            throw 'La carpeta contiene OneITB sin historial Git. Elegí «Solo configurar» o una carpeta vacía para descargar.'
         }
         elseif (Get-ChildItem -LiteralPath $root -Force | Select-Object -First 1) {
             throw 'La carpeta contiene archivos. Elegí una carpeta vacía para descargar directamente ahí.'
@@ -85,12 +85,12 @@ function Get-OneItbInstallPreview {
         }
         'Configure' { 'Verificar y configurar el proyecto de esta carpeta.' }
         'Offline' {
-            'Verificar y configurar OneITB23 en modo offline.'
+            'Verificar y configurar OneITB en modo offline.'
             "Kit offline: $($Plan.OfflineKitPath)"
             'Antes de continuar, asegurate de que WSL2 y Docker Desktop estén activos.'
         }
         'OfflineExtract' {
-            'Verificar el SHA-256 y extraer OneITB23 en la carpeta vacía.'
+            'Verificar el SHA-256 y extraer OneITB en la carpeta vacía.'
             "Origen: $(Join-Path $Plan.OfflineKitPath 'repo\OneITB23-source.zip')"
             'Antes de continuar, asegurate de que WSL2 y Docker Desktop estén activos.'
         }
@@ -190,7 +190,7 @@ function Invoke-OneItbRepositorySync {
         if ($LASTEXITCODE -ne 0) { throw 'Git no pudo avanzar la rama sin cambios de historial. Revisá el mensaje de Git.' }
     }
     if (-not (Test-OneItbProject -Root $Plan.Root)) {
-        throw 'La carpeta resultante no contiene los archivos esperados de OneITB23.'
+        throw 'La carpeta resultante no contiene los archivos esperados de OneITB.'
     }
 }
 
@@ -208,7 +208,7 @@ if (-not (Test-OneItbProject -Root $defaultFolder)) {
 
 while ($true) {
     Write-Host ''
-    Write-Host '  [1] Online - Descargar o actualizar OneITB23 con Git'
+    Write-Host '  [1] Online - Descargar o actualizar OneITB con Git'
     Write-Host '  [2] Online - Configurar una copia existente'
     Write-Host '  [3] Offline - Instalar en una carpeta vacía o configurar una copia existente'
     Write-Host '  [0] Salir'
@@ -229,8 +229,8 @@ while ($true) {
         $picker.Description = if ($mode -eq 'Sync') {
             'Elegí la raíz exacta del repo a actualizar o una carpeta vacía para descargar.'
         }
-        elseif ($mode -eq 'Offline') { 'Elegí o creá una carpeta vacía, o elegí una copia existente de OneITB23.' }
-        else { 'Elegí la carpeta que contiene el proyecto OneITB23.' }
+        elseif ($mode -eq 'Offline') { 'Elegí o creá una carpeta vacía, o elegí una copia existente de OneITB.' }
+        else { 'Elegí la carpeta que contiene el proyecto OneITB.' }
         if ($picker.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { continue }
         $defaultFolder = $picker.SelectedPath
     }
@@ -254,7 +254,7 @@ while ($true) {
         }
 
         $confirmation = [System.Windows.Forms.MessageBox]::Show(
-            (Get-OneItbInstallPreview -Plan $plan), 'OneITB23 - Vista previa',
+            (Get-OneItbInstallPreview -Plan $plan), 'OneITB - Vista previa',
             [System.Windows.Forms.MessageBoxButtons]::OKCancel, [System.Windows.Forms.MessageBoxIcon]::Information,
             [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
         if ($confirmation -ne [System.Windows.Forms.DialogResult]::OK) { continue }

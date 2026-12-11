@@ -10,7 +10,7 @@ export const Footer = () => (
     <div className="mx-auto grid w-full max-w-7xl gap-6 sm:grid-cols-[1fr_auto] sm:items-center">
       <div className="flex flex-col items-center text-center sm:items-start sm:text-left">
         <BrandLockup label="OneITB" loading="lazy" />
-        <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-slate-300">
+        <p className="mt-2 text-xs leading-5 text-slate-600 dark:text-slate-300">
           Red social académica del Instituto Tecnológico Beltrán.
         </p>
       </div>
@@ -28,8 +28,8 @@ export const Footer = () => (
         </div>
       </div>
     </div>
-    <p className="mx-auto mt-6 max-w-7xl text-center text-[11px] text-slate-400 sm:text-left dark:text-slate-400">
-      © {new Date().getFullYear()} OneITB23 · Práctica Profesionalizante III · Uso académico institucional.
+    <p className="mx-auto mt-6 max-w-7xl text-center text-[11px] text-slate-600 sm:text-left dark:text-slate-300">
+      © {new Date().getFullYear()} OneITB · Práctica Profesionalizante III · Uso académico institucional.
     </p>
   </footer>
 );

@@ -23,7 +23,7 @@ namespace Services.Notifications
             _logger = logger;
         }
 
-        // Usuario activo -> acota y ordena por UpdatedAt o CreatedAt -> página de Notification
+        // Usuario activo -> excluye avisos de chat y ordena por fecha -> página de notificaciones
         public async Task<IReadOnlyList<Notification>> GetNotificationsAsync(
             Guid userId,
             int first,
@@ -40,13 +40,13 @@ namespace Services.Notifications
                 .ToListAsync(cancellationToken);
         }
 
-        // Usuario activo -> cuenta sus notificaciones sin leer -> total de no leídas
+        // Usuario activo -> cuenta avisos de campanita sin leer -> total de no leídas
         public async Task<int> GetUnreadCountAsync(
             Guid userId,
             CancellationToken cancellationToken = default)
         {
             await EnsureActiveUserAsync(userId, cancellationToken);
-            return await _context.Notifications
+            return await BellNotifications()
                 .AsNoTracking()
                 .CountAsync(
                     notification => notification.UserId == userId && !notification.IsRead,
@@ -59,9 +59,9 @@ namespace Services.Notifications
             CancellationToken cancellationToken = default)
         {
             await EnsureActiveUserAsync(userId, cancellationToken);
-            NotificationType[] types = Enum.GetValues<NotificationType>();
+            var types = Enum.GetValues<NotificationType>().Where(type => type != NotificationType.PrivateMessage);
             List<NotificationPreference> existing = await _context.NotificationPreferences
-                .Where(preference => preference.UserId == userId)
+                .Where(preference => preference.UserId == userId && preference.Type != NotificationType.PrivateMessage)
                 .OrderBy(preference => preference.Type)
                 .ToListAsync(cancellationToken);
 
@@ -95,6 +95,8 @@ namespace Services.Notifications
             CancellationToken cancellationToken = default)
         {
             await EnsureActiveUserAsync(userId, cancellationToken);
+            if (type == NotificationType.PrivateMessage)
+                throw new InvalidOperationException("Los mensajes privados se muestran en el contador del chat.");
 
             NotificationPreference? preference = await _context.NotificationPreferences
                 .SingleOrDefaultAsync(
@@ -119,7 +121,7 @@ namespace Services.Notifications
             return preference;
         }
 
-        // userId activo y notificationId -> marca como leída si es propia y no leída -> Notification
+        // Usuario activo y notificationId -> marca un aviso propio de campanita -> Notification
         public async Task<Notification> MarkReadAsync(
             Guid userId,
             Guid notificationId,
@@ -127,7 +129,7 @@ namespace Services.Notifications
         {
             await EnsureActiveUserAsync(userId, cancellationToken);
 
-            Notification notification = await _context.Notifications
+            Notification notification = await BellNotifications()
                 .SingleOrDefaultAsync(
                     item => item.Id == notificationId && item.UserId == userId,
                     cancellationToken)
@@ -145,14 +147,14 @@ namespace Services.Notifications
                     cancellationToken);
         }
 
-        // Usuario activo -> marca todas sus notificaciones pendientes como leídas -> total actualizado
+        // Usuario activo -> marca sus avisos pendientes de campanita -> total actualizado
         public async Task<int> MarkAllReadAsync(
             Guid userId,
             CancellationToken cancellationToken = default)
         {
             await EnsureActiveUserAsync(userId, cancellationToken);
 
-            List<Notification> unread = await _context.Notifications
+            List<Notification> unread = await BellNotifications()
                 .Where(notification => notification.UserId == userId && !notification.IsRead)
                 .ToListAsync(cancellationToken);
 
@@ -209,11 +211,14 @@ namespace Services.Notifications
             return persisted;
         }
 
-        // userIds y tipo -> deduplica IDs y filtra por actividad y preferencias -> avisos nuevos
+        // IDs y tipo -> excluye chat y filtra por actividad y preferencias -> avisos nuevos
         internal static async Task<IReadOnlyList<Notification>> PrepareNotificationsAsync(
             OneItbContext context, IReadOnlyCollection<Guid> userIds, NotificationType type,
             string message, string? actionUrl, CancellationToken cancellationToken)
         {
+            if (type == NotificationType.PrivateMessage)
+                return Array.Empty<Notification>();
+
             string normalizedMessage = RequireText(message, 500, "El mensaje de notificacion");
             string? normalizedActionUrl = NormalizeActionUrl(actionUrl);
 
@@ -261,13 +266,15 @@ namespace Services.Notifications
 
         }
 
-        // notificationId persistido -> carga el aviso y registra fallos -> tópico del usuario
+        // notificationId -> publica si pertenece a la campanita y registra fallos -> tópico del usuario
         public async Task PublishCommittedAsync(Guid notificationId, CancellationToken cancellationToken)
         {
             try
             {
-                var notification = await NotificationGraph().SingleAsync(n => n.Id == notificationId, cancellationToken);
-                await PublishAsync(notification, cancellationToken);
+                var notification = await NotificationGraph()
+                    .SingleOrDefaultAsync(n => n.Id == notificationId, cancellationToken);
+                if (notification is not null)
+                    await PublishAsync(notification, cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -279,7 +286,7 @@ namespace Services.Notifications
             }
         }
 
-        // userId y GroupKey -> acumula si el usuario activo admite el tipo -> aviso agrupado sin leer
+        // Destinatario y GroupKey -> agrupa avisos de campanita de tipos habilitados -> aviso sin leer
         public async Task<Notification?> UpsertGroupedNotificationAsync(
             Guid userId,
             NotificationType type,
@@ -290,6 +297,9 @@ namespace Services.Notifications
             CancellationToken cancellationToken = default,
             string? actionUrl = null)
         {
+            if (type == NotificationType.PrivateMessage)
+                return null;
+
             if (userId == Guid.Empty || relatedInquiryId == Guid.Empty)
                 throw new ArgumentException("El destinatario y la publicacion son obligatorios.");
 
@@ -385,111 +395,13 @@ namespace Services.Notifications
             throw new InvalidOperationException("No se pudo actualizar la notificacion agrupada por concurrencia.");
         }
 
-        // Mensajes sin leer -> respeta preferencias y deduplica por fecha -> recordatorio por GroupKey
-        public async Task<Notification?> UpsertUnreadMessageReminderAsync(
-            Guid userId,
-            int unreadCount,
-            DateTime latestUnreadMessageAt,
-            CancellationToken cancellationToken = default,
-            Guid? peerId = null)
-        {
-            if (userId == Guid.Empty)
-                throw new ArgumentException("El destinatario es obligatorio.");
-            if (unreadCount <= 0)
-                throw new ArgumentOutOfRangeException(nameof(unreadCount));
+        private IQueryable<Notification> BellNotifications() =>
+            _context.Notifications.Where(notification => notification.Type != NotificationType.PrivateMessage);
 
-            bool canReceive = await _context.Users
-                .AsNoTracking()
-                .AnyAsync(user => user.Id == userId && user.IsActive, cancellationToken);
-            if (!canReceive)
-                return null;
-
-            bool disabled = await _context.NotificationPreferences
-                .AsNoTracking()
-                .AnyAsync(
-                    preference =>
-                        preference.UserId == userId &&
-                        preference.Type == NotificationType.PrivateMessage &&
-                        !preference.IsEnabled,
-                    cancellationToken);
-            if (disabled)
-                return null;
-
-            string groupKey = peerId.HasValue
-                ? $"private-message-reminder:{userId:D}:{peerId.Value:D}"
-                : $"private-message-reminder:{userId:D}";
-            string actionUrl = peerId.HasValue
-                ? $"/chat?peerId={peerId.Value:D}"
-                : "/chat";
-
-            for (int attempt = 0; attempt < 3; attempt++)
-            {
-                Notification? notification = await _context.Notifications
-                    .SingleOrDefaultAsync(
-                        item => item.UserId == userId && item.GroupKey == groupKey,
-                        cancellationToken);
-
-                DateTime lastSignalAt = notification?.UpdatedAt ?? notification?.CreatedAt ?? DateTime.MinValue;
-                if (notification is not null && latestUnreadMessageAt <= lastSignalAt)
-                    return notification;
-
-                bool isNew = notification is null;
-                DateTime now = DateTime.UtcNow;
-                string message = unreadCount == 1
-                    ? "Tenes un mensaje privado sin leer."
-                    : $"Tenes {unreadCount} mensajes privados sin leer.";
-
-                if (isNew)
-                {
-                    notification = new Notification
-                    {
-                        Id = Guid.NewGuid(),
-                        UserId = userId,
-                        Type = NotificationType.PrivateMessage,
-                        Message = message,
-                        ActionUrl = actionUrl,
-                        IsRead = false,
-                        CreatedAt = now,
-                        UpdatedAt = now,
-                        GroupKey = groupKey,
-                        AggregateCount = unreadCount
-                    };
-                    _context.Notifications.Add(notification);
-                }
-                else
-                {
-                    notification!.Message = message;
-                    notification.ActionUrl = actionUrl;
-                    notification.IsRead = false;
-                    notification.UpdatedAt = now;
-                    notification.AggregateCount = unreadCount;
-                }
-
-                try
-                {
-                    await _context.SaveChangesAsync(cancellationToken);
-                    Notification persisted = await NotificationGraph()
-                        .SingleAsync(item => item.Id == notification!.Id, cancellationToken);
-                    await PublishAsync(persisted, cancellationToken);
-                    return persisted;
-                }
-                catch (DbUpdateConcurrencyException) when (attempt < 2)
-                {
-                    _context.Entry(notification!).State = EntityState.Detached;
-                }
-                catch (DbUpdateException) when (isNew && attempt < 2)
-                {
-                    _context.Entry(notification!).State = EntityState.Detached;
-                }
-            }
-
-            throw new InvalidOperationException("No se pudo actualizar el recordatorio de mensajes por concurrencia.");
-        }
-
-        // Notifications -> incluye User sin seguimiento -> consulta IQueryable
+        // Avisos de campanita -> incluye User sin seguimiento -> consulta IQueryable
         private IQueryable<Notification> NotificationGraph()
         {
-            return _context.Notifications
+            return BellNotifications()
                 .AsNoTracking()
                 .Include(notification => notification.User);
         }

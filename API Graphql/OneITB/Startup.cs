@@ -215,6 +215,7 @@ namespace OneItb.GraphQL
             services.AddScoped<ISocialService, SocialService>();
             services.AddScoped<ISocialGraphService, SocialGraphService>();
             services.AddScoped<IAcademicService, AcademicService>();
+            services.AddScoped<CareerCatalogService>();
             services.AddScoped<IStudentEnrollmentService, StudentEnrollmentService>();
             services.AddScoped<IUserCareerAssignmentService, UserCareerAssignmentService>();
             services.AddSingleton(new InstitutionalEnrollmentOptions(
@@ -235,7 +236,6 @@ namespace OneItb.GraphQL
             ConfigureFileStorage(services);
             services.AddSingleton<ILinkPreviewService, LinkPreviewService>();
             services.AddHostedService<UploadCleanupHostedService>();
-            services.AddHostedService<UnreadMessageReminderHostedService>();
             services.AddHostedService<EmployerOnboardingHostedService>();
 
             services.AddAuthentication(options =>

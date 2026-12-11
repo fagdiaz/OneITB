@@ -12,9 +12,10 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -353,24 +354,27 @@ function main() {
     return;
   }
 
-  const tmpDir = path.join(REPO_ROOT, 'scratch');
-  fs.mkdirSync(tmpDir, { recursive: true });
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'oneitb-master-packet-'));
   const tmpHtml = path.join(tmpDir, 'master_packet_render.html');
-  fs.writeFileSync(tmpHtml, html, 'utf8');
-
-  fs.mkdirSync(path.dirname(opts.outPdf), { recursive: true });
-  execFileSync(
-    opts.chrome,
-    [
-      '--headless=new',
-      '--disable-gpu',
-      '--no-sandbox',
-      `--print-to-pdf=${opts.outPdf}`,
-      '--no-pdf-header-footer',
-      `file:///${tmpHtml.replace(/\\/g, '/')}`,
-    ],
-    { stdio: 'pipe' }
-  );
+  try {
+    fs.writeFileSync(tmpHtml, html, 'utf8');
+    fs.mkdirSync(path.dirname(opts.outPdf), { recursive: true });
+    execFileSync(
+      opts.chrome,
+      [
+        '--headless=new',
+        '--disable-gpu',
+        '--no-sandbox',
+        `--user-data-dir=${path.join(tmpDir, 'chrome-profile')}`,
+        `--print-to-pdf=${opts.outPdf}`,
+        '--no-pdf-header-footer',
+        pathToFileURL(tmpHtml).href,
+      ],
+      { stdio: 'pipe' }
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+  }
 
   const sha256 = crypto.createHash('sha256').update(fs.readFileSync(opts.outPdf)).digest('hex');
   console.log('MASTER_PACKET_BUILD_PASS', JSON.stringify({ ...summary, sha256 }, null, 2));

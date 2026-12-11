@@ -7,7 +7,6 @@ export type ProfileFormState = {
   facebook: string;
   instagram: string;
   avatarUrl: string;
-  isPublicProfile: boolean;
 };
 
 export type CvSections = Pick<
@@ -38,7 +37,6 @@ export const emptyProfileForm: ProfileFormState = {
   facebook: '',
   instagram: '',
   avatarUrl: '',
-  isPublicProfile: true,
 };
 
 export const emptyCvSections: CvSections = {
@@ -101,7 +99,6 @@ export const createProfileEditorSnapshot = (profile: any): ProfileEditorSnapshot
       facebook: normalizeText(profile.facebook),
       instagram: normalizeText(profile.instagram),
       avatarUrl,
-      isPublicProfile: profile.isPublicProfile !== false,
     },
     careerIds,
     persistedAvatarUrl: avatarUrl,

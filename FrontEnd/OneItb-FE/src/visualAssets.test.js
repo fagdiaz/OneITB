@@ -114,11 +114,15 @@ describe('local visual assets', () => {
       'utf8',
     );
 
-    expect(indexCss).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)/);
-    expect(indexCss).toMatch(/transition-duration:\s*1300ms\s*!important/);
-    expect(indexCss).toMatch(/transition-duration:\s*0ms\s*!important/);
+    const transitionCss = indexCss.slice(0, indexCss.indexOf('@page'));
+    expect(transitionCss).toMatch(/@media screen and \(prefers-reduced-motion: no-preference\)\s*\{\s*html\.theme-transitioning/);
+    expect(transitionCss).toMatch(/transition-property:\s*background-color, color, border-color, fill, stroke;/);
+    expect(transitionCss).toMatch(/transition-duration:\s*260ms;/);
+    expect(transitionCss).toMatch(/\.theme-toggle-thumb\s*\{\s*transition-property:\s*translate, background-color, color;/);
+    expect(transitionCss).not.toMatch(/transition[^;]*!important/);
+    expect(transitionCss).not.toContain('#root *');
     expect(indexCss).toMatch(/@media\s+print/);
-    expect(indexCss).toMatch(/@media\s+print[\s\S]*html\.theme-transitioning[\s\S]*transition-duration:\s*0ms\s*!important/);
+    expect(indexCss.slice(indexCss.indexOf('@media print'))).not.toContain('theme-transitioning');
     expect(indexCss).toMatch(/size:\s*A4/);
     expect(indexCss).toContain('font-family: Arial, "Segoe UI", sans-serif !important');
     expect(profileSource).toContain('<CVATSPrintTemplate');

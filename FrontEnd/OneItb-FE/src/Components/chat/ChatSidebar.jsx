@@ -1,42 +1,5 @@
 import React from 'react';
-import { apiBaseUrl } from '../../utils/uploadFile';
-
-// URL avatar -> resuelve relativa con apiBaseUrl o devuelve absoluta -> src imagen
-const resolveAssetUrl = (value) => {
-  if (!value) return null;
-  if (/^https?:\/\//i.test(value) || value.startsWith('data:')) return value;
-  if (value.startsWith('/')) return `${apiBaseUrl}${value}`;
-  return value;
-};
-
-// Nombre y apellido -> extrae iniciales en mayúscula o 'U' -> texto fallback avatar
-const getInitials = (firstName = '', lastName = '') =>
-  `${firstName?.[0] || ''}${lastName?.[0] || ''}`.toUpperCase() || 'U';
-
-// Contacto + estado -> renderiza imagen avatar o badge de iniciales -> elemento JSX
-const AvatarBadge = ({ contact, active, unread }) => {
-  const avatarUrl = resolveAssetUrl(contact?.avatarUrl);
-  const label = `${contact?.firstName || ''} ${contact?.lastName || ''}`.trim() || 'Usuario';
-  const fallbackClass = active || unread
-    ? 'bg-blue-100 text-blue-700 ring-blue-200 dark:bg-blue-400/20 dark:text-blue-100 dark:ring-blue-300/20'
-    : 'bg-slate-100 text-blue-700 ring-slate-200 group-hover:ring-blue-200 dark:bg-white/5 dark:text-blue-200 dark:ring-white/10 dark:group-hover:ring-blue-300/20';
-
-  if (avatarUrl) {
-    return (
-      <img
-        src={avatarUrl}
-        alt={`Avatar de ${label}`}
-        className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-white/15"
-      />
-    );
-  }
-
-  return (
-    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ring-1 ${fallbackClass}`}>
-      {getInitials(contact?.firstName, contact?.lastName)}
-    </span>
-  );
-};
+import { ChatAvatar } from './ChatAvatar';
 
 // Contactos + búsqueda -> renderiza panel lateral de chats y resultados -> panel JSX
 export const ChatSidebar = ({
@@ -44,6 +7,9 @@ export const ChatSidebar = ({
   toggleWidget,
   searchTerm,
   setSearchTerm,
+  searchInput,
+  searchContactsLoading,
+  searchContactsError,
   contactsLoading,
   activeLoading,
   displayActive,
@@ -67,20 +33,20 @@ export const ChatSidebar = ({
         onClick={() => handleSelectContact(contact.userId)}
         className={`group flex w-full items-center gap-2 rounded-xl border p-2 text-left transition-all duration-150 ${active ? 'border-blue-200 bg-blue-50 text-slate-950 shadow-[0_10px_30px_rgba(37,99,235,0.10)] dark:border-blue-300/20 dark:bg-blue-500/15 dark:text-white dark:shadow-[0_10px_30px_rgba(37,99,235,0.16)]' : unread ? 'border-blue-200 bg-blue-50/80 text-slate-950 shadow-sm dark:border-blue-300/20 dark:bg-blue-500/10 dark:text-white' : 'border-transparent text-slate-600 hover:-translate-y-0.5 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-950 dark:text-slate-300 dark:hover:border-white/10 dark:hover:bg-white/[0.05] dark:hover:text-white'}`}
       >
-        <AvatarBadge contact={contact} active={active} unread={unread} />
+        <ChatAvatar person={contact} className="h-9 w-9 text-sm" />
         <div className="min-w-0 flex-1">
           <p className={`truncate ${unread ? 'font-black' : 'font-semibold'}`}>
-            {contact.firstName} {contact.lastName} {isNew && <span className="ml-1 text-[10px] uppercase tracking-wider text-emerald-500 font-bold">(Nuevo)</span>}
+            {contact.firstName} {contact.lastName} {isNew && <span className="ml-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">(Nuevo)</span>}
           </p>
-          <p className={`truncate text-xs ${active ? 'text-blue-700 dark:text-blue-100' : 'text-slate-500 dark:group-hover:text-slate-400'}`}>
+          <p className={`truncate text-xs ${active ? 'text-blue-700 dark:text-blue-100' : 'text-slate-600 dark:text-slate-400'}`}>
             {preview ? `"${preview}"` : contact.role}
           </p>
-          <p className="text-[10px] text-slate-500 dark:text-slate-400 sm:text-xs">
+          <p className="text-[10px] text-slate-600 dark:text-slate-400 sm:text-xs">
             {socketStatus === 'connected' ? 'Tiempo real activo' : 'Reconectando...'}
           </p>
         </div>
         {unread && (
-          <span className={`min-w-6 rounded-full px-2 py-1 text-center text-xs font-bold ${active ? 'bg-blue-100 text-blue-700' : 'bg-blue-500 text-white'}`}>
+          <span aria-label={`${contact.unreadCount} sin leer`} className="min-w-6 rounded-full bg-blue-700 px-2 py-1 text-center text-xs font-bold text-white dark:bg-blue-200 dark:text-blue-950">
             {contact.unreadCount}
           </span>
         )}
@@ -94,7 +60,7 @@ export const ChatSidebar = ({
         <div>
           <h3 className="font-bold text-sm sm:text-base">Mensajes</h3>
         </div>
-        <button onClick={toggleWidget} className="rounded-full p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white sm:hidden">
+        <button type="button" onClick={toggleWidget} aria-label="Cerrar ventana de chat" className="rounded-full p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white sm:hidden">
           <i className="fa-solid fa-xmark"></i>
         </button>
       </header>
@@ -105,44 +71,50 @@ export const ChatSidebar = ({
           <input 
             type="text" 
             placeholder="Buscar usuarios..." 
+            aria-label="Buscar usuarios"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full rounded-2xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-300 focus:bg-white focus:ring-1 focus:ring-blue-100 dark:border-white/10 dark:bg-slate-900/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-300/30 dark:focus:bg-slate-900 dark:focus:ring-blue-500/20"
+            className="w-full rounded-2xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-900 outline-none transition placeholder:text-slate-600 focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-600 dark:border-white/10 dark:bg-slate-900/80 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-blue-300/30 dark:focus:bg-slate-900 dark:focus:ring-blue-300"
           />
         </div>
       </div>
       
       <div className="flex-1 overflow-y-auto p-2">
-        {(contactsLoading || activeLoading) && displayActive.length === 0 && <p className="p-3 text-center text-xs text-slate-500">Cargando...</p>}
+        {(contactsLoading || activeLoading) && displayActive.length === 0 && <p className="p-3 text-center text-xs text-slate-600 dark:text-slate-400">Cargando...</p>}
         
-        {!contactsLoading && !activeLoading && !searchTerm && displayActive.length === 0 && (
-          <p className="p-4 text-center text-xs text-slate-500">No hay conversaciones activas.</p>
+        {!contactsLoading && !activeLoading && !searchInput && displayActive.length === 0 && (
+          <p className="p-4 text-center text-xs text-slate-600 dark:text-slate-400">No hay conversaciones activas.</p>
         )}
 
         <div className="space-y-3">
+          {searchContactsLoading && <p role="status" className="px-2 text-xs text-slate-600 dark:text-slate-300">Buscando usuarios...</p>}
+          {searchContactsError && <p role="alert" className="px-2 text-xs text-red-700 dark:text-red-300">No se pudo buscar usuarios.</p>}
+          {searchInput && !searchContactsLoading && !searchContactsError && !displayActive.length && !displayNew.length && (
+            <p className="px-2 text-xs text-slate-600 dark:text-slate-300">No se encontraron usuarios.</p>
+          )}
           {displayActive.length > 0 && (
             <div>
-              {searchTerm && <h4 className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Conversaciones</h4>}
+              {searchInput && <h4 className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Conversaciones</h4>}
               <div className="space-y-0.5">
                 {displayActive.map(c => renderContactItem(c))}
               </div>
             </div>
           )}
 
-          {searchTerm && displayNew.length > 0 && (
+          {searchInput && displayNew.length > 0 && (
             <div>
-              <h4 className="px-2 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Nuevos Usuarios</h4>
+              <h4 className="px-2 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Nuevos usuarios</h4>
               <div className="space-y-0.5">
                 {displayNew.map(c => renderContactItem(c, true))}
               </div>
             </div>
           )}
 
-          {searchTerm && searchTerm.length >= 2 && (
+          {searchInput.length >= 2 && (
             <div>
-              <h4 className="px-2 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Mensajes</h4>
+              <h4 className="px-2 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Mensajes</h4>
               {searchMessagesLoading ? (
-                <p className="px-2 text-[10px] text-slate-500">Buscando...</p>
+                <p className="px-2 text-[10px] text-slate-600 dark:text-slate-400">Buscando...</p>
               ) : searchedMessages.length > 0 ? (
                 <div className="space-y-1">
                   {searchedMessages.map(msg => {
@@ -154,13 +126,13 @@ export const ChatSidebar = ({
                         className={`w-full rounded-2xl border p-2 text-left transition ${selectedContactId === otherUser.id ? 'border-blue-200 bg-blue-50 dark:border-blue-300/20 dark:bg-blue-500/10' : 'border-transparent hover:border-slate-200 hover:bg-slate-50 dark:hover:border-white/10 dark:hover:bg-white/[0.05]'}`}
                       >
                         <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">{otherUser.firstName} {otherUser.lastName}</p>
-                        <p className="line-clamp-2 text-[11px] text-slate-500">"{msg.content}"</p>
+                        <p className="line-clamp-2 text-[11px] text-slate-600 dark:text-slate-400">"{msg.content}"</p>
                       </button>
                     );
                   })}
                 </div>
               ) : (
-                <p className="px-2 text-[10px] text-slate-500">No hay coincidencias.</p>
+                <p className="px-2 text-[10px] text-slate-600 dark:text-slate-400">No hay coincidencias.</p>
               )}
             </div>
           )}

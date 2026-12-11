@@ -34,6 +34,7 @@ function Get-SqlEnvironment {
     $passwordEntry = $container[0].Config.Env |
         Where-Object { $_ -like "MSSQL_SA_PASSWORD=*" } |
         Select-Object -First 1
+    if (-not $passwordEntry) { throw "The approved SQL container has no configured SA password." }
     return $passwordEntry.Substring("MSSQL_SA_PASSWORD=".Length)
 }
 
@@ -152,17 +153,33 @@ $process = $null
 $uploadedFilePath = $null
 $previousEnvironment = $env:ASPNETCORE_ENVIRONMENT
 $previousUrls = $env:ASPNETCORE_URLS
+$previousSeed = $env:Seed__EnableDemoData
+$previousConnection = $env:ConnectionStrings__DefaultConnection
 
 Push-Location $repositoryRoot
 try {
     $sqlPassword = Get-SqlEnvironment
     $demoPassword = Get-UserSecretValue -Key "Seed:DemoPassword"
     $connection = Get-UserSecretValue -Key "ConnectionStrings:DefaultConnection"
-    $serverMatch = [regex]::Match($connection, "(?i)(Server|Data Source)\s*=\s*([^;]+)")
-    $databaseMatch = [regex]::Match($connection, "(?i)(Database|Initial Catalog)\s*=\s*([^;]+)")
-    if ($serverMatch.Groups[2].Value.Trim() -ne "localhost,1433" -or
-        $databaseMatch.Groups[2].Value.Trim() -ne $databaseName) {
+    try {
+        $sqlConnection = [System.Data.SqlClient.SqlConnectionStringBuilder]::new($connection)
+    } catch {
+        throw "The configured SQL connection string is invalid."
+    }
+    $publishedPort = & docker port $containerName 1433/tcp
+    if ($LASTEXITCODE -ne 0 -or -not ($publishedPort -match '^(?:127\.0\.0\.1|0\.0\.0\.0):1433$') -or
+        $sqlConnection.DataSource -notin @("localhost,1433", "127.0.0.1,1433") -or
+        $sqlConnection.InitialCatalog -ne $databaseName) {
         throw "Runtime validation target is not the approved local database."
+    }
+    $schemaReady = Invoke-SqlScalar -Password $sqlPassword -Query @"
+SET NOCOUNT ON;
+SELECT CASE WHEN COL_LENGTH('dbo.Users', 'IsPhonePublic') IS NOT NULL AND EXISTS (
+    SELECT 1 FROM dbo.__EFMigrationsHistory WHERE MigrationId = '20261211022706_AddUserPhoneVisibility'
+) THEN 1 ELSE 0 END;
+"@
+    if ($schemaReady -ne '1') {
+        throw "Apply the approved phone visibility migration before running the demo validator."
     }
 
     $violationsQuery = @"
@@ -205,6 +222,8 @@ ORDER BY s.[Year], s.Name;
 
     $env:ASPNETCORE_ENVIRONMENT = "Development"
     $env:ASPNETCORE_URLS = "http://127.0.0.1:$runtimePort"
+    $env:Seed__EnableDemoData = 'false'
+    $env:ConnectionStrings__DefaultConnection = $sqlConnection.ConnectionString
     $outLog = Join-Path $env:TEMP "oneitb-demo-validation-$([Guid]::NewGuid().ToString('N')).out.log"
     $errLog = Join-Path $env:TEMP "oneitb-demo-validation-$([Guid]::NewGuid().ToString('N')).err.log"
     $process = Start-Process -FilePath $apiExecutable `
@@ -320,5 +339,7 @@ ORDER BY s.[Year], s.Name;
     }
     $env:ASPNETCORE_ENVIRONMENT = $previousEnvironment
     $env:ASPNETCORE_URLS = $previousUrls
+    $env:Seed__EnableDemoData = $previousSeed
+    $env:ConnectionStrings__DefaultConnection = $previousConnection
     Pop-Location
 }

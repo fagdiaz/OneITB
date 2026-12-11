@@ -21,6 +21,7 @@ namespace OneItb.GraphQL.Infrastructure
             nameof(Account),
             nameof(User),
             nameof(AcademicProgress),
+            nameof(Career),
             nameof(AcademicResource),
             nameof(Inquiry),
             nameof(Comment),
@@ -130,6 +131,8 @@ namespace OneItb.GraphQL.Infrastructure
                 string name = property.Metadata.Name;
                 if (SensitiveProperties.Contains(name))
                     continue;
+                if (entry.Entity is Career && property.IsTemporary)
+                    continue;
 
                 if (entry.State == EntityState.Modified && !property.IsModified)
                     continue;
@@ -143,9 +146,12 @@ namespace OneItb.GraphQL.Infrastructure
             return values;
         }
 
-        // clave primaria -> usa CurrentValue u OriginalValue si el primero es null -> texto o vacío
+        // Entidad auditada -> usa el código de alta de carrera o la clave primaria -> referencia
         private static string ResolveEntityId(EntityEntry entry)
         {
+            if (entry is { Entity: Career career, State: EntityState.Added })
+                return $"Code:{career.Code}";
+
             IReadOnlyList<Microsoft.EntityFrameworkCore.Metadata.IProperty>? keyProperties = entry.Metadata
                 .FindPrimaryKey()
                 ?.Properties;

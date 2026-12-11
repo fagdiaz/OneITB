@@ -8,7 +8,6 @@ const DEFENSE_DIR = path.join(REPO_ROOT, 'docs', 'academic', 'defense');
 const OUTPUT = path.join(DEFENSE_DIR, 'OneITB-Defensa.pptx');
 const ASSET_ROOT = path.join(REPO_ROOT, 'docs', 'entrega_final');
 const DEFENSE_ASSET_ROOT = path.join(DEFENSE_DIR, 'assets');
-const PPTXGENJS_FALLBACK = 'C:\\Users\\Fran\\.gemini\\antigravity\\brain\\d51f306c-b29e-402e-a3f4-8ddcc107e29c\\scratch\\pptx-tools\\node_modules\\pptxgenjs';
 const WIDTH = 40 / 3;
 const HEIGHT = 7.5;
 const LEFT = 0.55;
@@ -83,7 +82,7 @@ const slideGeometry = new WeakMap();
 
 function loadPptxGenJS() {
   const require = createRequire(import.meta.url);
-  const candidates = [process.env.PPTXGENJS_PATH, 'pptxgenjs', PPTXGENJS_FALLBACK].filter(Boolean);
+  const candidates = [process.env.PPTXGENJS_PATH, 'pptxgenjs'].filter(Boolean);
   for (const candidate of candidates) {
     let entry;
     try {
@@ -170,6 +169,14 @@ function validateContent(data) {
     if (!hasLabels(row[2], expected)) throw new Error(`Se esperaban ${expected} rótulos en la lámina ${index + 1}.`);
   });
   if (!hasLabels(data.slides[16][6], 4)) throw new Error('La lámina 17 debe incluir cuatro pasos de demostración.');
+  const { heading, accounts } = data.demoAccounts ?? {};
+  requireRows(accounts, 'demoAccounts.accounts', 2, 6);
+  if (!hasText(heading) || !accounts.every(([role, email]) =>
+    hasText(role) && hasText(email) && /^[^\s@]+@itbeltran\.com\.ar$/u.test(email))
+    || new Set(accounts.map(([role]) => role)).size !== accounts.length
+    || new Set(accounts.map(([, email]) => email)).size !== accounts.length) {
+    throw new Error('La lámina 17 debe incluir un encabezado y una cuenta local distinta por rol.');
+  }
   if (data.slides[17][0] !== 'Muchas gracias' || data.slides[17][1] !== `${COURSE} · ${INSTITUTION}`
     || data.slides[17][6] !== '') {
     throw new Error('La lámina 18 debe estar dedicada al agradecimiento.');
@@ -653,11 +660,12 @@ function productionGaps(slide, _assets, meta) {
     'La defensa puede ejecutarse en el entorno controlado. Estos puntos delimitan la aceptación para producción pública.');
 }
 
-function balance(slide, _assets, meta) {
+// Balance y cuentas locales -> ordena alcance, recorridos y accesos -> lámina de demostración
+function balance(slide, _assets, meta, { heading, accounts }) {
   const leftW = 6.55;
-  panel(slide, { x: LEFT, y: TOP, w: leftW, h: 0.94 }, LIGHT, { border: LIGHT.blue, background: LIGHT.paleBlue });
-  text(slide, '117/117', { x: LEFT + 0.22, y: TOP + 0.09, w: 2.62, h: 0.76 }, { color: LIGHT.blue, fontSize: 40, bold: true });
-  text(slide, 'Ítems del alcance acordado', { x: LEFT + 2.95, y: TOP + 0.32, w: 3.35, h: 0.27 },
+  panel(slide, { x: LEFT, y: TOP, w: leftW, h: 0.83 }, LIGHT, { border: LIGHT.blue, background: LIGHT.paleBlue });
+  text(slide, '117/117', { x: LEFT + 0.22, y: TOP + 0.03, w: 2.62, h: 0.76 }, { color: LIGHT.blue, fontSize: 40, bold: true });
+  text(slide, 'Ítems del alcance acordado', { x: LEFT + 2.95, y: TOP + 0.26, w: 3.35, h: 0.27 },
     { fontSize: 13, bold: true });
   const pillars = [
     ['Identidad y acceso', 'Ingreso local y Entra ID, con permisos de 6 roles en servidor.'],
@@ -670,23 +678,43 @@ function balance(slide, _assets, meta) {
   pillars.forEach(([title, body], index) => {
     const w = (leftW - 0.15) / 2;
     const x = LEFT + (index % 2) * (w + 0.15);
-    const y = 2.52 + Math.floor(index / 2) * 1.47;
-    detailCard(slide, { x, y, w, h: 1.38 }, title, body, { accent: index % 2 ? LIGHT.teal : LIGHT.blue });
+    const y = 2.39 + Math.floor(index / 2) * 1.07;
+    detailCard(slide, { x, y, w, h: 1.00 }, title, body, { accent: index % 2 ? LIGHT.teal : LIGHT.blue });
   });
 
   const rightX = LEFT + leftW + 0.22;
   const rightW = RIGHT - rightX;
-  panel(slide, { x: rightX, y: TOP, w: rightW, h: 4.28 }, LIGHT);
-  text(slide, 'Demostración en vivo', { x: rightX + 0.24, y: TOP + 0.23, w: rightW - 0.48, h: 0.30 },
+  panel(slide, { x: rightX, y: TOP, w: rightW, h: 2.99 }, LIGHT);
+  text(slide, 'Demostración en vivo', { x: rightX + 0.24, y: TOP + 0.15, w: rightW - 0.48, h: 0.30 },
     { fontSize: 14, bold: true, objectName: 'Panel heading' });
   meta[6].split('|').forEach((label, index) => {
-    const y = TOP + 0.73 + index * 0.85;
-    pill(slide, String(index + 1), { x: rightX + 0.24, y: y + 0.09, w: 0.37, h: 0.33 }, LIGHT);
-    text(slide, label, { x: rightX + 0.78, y, w: rightW - 1.02, h: 0.64 }, { fontSize: 11.5, valign: 'mid' });
-    if (index < 3) rule(slide, LIGHT.line, rightX + 0.24, y + 0.72, rightW - 0.48);
+    const y = TOP + 0.57 + index * 0.61;
+    pill(slide, String(index + 1), { x: rightX + 0.24, y: y + 0.08, w: 0.37, h: 0.33 }, LIGHT);
+    text(slide, label, { x: rightX + 0.78, y, w: rightW - 1.02, h: 0.49 }, { fontSize: 11.5, valign: 'mid' });
+    if (index < 3) rule(slide, LIGHT.line, rightX + 0.24, y + 0.55, rightW - 0.48);
   });
   meta[2].split('|').forEach((label, index) => {
-    compactCard(slide, { x: rightX, y: 5.85 + index * 0.51, w: rightW, h: 0.46 }, label);
+    compactCard(slide, { x: rightX, y: 4.56 + index * 0.51, w: rightW, h: 0.46 }, label);
+  });
+
+  const accountsY = 5.66;
+  const accountsInset = 0.24;
+  const accountsWidth = CONTENT_WIDTH - 2 * accountsInset;
+  panel(slide, { x: LEFT, y: accountsY, w: CONTENT_WIDTH, h: BOTTOM - accountsY }, LIGHT,
+    { background: LIGHT.paleBlue, shadow: false });
+  text(slide, heading, { x: LEFT + accountsInset, y: accountsY + 0.13, w: accountsWidth, h: 0.25 },
+    { fontSize: 13, bold: true, objectName: 'Panel heading' });
+  rule(slide, LIGHT.line, LEFT + accountsInset, accountsY + 0.44, accountsWidth);
+
+  const columnGap = 0.18;
+  const columnWidth = (accountsWidth - 2 * columnGap) / 3;
+  const roleWidth = 1.15;
+  accounts.forEach(([role, email], index) => {
+    const x = LEFT + accountsInset + (index % 3) * (columnWidth + columnGap);
+    const y = accountsY + 0.52 + Math.floor(index / 3) * 0.29;
+    text(slide, role, { x, y, w: roleWidth, h: 0.23 }, { fontSize: 11.5, bold: true, wrap: false });
+    text(slide, email, { x: x + roleWidth, y, w: columnWidth - roleWidth, h: 0.23 },
+      { fontSize: 11.5, color: LIGHT.text, wrap: false });
   });
 }
 
@@ -694,11 +722,11 @@ function closing(slide, { oneitbHd }, [title, footer]) {
   // Logo HD y texto institucional -> centra las tres piezas -> compone el cierre.
   const logoWidth = 6.00;
   const logoHeight = logoWidth / oneitbHd.ratio;
-  const logoY = 1.70;
+  const logoY = 1.55;
   const textBox = { x: (WIDTH - CONTENT_WIDTH) / 2, w: CONTENT_WIDTH };
   addContainedImage(slide, oneitbHd.filePath, oneitbHd.ratio,
     { x: (WIDTH - logoWidth) / 2, y: logoY, w: logoWidth, h: logoHeight });
-  text(slide, title, { ...textBox, y: logoY + logoHeight + 0.30, h: 0.88 },
+  text(slide, title, { ...textBox, y: logoY + logoHeight + 0.78, h: 0.88 },
     { fontSize: 44, bold: true, align: 'center', objectName: 'Title' });
   text(slide, footer, { ...textBox, y: 6.99, h: 0.26 },
     { fontSize: 11, color: LIGHT.text, align: 'center' });
@@ -739,7 +767,7 @@ async function main() {
     const slide = pptx?.addSlide() ?? {};
     slideGeometry.set(slide, { number, text: [], images: [], panels: [] });
     slideFrame(slide, number, meta, LIGHT);
-    DRAW_SLIDE[index](slide, assets, meta);
+    DRAW_SLIDE[index](slide, assets, meta, data.demoAccounts);
     const note = [`Lámina ${number} — ${meta[0]}`, meta[4], notes[index], `Referencias: ${meta[5]}`].join('\n\n');
     slide.addNotes?.(note);
   });

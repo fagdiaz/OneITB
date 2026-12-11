@@ -6,7 +6,7 @@ import { GET_MY_NOTIFICATION_PREFERENCES, UPDATE_NOTIFICATION_PREFERENCE } from 
 const labels = {
   ACADEMIC_RESOURCE: 'Recursos académicos', ACADEMIC_PROGRESS: 'Progreso y calificaciones',
   SIU_SYNC: 'Sincronización SIU', JOB_OFFER: 'Ofertas de empleo', JOB_APPLICATION: 'Postulaciones',
-  SOCIAL_COMMENT: 'Comentarios', SOCIAL_REACTION: 'Me gusta', PRIVATE_MESSAGE: 'Mensajes privados',
+  SOCIAL_COMMENT: 'Comentarios', SOCIAL_REACTION: 'Me gusta',
 };
 
 // Modal preferencias -> carga switches por tipo y gestiona foco/Escape -> portal JSX
@@ -19,7 +19,7 @@ export const NotificationPreferencesModal = ({ isOpen, onClose }) => {
   const [pendingType, setPendingType] = useState(null);
   const { data, loading, error } = useQuery(GET_MY_NOTIFICATION_PREFERENCES, { skip: !isOpen, fetchPolicy: 'cache-and-network' });
   const [updatePreference] = useMutation(UPDATE_NOTIFICATION_PREFERENCE);
-  const preferences = data?.myNotificationPreferences ?? [];
+  const preferences = (data?.myNotificationPreferences ?? []).filter(({ type }) => type !== 'PRIVATE_MESSAGE');
 
   useEffect(() => { pendingTypeRef.current = pendingType; }, [pendingType]);
 

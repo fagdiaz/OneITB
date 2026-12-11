@@ -10,17 +10,17 @@ describe('NotificationPreferencesModal', () => {
     const preference = {
       __typename: 'NotificationPreference',
       id: 'preference-1',
-      type: 'PRIVATE_MESSAGE',
+      type: 'JOB_OFFER',
       isEnabled: true,
       updatedAt: '2026-07-12T12:00:00Z',
     };
     const mocks = [
       {
         request: { query: GET_MY_NOTIFICATION_PREFERENCES },
-        result: { data: { myNotificationPreferences: [preference] } },
+        result: { data: { myNotificationPreferences: [preference, { ...preference, id: 'legacy', type: 'PRIVATE_MESSAGE' }] } },
       },
       {
-        request: { query: UPDATE_NOTIFICATION_PREFERENCE, variables: { type: 'PRIVATE_MESSAGE', isEnabled: false } },
+        request: { query: UPDATE_NOTIFICATION_PREFERENCE, variables: { type: 'JOB_OFFER', isEnabled: false } },
         result: { data: { updateNotificationPreference: { ...preference, isEnabled: false, updatedAt: '2026-07-12T12:01:00Z' } } },
       },
     ];
@@ -31,7 +31,8 @@ describe('NotificationPreferencesModal', () => {
       </MockedProvider>,
     );
 
-    const toggle = await screen.findByRole('switch', { name: /mensajes privados/i });
+    const toggle = await screen.findByRole('switch', { name: /ofertas de empleo/i });
+    expect(screen.queryByRole('switch', { name: /mensajes privados/i })).not.toBeInTheDocument();
     expect(toggle).toHaveAttribute('aria-checked', 'true');
     fireEvent.click(toggle);
     expect(await screen.findByText('Desactivadas')).toBeInTheDocument();

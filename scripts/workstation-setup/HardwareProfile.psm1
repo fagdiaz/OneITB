@@ -114,7 +114,7 @@ function Get-WorkstationHardwareProfile {
 function Write-SetupBanner {
     [CmdletBinding()]
     param(
-        [string]$Title = 'Instalador y Verificador de Entorno OneITB23',
+        [string]$Title = 'Instalador y Verificador de Entorno OneITB',
         [string]$Subtitle = 'ISFT N.º 197 · .NET 8 GraphQL + React 18 + SQL Server 2022'
     )
 

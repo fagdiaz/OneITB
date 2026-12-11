@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Security.Claims;
@@ -167,6 +168,27 @@ namespace OneITB.GraphQL.Mutations
                 return await usersService.ToggleProfilePrivacyAsync(
                     actorUserId,
                     isPublic,
+                    cancellationToken);
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw CreateUserError(ex.Message);
+            }
+        }
+
+        // Usuario autenticado -> delega el cambio de visibilidad de su teléfono -> User actualizado
+        [Authorize]
+        public async Task<User> TogglePhonePrivacy(
+            bool isPhonePublic,
+            [Service] IUsersService usersService,
+            [Service] IHttpContextAccessor httpContextAccessor,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await usersService.TogglePhonePrivacyAsync(
+                    GetAuthenticatedUserId(httpContextAccessor),
+                    isPhonePublic,
                     cancellationToken);
             }
             catch (InvalidOperationException ex)
@@ -453,6 +475,43 @@ namespace OneITB.GraphQL.Mutations
             return report;
         }
 
+        // Administrador -> delega el alta o edición de nombre y código -> Career guardada
+        [Authorize(Roles = new[] { GraphQlRoles.Administrator })]
+        public async Task<Career> SaveCareer(
+            int? id,
+            string name,
+            string code,
+            [Service] CareerCatalogService careerCatalog,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await careerCatalog.SaveAsync(id, name, code, cancellationToken);
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw CreateUserError(ex.Message);
+            }
+        }
+
+        // Administrador -> delega la validación de vínculos y el estado pedido -> Career guardada
+        [Authorize(Roles = new[] { GraphQlRoles.Administrator })]
+        public async Task<Career> SetCareerStatus(
+            int id,
+            bool isActive,
+            [Service] CareerCatalogService careerCatalog,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await careerCatalog.SetStatusAsync(id, isActive, cancellationToken);
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw CreateUserError(ex.Message);
+            }
+        }
+
         // Administrador -> normaliza y valida unicidad, año, carrera y correlativas -> Subject activa
         [Authorize(Roles = new[] { GraphQlRoles.Administrator })]
         public async Task<Subject> AddSubject(
@@ -464,6 +523,9 @@ namespace OneITB.GraphQL.Mutations
             [Service] OneItbContext context,
             CancellationToken cancellationToken)
         {
+            await using var transaction = context.Database.IsRelational()
+                ? await context.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
+                : null;
             string normalizedCode = code.Trim().ToUpperInvariant();
             string normalizedName = name.Trim();
             ValidateSubjectYear(year);
@@ -496,6 +558,8 @@ namespace OneITB.GraphQL.Mutations
 
             context.Subjects.Add(subject);
             await context.SaveChangesAsync(cancellationToken);
+            if (transaction is not null)
+                await transaction.CommitAsync(cancellationToken);
             return subject;
         }
 
@@ -511,6 +575,9 @@ namespace OneITB.GraphQL.Mutations
             [Service] OneItbContext context,
             CancellationToken cancellationToken)
         {
+            await using var transaction = context.Database.IsRelational()
+                ? await context.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
+                : null;
             var subject = await context.Subjects
                 .Include(item => item.Career)
                 .Include(item => item.Prerequisites)
@@ -546,22 +613,30 @@ namespace OneITB.GraphQL.Mutations
                 subject.Prerequisites.Add(prerequisite);
 
             await context.SaveChangesAsync(cancellationToken);
+            if (transaction is not null)
+                await transaction.CommitAsync(cancellationToken);
             return subject;
         }
 
-        // Administrador -> exige que exista la materia e invierte IsActive -> Subject guardada
+        // Administrador -> exige carrera activa para reactivar la materia -> Subject guardada
         [Authorize(Roles = new[] { GraphQlRoles.Administrator })]
         public async Task<Subject> ToggleSubjectStatus(
             int id,
             [Service] OneItbContext context,
             CancellationToken cancellationToken)
         {
-            var subject = await context.Subjects.FindAsync(
-                new object[] { id },
-                cancellationToken);
+            await using var transaction = context.Database.IsRelational()
+                ? await context.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
+                : null;
+            var subject = await context.Subjects.Include(item => item.Career)
+                .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
             if (subject == null) throw new GraphQLException("Materia no encontrada.");
+            if (!subject.IsActive && !subject.Career.IsActive)
+                throw CreateUserError("Activá la carrera antes de reactivar la materia.");
             subject.IsActive = !subject.IsActive;
             await context.SaveChangesAsync(cancellationToken);
+            if (transaction is not null)
+                await transaction.CommitAsync(cancellationToken);
             return subject;
         }
 
@@ -1332,6 +1407,50 @@ namespace OneITB.GraphQL.Mutations
             catch (ArgumentException ex)
             {
                 throw new GraphQLException(ex.Message);
+            }
+        }
+
+        // Empleador o Administrador -> delega la edición de su oferta activa -> oferta actualizada
+        [Authorize(Roles = new[] { GraphQlRoles.Employer, GraphQlRoles.Administrator })]
+        public async Task<JobOffer> UpdateJobOffer(
+            Guid jobOfferId, string title, string company, string description, string location,
+            [Service] IJobService jobService,
+            [Service] IHttpContextAccessor httpContextAccessor,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await jobService.UpdateJobOfferAsync(
+                    GetAuthenticatedUserId(httpContextAccessor), GetAuthenticatedRole(httpContextAccessor),
+                    jobOfferId, title, company, description, location, cancellationToken);
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw CreateUserError(ex.Message);
+            }
+            catch (ArgumentException ex)
+            {
+                throw CreateUserError(ex.Message);
+            }
+        }
+
+        // Empleador o Administrador -> desactiva su oferta a través del servicio -> oferta cerrada
+        [Authorize(Roles = new[] { GraphQlRoles.Employer, GraphQlRoles.Administrator })]
+        public async Task<JobOffer> CloseJobOffer(
+            Guid jobOfferId,
+            [Service] IJobService jobService,
+            [Service] IHttpContextAccessor httpContextAccessor,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await jobService.CloseJobOfferAsync(
+                    GetAuthenticatedUserId(httpContextAccessor), GetAuthenticatedRole(httpContextAccessor),
+                    jobOfferId, cancellationToken);
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw CreateUserError(ex.Message);
             }
         }
 

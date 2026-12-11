@@ -910,13 +910,15 @@ export const Feed = () => {
         const threadOpen = Boolean(openThreads[post.id]);
         const roleStyle = getRoleStyle(post.user?.role);
         const isAdminPost = post.user?.role === 'Administrador';
+        const authorId = post.user?.id;
+        const isOwnPost = Boolean(authorId && authorId.toLowerCase() === auth.id?.toLowerCase());
 
         return (
           <article id={`inquiry-${post.id}`} key={post.id} className={`scroll-mt-24 flex flex-col gap-3 rounded-xl border p-4 shadow-sm ${
             isAdminPost ? 'border-blue-200 bg-blue-50/60 dark:border-blue-300/20 dark:bg-blue-500/10' : 'border-slate-100 bg-white dark:border-white/10 dark:bg-slate-900/70'
           }`}>
             <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
                 <Link
                   to={`/profile/${post.user?.id}`}
                   className="shrink-0 cursor-pointer transition hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-full"
@@ -924,9 +926,9 @@ export const Feed = () => {
                 >
                   <UserAvatar user={post.user} />
                 </Link>
-                <div>
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className={`text-sm font-semibold ${roleStyle.name}`}>
+                    <p className={`min-w-0 break-words text-sm font-semibold ${roleStyle.name}`}>
                       <Link to={`/profile/${post.user?.id}`} className="hover:underline cursor-pointer transition hover:text-blue-600 dark:hover:text-blue-400">
                         {post.user?.firstName} {post.user?.lastName}
                       </Link>
@@ -935,13 +937,19 @@ export const Feed = () => {
                       </span>
                       <ParticipationBadges user={post.user} />
                     </p>
-                    {post.user?.id && post.user.id !== auth.id && (
+                    {isOwnPost && (
+                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                        Tu publicación
+                      </span>
+                    )}
+                    {authorId && auth.id && !isOwnPost && (
                       <FollowButton
-                        targetUserId={post.user.id}
-                        isFollowing={resolveFollowState(post.user.id)}
+                        targetUserId={authorId}
+                        isFollowing={resolveFollowState(authorId)}
                         onStateChange={handleFollowStateChange}
                         onError={(error) => showFeedback('error', error.message)}
                         compact
+                        className="shrink-0"
                       />
                     )}
                   </div>

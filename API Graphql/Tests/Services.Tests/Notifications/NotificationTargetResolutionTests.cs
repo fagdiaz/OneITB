@@ -5,17 +5,14 @@ using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
 using GraphQL.GraphQL;
-using HotChocolate.Subscriptions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Moq;
 using OneItb.Data;
 using OneItb.Entities.Models;
 using OneITB.GraphQL.Messaging;
 using Services.Academic;
 using Services.Jobs;
-using Services.Notifications;
 using Services.Tests.TestSupport;
 using Xunit;
 
@@ -166,11 +163,23 @@ public sealed class NotificationTargetResolutionTests
         var appForEmployer = await query.GetEmploymentApplication(app.Id, context, httpEmployer, CancellationToken.None);
         Assert.NotNull(appForEmployer);
         Assert.Equal(app.Id, appForEmployer.Id);
+        Assert.Equal(ServiceTestData.StudentUserId, appForEmployer.ApplicantId);
 
         // 3. Unrelated third-party student cannot resolve (returns null, no leak)
         var httpThirdParty = CreateHttpContextAccessor(ServiceTestData.OtherStudentUserId, "Estudiante");
         var appForThirdParty = await query.GetEmploymentApplication(app.Id, context, httpThirdParty, CancellationToken.None);
         Assert.Null(appForThirdParty);
+
+        User applicant = await context.Users.SingleAsync(user => user.Id == ServiceTestData.StudentUserId);
+        applicant.IsActive = false;
+        await context.SaveChangesAsync();
+        var inactiveApplicant = await query.GetEmploymentApplication(app.Id, context, httpEmployer, CancellationToken.None);
+        Assert.NotNull(inactiveApplicant);
+        Assert.Null(inactiveApplicant.ApplicantId);
+
+        employer.Role = "Estudiante";
+        await context.SaveChangesAsync();
+        Assert.Null(await query.GetEmploymentApplication(app.Id, context, httpEmployer, CancellationToken.None));
     }
 
     [Fact]
@@ -194,56 +203,5 @@ public sealed class NotificationTargetResolutionTests
         // Missing user returns null
         var missingPeer = await query.GetMessagingPeer(Guid.NewGuid(), context, CancellationToken.None);
         Assert.Null(missingPeer);
-    }
-
-    [Fact]
-    public async Task NotificationAggregation_NT_B_SeparatesInterlocutorsAndTracksCount()
-    {
-        await using var context = ServiceTestData.CreateContext();
-        await ServiceTestData.SeedAcademicGraphAsync(context);
-
-        var senderMock = new Mock<ITopicEventSender>();
-        var loggerMock = new Mock<ILogger<NotificationService>>();
-        var service = new NotificationService(context, senderMock.Object, loggerMock.Object);
-
-        Guid peerA = ServiceTestData.TeacherUserId;
-        Guid peerB = ServiceTestData.ModeratorUserId;
-
-        // Reminder 1 from Peer A
-        var notifA = await service.UpsertUnreadMessageReminderAsync(
-            ServiceTestData.StudentUserId,
-            1,
-            DateTime.UtcNow,
-            CancellationToken.None,
-            peerA);
-
-        Assert.NotNull(notifA);
-        Assert.Contains(peerA.ToString("D"), notifA.GroupKey);
-        Assert.Equal($"/chat?peerId={peerA:D}", notifA.ActionUrl);
-
-        // Reminder 2 from Peer B
-        var notifB = await service.UpsertUnreadMessageReminderAsync(
-            ServiceTestData.StudentUserId,
-            2,
-            DateTime.UtcNow,
-            CancellationToken.None,
-            peerB);
-
-        Assert.NotNull(notifB);
-        Assert.Contains(peerB.ToString("D"), notifB.GroupKey);
-        Assert.Equal($"/chat?peerId={peerB:D}", notifB.ActionUrl);
-
-        // Both notifications coexist independently for the recipient
-        var studentNotifications = await service.GetNotificationsAsync(ServiceTestData.StudentUserId, 10);
-        Assert.Equal(2, studentNotifications.Count);
-
-        // Marking read operates only for caller
-        await service.MarkReadAsync(ServiceTestData.StudentUserId, notifA.Id);
-        int unread = await service.GetUnreadCountAsync(ServiceTestData.StudentUserId);
-        Assert.Equal(1, unread);
-
-        // Third party cannot mark student's notification as read
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            service.MarkReadAsync(ServiceTestData.OtherStudentUserId, notifB.Id));
     }
 }

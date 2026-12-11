@@ -20,6 +20,7 @@ using Services.Social;
 using Services.Academic;
 using Services.Notifications;
 using Services.Jobs;
+using Services.Users;
 using OneITB.GraphQL.Messaging;
 
 namespace GraphQL.GraphQL
@@ -62,6 +63,14 @@ namespace GraphQL.GraphQL
             return context.Careers.AsNoTracking().Where(career => career.IsActive).OrderBy(career => career.Name);
         }
 
+        // Administrador -> ordena carreras activas e inactivas por nombre -> catálogo administrativo
+        [Authorize(Roles = new[] { "Administrador" })]
+        [UseProjection]
+        public IQueryable<Career> GetAdminCareers([Service] OneItbContext context)
+        {
+            return context.Careers.AsNoTracking().OrderBy(career => career.Name);
+        }
+
         // UserCareers del usuario -> filtra carreras activas y ordena por nombre -> IQueryable<Career>
         [Authorize]
         [UseProjection]
@@ -92,6 +101,14 @@ namespace GraphQL.GraphQL
             }
 
             return query.OrderBy(subject => subject.Name);
+        }
+
+        // Administrador -> ordena materias activas e inactivas por nombre -> catálogo administrativo
+        [Authorize(Roles = new[] { "Administrador" })]
+        [UseProjection]
+        public IQueryable<Subject> GetAdminSubjects([Service] OneItbContext context)
+        {
+            return context.Subjects.AsNoTracking().OrderBy(subject => subject.Name);
         }
 
         // Usuario autenticado -> consulta a ISocialGraphService -> IDs de usuarios seguidos
@@ -189,7 +206,7 @@ namespace GraphQL.GraphQL
             return linkPreviewService.GetPreviewAsync(url, cancellationToken);
         }
 
-        // Perfil -> acota métricas por actor, CV por privacidad y vínculo externo al titular -> resumen
+        // Perfil y actor -> acota métricas y aplica privacidad al CV y al teléfono -> resumen de perfil
         public async Task<PublicProfileSummary> GetPublicProfile(
             Guid userId,
             [Service] OneItbContext context,
@@ -221,39 +238,36 @@ namespace GraphQL.GraphQL
                 .Where(comment => comment.UserId == userId);
 
             Guid? viewerId = TryGetAuthenticatedUserId(httpContextAccessor);
+            string? viewerRole = await GetActiveViewerRoleAsync(context, viewerId, cancellationToken);
+            if (viewerRole is null)
+                viewerId = null;
             if (!viewerId.HasValue)
             {
                 publicationMetricsQuery = publicationMetricsQuery.Where(inquiry => false);
                 commentMetricsQuery = commentMetricsQuery.Where(comment => false);
             }
-            else
+            else if (!GraphQlTypeConfiguration.IsModerationStaff((viewerId, viewerRole)))
             {
-                bool hasGlobalCareerVisibility = await context.Users.AnyAsync(
-                    item =>
-                        item.Id == viewerId.Value &&
-                        (item.Role == "Administrador" || item.Role == "Moderador"),
-                    cancellationToken);
+                IQueryable<int> viewerCareerIds = context.UserCareers.AsNoTracking()
+                    .Where(link => link.UserId == viewerId.Value && link.Career.IsActive)
+                    .Select(link => link.CareerId);
 
-                if (!hasGlobalCareerVisibility)
-                {
-                    IQueryable<int> viewerCareerIds = context.UserCareers
-                        .Where(link => link.UserId == viewerId.Value && link.Career.IsActive)
-                        .Select(link => link.CareerId);
-
-                    publicationMetricsQuery = publicationMetricsQuery
-                        .Where(inquiry => viewerCareerIds.Contains(inquiry.Subject.CareerId));
-                    commentMetricsQuery = commentMetricsQuery
-                        .Where(comment => viewerCareerIds.Contains(comment.Inquiry.Subject.CareerId));
-                }
+                publicationMetricsQuery = publicationMetricsQuery
+                    .Where(inquiry => viewerCareerIds.Contains(inquiry.Subject.CareerId));
+                commentMetricsQuery = commentMetricsQuery
+                    .Where(comment => viewerCareerIds.Contains(comment.Inquiry.Subject.CareerId));
             }
 
             int totalPublications = await publicationMetricsQuery.CountAsync(cancellationToken);
             int totalComments = await commentMetricsQuery.CountAsync(cancellationToken);
-            bool canViewSensitiveProfile = await CanViewSensitiveProfileAsync(
-                context,
-                user,
-                viewerId,
-                cancellationToken);
+            var actor = (viewerId, viewerRole);
+            bool canViewSensitiveProfile = GraphQlTypeConfiguration.CanViewProfileFields(user, actor);
+            int visibleLikesReceived = canViewSensitiveProfile && viewerId.HasValue && viewerId != user.Id &&
+                !GraphQlTypeConfiguration.IsModerationStaff(actor)
+                ? await context.Reactions.AsNoTracking()
+                    .CountAsync(reaction => publicationMetricsQuery.Any(inquiry => inquiry.Id == reaction.InquiryId),
+                        cancellationToken)
+                : 0;
 
             return new PublicProfileSummary(
                 user.Id,
@@ -266,9 +280,10 @@ namespace GraphQL.GraphQL
                 canViewSensitiveProfile ? user.LinkedIn : null,
                 canViewSensitiveProfile ? user.Facebook : null,
                 canViewSensitiveProfile ? user.Instagram : null,
-                canViewSensitiveProfile ? user.Phone : null,
+                GraphQlTypeConfiguration.CanViewPhone(user, actor) ? user.Phone : null,
                 user.AvatarUrl,
                 user.IsPublicProfile,
+                GraphQlTypeConfiguration.CanViewModerationFields(user.Id, actor) ? user.IsPhonePublic : null,
                 canViewSensitiveProfile,
                 canViewSensitiveProfile ? MapExperiences(user.CvExperiences) : Array.Empty<CvExperienceDto>(),
                 canViewSensitiveProfile ? MapEducations(user.CvEducations) : Array.Empty<CvEducationDto>(),
@@ -283,10 +298,13 @@ namespace GraphQL.GraphQL
                         .ToArray()
                     : Array.Empty<string>(),
                 canViewSensitiveProfile ? totalPublications : 0,
-                canViewSensitiveProfile ? totalComments : 0);
+                canViewSensitiveProfile ? totalComments : 0)
+            {
+                VisibleLikesReceived = visibleLikesReceived
+            };
         }
 
-        // Nombre o correo (mín. 2) -> busca activos y oculta carreras sin permiso -> hasta 8 perfiles
+        // Término y actor -> ordena coincidencias y enmascara carreras privadas -> hasta 10 perfiles
         public async Task<IReadOnlyList<PublicProfileSearchResult>> SearchPublicProfiles(
             string? searchTerm,
             int first,
@@ -294,50 +312,25 @@ namespace GraphQL.GraphQL
             [Service] IHttpContextAccessor httpContextAccessor,
             CancellationToken cancellationToken)
         {
-            string normalizedTerm = (searchTerm ?? string.Empty).Trim();
-            int take = Math.Clamp(first, 1, 8);
+            int take = Math.Clamp(first, 1, 10);
+            Guid? viewerId = TryGetAuthenticatedUserId(httpContextAccessor);
 
-            if (normalizedTerm.Length < 2)
-            {
-                return Array.Empty<PublicProfileSearchResult>();
-            }
-
-            List<User> users = await context.Users
-                .AsNoTracking()
-                .Include(user => user.Account)
+            List<User> users = await UserDirectorySearch.Search(context, searchTerm, viewerId)
                 .Include(user => user.UserCareers)
                 .ThenInclude(link => link.Career)
-                .Where(user => user.IsActive)
-                .Where(user =>
-                    (user.FirstName + " " + user.LastName).Contains(normalizedTerm) ||
-                    user.FirstName.Contains(normalizedTerm) ||
-                    user.LastName.Contains(normalizedTerm) ||
-                    user.Account.Email.Contains(normalizedTerm))
-                .OrderBy(user => user.FirstName)
-                .ThenBy(user => user.LastName)
                 .Take(take)
                 .AsSplitQuery()
                 .ToListAsync(cancellationToken);
 
-            Guid? viewerId = TryGetAuthenticatedUserId(httpContextAccessor);
-            string? viewerRole = null;
-
-            if (viewerId.HasValue)
-            {
-                viewerRole = await context.Users
-                    .AsNoTracking()
-                    .Where(user => user.Id == viewerId.Value && user.IsActive)
-                    .Select(user => user.Role)
-                    .SingleOrDefaultAsync(cancellationToken);
-            }
+            string? viewerRole = users.Count == 0
+                ? null
+                : await GetActiveViewerRoleAsync(context, viewerId, cancellationToken);
 
             return users
                 .Select(user =>
                 {
-                    bool canViewSensitiveProfile = CanViewSensitiveProfileFromLoadedData(
-                        user,
-                        viewerId,
-                        viewerRole);
+                    bool canViewSensitiveProfile = GraphQlTypeConfiguration.CanViewProfileFields(
+                        user, (viewerId, viewerRole));
 
                     return new PublicProfileSearchResult(
                         user.Id,
@@ -812,25 +805,29 @@ namespace GraphQL.GraphQL
             CancellationToken cancellationToken)
         {
             Guid callerId = GetAuthenticatedUserId(httpContextAccessor);
-            string? callerRole = GetAuthenticatedRole(httpContextAccessor);
-
             var application = await context.JobApplications
                 .AsNoTracking()
-                .Include(a => a.JobOffer)
-                .FirstOrDefaultAsync(a => a.Id == applicationId, cancellationToken);
+                .Where(a => a.Id == applicationId)
+                .Where(a => context.Users.Any(actor => actor.Id == callerId && actor.IsActive &&
+                    (a.ApplicantId == actor.Id || actor.Role == "Administrador" ||
+                     (a.JobOffer.EmployerId == actor.Id && actor.Role == "Empleador"))))
+                .Select(a => new
+                {
+                    a.Id,
+                    a.JobOfferId,
+                    a.Status,
+                    a.AppliedAt,
+                    a.ApplicantId,
+                    ApplicantIsActive = a.Applicant.IsActive
+                })
+                .SingleOrDefaultAsync(cancellationToken);
 
             if (application is null) return null;
 
-            bool isOwner = application.ApplicantId == callerId;
-            bool isEmployer = application.JobOffer.EmployerId == callerId;
-            bool isAdmin = callerRole == "Administrador";
-
-            if (!isOwner && !isEmployer && !isAdmin)
+            return new ApplicationSummary(application.Id, application.JobOfferId, application.Status, application.AppliedAt)
             {
-                return null;
-            }
-
-            return new ApplicationSummary(application.Id, application.JobOfferId, application.Status, application.AppliedAt);
+                ApplicantId = application.ApplicantIsActive ? application.ApplicantId : null
+            };
         }
 
         // id -> toma ID, nombre, apellido y avatar del usuario activo -> MessagingPeer o null
@@ -919,6 +916,44 @@ namespace GraphQL.GraphQL
             try
             {
                 return messagingService.GetContacts(GetAuthenticatedUserId(httpContextAccessor));
+            }
+            catch (ArgumentException ex)
+            {
+                throw new GraphQLException(ex.Message);
+            }
+        }
+
+        // Usuario autenticado y término -> busca contactos aunque no tengan conversación -> contactos de chat
+        [Authorize]
+        public async Task<IReadOnlyList<MessagingContact>> SearchChatContacts(
+            string? searchTerm,
+            int first,
+            [Service] IMessagingService messagingService,
+            [Service] IHttpContextAccessor httpContextAccessor,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await messagingService.SearchChatContactsAsync(
+                    GetAuthenticatedUserId(httpContextAccessor), searchTerm, first, cancellationToken);
+            }
+            catch (ArgumentException ex)
+            {
+                throw new GraphQLException(ex.Message);
+            }
+        }
+
+        // Usuario autenticado -> cuenta mensajes entrantes sin leer de todos los remitentes -> total
+        [Authorize]
+        public async Task<int> GetUnreadMessagesCount(
+            [Service] IMessagingService messagingService,
+            [Service] IHttpContextAccessor httpContextAccessor,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await messagingService.GetUnreadMessagesCountAsync(
+                    GetAuthenticatedUserId(httpContextAccessor), cancellationToken);
             }
             catch (ArgumentException ex)
             {
@@ -1066,46 +1101,20 @@ namespace GraphQL.GraphQL
                 .ToArray();
         }
 
-        // Perfil y visitante -> permite si es público, es propio o el visitante activo modera -> bool
-        private static async Task<bool> CanViewSensitiveProfileAsync(
+        // Identidad del visitante -> consulta el rol de la cuenta activa -> rol o null
+        private static async Task<string?> GetActiveViewerRoleAsync(
             OneItbContext context,
-            User targetUser,
             Guid? viewerId,
             CancellationToken cancellationToken)
         {
-            if (targetUser.IsPublicProfile)
-                return true;
-
             if (!viewerId.HasValue)
-                return false;
+                return null;
 
-            if (viewerId.Value == targetUser.Id)
-                return true;
-
-            string? viewerRole = await context.Users
+            return await context.Users
                 .AsNoTracking()
                 .Where(user => user.Id == viewerId.Value && user.IsActive)
                 .Select(user => user.Role)
                 .SingleOrDefaultAsync(cancellationToken);
-
-            return CanViewPrivateProfilesByRole(viewerRole);
-        }
-
-        // Perfil e identidad cargada -> permite perfil público, propio o por rol de moderación -> bool
-        private static bool CanViewSensitiveProfileFromLoadedData(
-            User targetUser,
-            Guid? viewerId,
-            string? viewerRole)
-        {
-            return targetUser.IsPublicProfile ||
-                   (viewerId.HasValue && viewerId.Value == targetUser.Id) ||
-                   CanViewPrivateProfilesByRole(viewerRole);
-        }
-
-        // role -> permite ver perfiles privados a Administrador o Moderador -> bool
-        private static bool CanViewPrivateProfilesByRole(string? role)
-        {
-            return role is "Administrador" or "Moderador";
         }
 
         // targetEmail -> recorta y exige dirección simple de 6–254 caracteres -> correo o USER_ERROR

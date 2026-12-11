@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { apiBaseUrl } from '../../utils/uploadFile';
+import { getParticipationRank, hasParticipationBadge, participationBadges } from '../social/participationBadges';
 
 export const roleStyles = {
   Administrador: {
@@ -14,7 +15,7 @@ export const roleStyles = {
   },
   Profesor: {
     name: 'text-emerald-700 dark:text-emerald-200',
-    badge: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-200',
+    badge: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200',
     label: 'profesor',
   },
   Estudiante: {
@@ -114,29 +115,35 @@ export const UserAvatar = ({ user, size = 'md' }) => {
 };
 
 // Contadores actividad -> evalúa umbrales de posts, comentarios y likes -> badges
-export const getParticipationBadges = (user) => {
-  const badges = [];
-  if ((user?.totalPosts ?? 0) >= 10) badges.push({ icon: 'fa-pen-nib', label: 'Publicador' });
-  if ((user?.totalComments ?? 0) >= 20) badges.push({ icon: 'fa-comments', label: 'Conversador' });
-  if ((user?.totalLikesReceived ?? 0) >= 25) badges.push({ icon: 'fa-star', label: 'Valorado' });
-  return badges;
-};
+export const getParticipationBadges = (user) =>
+  participationBadges.filter((badge) => hasParticipationBadge(user, badge));
 
-// Usuario -> proyecta insignias de participación cuando supera umbrales -> span JSX
-export const ParticipationBadges = ({ user }) => {
+// Autor y contadores -> presenta rangos y Me gusta recibidos -> insignias del muro y comentarios
+export const ParticipationBadges = ({ user, compact = false }) => {
   const badges = getParticipationBadges(user);
   if (badges.length === 0) return null;
+
   return (
     <span className="ml-2 inline-flex items-center gap-1 align-middle">
-      {badges.map((badge) => (
-        <span
-          key={badge.label}
-          title={badge.label}
-          className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-yellow-50 text-[10px] text-yellow-600"
-        >
-          <i className={`fa-solid ${badge.icon}`} />
-        </span>
-      ))}
+      {badges.map((badge) => {
+        const { count, tier } = getParticipationRank(user, badge);
+        const label = `${badge.label} · Rango ${tier.label}`;
+        const tooltip = badge.metric === 'totalLikesReceived' ? `${label} (${count} ${badge.plural})` : label;
+        const size = compact ? 'size-4 text-[9px]' : 'size-5 text-[10px]';
+        return (
+          <span
+            key={badge.metric}
+            role="img"
+            aria-label={label}
+            title={tooltip}
+            data-tier={tier.id}
+            className={`relative inline-flex items-center justify-center rounded-full border ${size} ${tier.style}`}
+          >
+            <i aria-hidden="true" className={`fa-solid ${badge.icon}`} />
+            {tier.accent && <span aria-hidden="true" className={`absolute right-0 top-0 size-1.5 border border-white ${tier.accent}`} />}
+          </span>
+        );
+      })}
     </span>
   );
 };

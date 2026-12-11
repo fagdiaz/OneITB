@@ -17,6 +17,22 @@ namespace Services.Jobs
             string location,
             CancellationToken cancellationToken = default);
 
+        Task<JobOffer> UpdateJobOfferAsync(
+            Guid actorId,
+            string? actorRole,
+            Guid jobOfferId,
+            string title,
+            string company,
+            string description,
+            string location,
+            CancellationToken cancellationToken = default);
+
+        Task<JobOffer> CloseJobOfferAsync(
+            Guid actorId,
+            string? actorRole,
+            Guid jobOfferId,
+            CancellationToken cancellationToken = default);
+
         Task<JobApplication> ApplyToJobAsync(
             Guid applicantId,
             string? applicantRole,

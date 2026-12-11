@@ -27,13 +27,14 @@ const formatMutedUntil = (value) => {
 // Tab usuarios -> lista cuentas, actividad y abre EditUserModal -> panel admin
 export const UserManagement = () => {
   const [feedback, setFeedback] = useState(null);
-  const [editingUser, setEditingUser] = useState(null);
+  const [editingUserId, setEditingUserId] = useState(null);
   
   const { data, loading, error, refetch } = useQuery(GET_ADMIN_USERS, {
     fetchPolicy: 'cache-and-network',
   });
   
   const users = data?.users ?? [];
+  const editingUser = users.find((user) => user.id === editingUserId);
 
   if (loading && users.length === 0) {
     return <p className="p-8 text-center text-sm text-slate-500">Cargando usuarios...</p>;
@@ -48,7 +49,7 @@ export const UserManagement = () => {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-bold text-slate-800 dark:text-white">Usuarios</h2>
-          <p className="text-sm text-slate-500">Gestión de cuentas y moderación (Solo Lectura).</p>
+          <p className="text-sm text-slate-500">Gestión de cuentas, roles y silenciamientos.</p>
         </div>
         <button type="button" onClick={() => refetch()} className="rounded-lg bg-blue-50 px-3 py-2 text-sm font-medium text-blue-600 transition-colors hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-300 dark:hover:bg-blue-500/15">
           Actualizar
@@ -68,7 +69,7 @@ export const UserManagement = () => {
       {editingUser && (
         <EditUserModal 
           user={editingUser} 
-          onClose={() => setEditingUser(null)} 
+          onClose={() => setEditingUserId(null)}
           onFeedback={setFeedback} 
           onRefetch={refetch} 
         />
@@ -133,7 +134,7 @@ export const UserManagement = () => {
                         )}
                         <button
                           type="button"
-                          onClick={() => setEditingUser(user)}
+                          onClick={() => setEditingUserId(user.id)}
                           className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 hover:text-blue-600 dark:border-white/10 dark:bg-slate-950/60 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-blue-300"
                         >
                           <i className="fa-solid fa-pen-to-square" />

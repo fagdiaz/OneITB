@@ -17,6 +17,7 @@ export const GET_USER_PROFILE = gql`
       facebook
       instagram
       phone
+      isPhonePublic
       avatarUrl
       isPublicProfile
       userCareers {

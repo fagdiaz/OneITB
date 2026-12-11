@@ -23,3 +23,17 @@ export const LINK_USER_TO_CAREERS = gql`
     }
   }
 `;
+
+// Formulario de carrera -> guarda código y nombre con SaveCareer -> catálogo administrativo
+export const SAVE_CAREER = gql`
+  mutation SaveCareer($id: Int, $name: String!, $code: String!) {
+    saveCareer(id: $id, name: $name, code: $code) { id name code isActive }
+  }
+`;
+
+// Tabla de carreras -> guarda el estado deseado -> catálogo administrativo
+export const SET_CAREER_STATUS = gql`
+  mutation SetCareerStatus($id: Int!, $isActive: Boolean!) {
+    setCareerStatus(id: $id, isActive: $isActive) { id name code isActive }
+  }
+`;

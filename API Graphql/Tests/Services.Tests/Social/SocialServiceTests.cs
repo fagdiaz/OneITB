@@ -68,7 +68,7 @@ public sealed class SocialServiceTests
     }
 
     [Fact]
-    public async Task GetInquiriesPageAsync_PrioritizesFollowedAuthorsBeforeChronology()
+    public async Task GetInquiriesPageAsync_ReordersVisiblePostsAfterUnfollow()
     {
         await using var context = ServiceTestData.CreateContext();
         await SeedSocialGraphAsync(context);
@@ -106,6 +106,18 @@ public sealed class SocialServiceTests
         Assert.Equal(2, page.Items.Count);
         Assert.Equal(OwnCareerInquiryId, page.Items[0].Id);
         Assert.Equal(newerInquiryId, page.Items[1].Id);
+
+        await new SocialGraphService(context).UnfollowUserAsync(ServiceTestData.StudentUserId, ServiceTestData.TeacherUserId);
+
+        InquiryPage reloaded = await service.GetInquiriesPageAsync(
+            ServiceTestData.StudentUserId,
+            null,
+            null,
+            null,
+            null,
+            25,
+            null);
+        Assert.Equal(new[] { newerInquiryId, OwnCareerInquiryId }, reloaded.Items.Select(item => item.Id));
     }
 
     [Fact]

@@ -5,7 +5,7 @@ import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET_CAREERS, GET_MY_CAREERS } from '../../data/graphql/queries/careers';
 import { GET_SUBJECTS } from '../../data/graphql/queries/subjects';
-import { GET_MY_FOLLOWED_USER_IDS } from '../../data/graphql/social';
+import { FOLLOW_USER, GET_MY_FOLLOWED_USER_IDS } from '../../data/graphql/social';
 import { ADD_COMMENT, CREATE_INQUIRY, TOGGLE_INQUIRY_STATUS } from '../../data/graphql/mutations/inquiries';
 import { SILENCE_USER } from '../../data/graphql/mutations/admin';
 
@@ -16,6 +16,7 @@ const {
   addCommentMock,
   silenceUserMock,
   toggleInquiryStatusMock,
+  followUserMock,
   authConfig,
 } = vi.hoisted(() => ({
   useInquiryPageMock: vi.fn(),
@@ -24,6 +25,7 @@ const {
   addCommentMock: vi.fn(),
   silenceUserMock: vi.fn(),
   toggleInquiryStatusMock: vi.fn(),
+  followUserMock: vi.fn(),
   authConfig: { role: 'Estudiante' },
 }));
 
@@ -85,6 +87,7 @@ vi.mock('@apollo/client', async (importOriginal) => {
       if (doc === ADD_COMMENT) return [addCommentMock, { loading: false }];
       if (doc === SILENCE_USER) return [silenceUserMock, { loading: false }];
       if (doc === TOGGLE_INQUIRY_STATUS) return [toggleInquiryStatusMock, { loading: false }];
+      if (doc === FOLLOW_USER) return [followUserMock, { loading: false }];
       return [vi.fn().mockResolvedValue({ data: {} }), { loading: false }];
     },
   };
@@ -151,6 +154,7 @@ describe('Feed attachment & comment interaction regressions', () => {
     addCommentMock.mockReset();
     silenceUserMock.mockReset();
     toggleInquiryStatusMock.mockReset();
+    followUserMock.mockReset();
 
     uploadAttachmentsMock.mockResolvedValue([{
       fileUrl: '/uploads/evidencia.png',
@@ -176,6 +180,28 @@ describe('Feed attachment & comment interaction regressions', () => {
       refetch: vi.fn().mockResolvedValue({}),
       loadMore: vi.fn(),
     });
+  });
+
+  it('can follow a professor with Valorado and explains the absence of self-follow', async () => {
+    authConfig.role = 'Profesor';
+    const professor = { ...makePost().user, role: 'Profesor', totalPosts: 0, totalLikesReceived: 25 };
+    useInquiryPageMock.mockReturnValue({
+      ...useInquiryPageMock(),
+      items: [makePost({ user: professor }), makePost({ id: 'own-post', user: { ...professor, id: 'USER-1' } })],
+      totalCount: 2,
+    });
+    followUserMock.mockResolvedValue({ data: { followUser: { targetUserId: professor.id, isFollowing: true } } });
+
+    renderFeed();
+    const badges = screen.getAllByRole('img', { name: 'Valorado · Rango Plata' });
+    badges.forEach((badge) => expect(badge).toHaveAttribute('title', 'Valorado · Rango Plata (25 Me gusta recibidos)'));
+    expect(badges).toHaveLength(2);
+    badges.forEach((badge) => expect(badge).toHaveClass('border-slate-300'));
+    expect(screen.queryByRole('img', { name: /Publicador|Conversador/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Tu publicación')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir' }));
+    expect(followUserMock).toHaveBeenCalledWith(expect.objectContaining({ variables: { targetUserId: professor.id } }));
+    expect(await screen.findByRole('button', { name: 'Siguiendo' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('strips storageMode from SocialAttachmentInput when creating an inquiry with attachments', async () => {

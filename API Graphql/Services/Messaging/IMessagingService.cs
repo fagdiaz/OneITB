@@ -24,11 +24,16 @@ namespace OneITB.Core.Services.Interfaces
     {
         public User Contact { get; set; } = null!;
         public string LastMessage { get; set; } = string.Empty;
+        public DateTime? LastMessageAt { get; set; }
+        public int UnreadCount { get; set; }
     }
 
     public interface IMessagingService
     {
         IQueryable<MessagingContact> GetContacts(Guid currentUserId);
+        Task<System.Collections.Generic.IReadOnlyList<MessagingContact>> SearchChatContactsAsync(
+            Guid currentUserId, string? searchTerm, int first, CancellationToken cancellationToken = default);
+        Task<int> GetUnreadMessagesCountAsync(Guid currentUserId, CancellationToken cancellationToken = default);
         IQueryable<Message> GetConversation(Guid currentUserId, Guid otherUserId);
         IQueryable<ActiveConversationDto> GetActiveConversations(Guid currentUserId);
         IQueryable<Message> SearchMyMessages(Guid currentUserId, string searchTerm);

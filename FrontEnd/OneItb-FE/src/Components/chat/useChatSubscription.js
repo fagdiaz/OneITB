@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApolloClient, useMutation, useSubscription } from '@apollo/client';
-import { MARK_CONVERSATION_READ, MESSAGE_RECEIVED } from '../../data/graphql/chat';
+import { GET_UNREAD_MESSAGES_COUNT, MARK_CONVERSATION_READ, MESSAGE_RECEIVED } from '../../data/graphql/chat';
 import { subscribeToGraphQLWsStatus } from '../../data/graphql/GraphqlProvider';
 import {
   appendMessageToConversation,
   clearConversationUnread,
+  hasCachedMessage,
   updateContactCache,
 } from './chatCache';
 
@@ -17,6 +18,7 @@ import {
  * @param {Object} options.auth Current authenticated user object containing at least `id`.
  * @param {string|null} [options.selectedContactId=null] ID of the currently selected chat contact.
  * @param {boolean} [options.isOpen=true] Whether the chat view/widget is actively open.
+ * @param {boolean} [options.conversationReady=true] Whether the selected history is available.
  * @param {Object} [options.activeData] Query data containing activeConversations nodes.
  * @param {Function} [options.refetchContacts] Callback to refetch contacts on reconnect.
  * @param {Function} [options.refetchActive] Callback to refetch active conversations.
@@ -28,6 +30,7 @@ export const useChatSubscription = ({
   auth,
   selectedContactId = null,
   isOpen = true,
+  conversationReady = true,
   activeData,
   refetchContacts,
   refetchActive,
@@ -35,12 +38,48 @@ export const useChatSubscription = ({
   onFeedback,
 } = {}) => {
   const client = useApolloClient();
+  const currentUserId = auth?.id;
   const [socketStatus, setSocketStatus] = useState('disconnected');
+  const [isPageVisible, setIsPageVisible] = useState(() => !document.hidden);
+  const canRead = isOpen && conversationReady && isPageVisible;
   const previousSocketStatus = useRef('disconnected');
   const pendingRefetchActiveRef = useRef(null);
   const mountedRef = useRef(true);
 
   const [markConversationRead] = useMutation(MARK_CONVERSATION_READ);
+
+  // Visibilidad del documento -> observa si el usuario puede ver el chat -> estado de lectura
+  useEffect(() => {
+    const updateVisibility = () => setIsPageVisible(!document.hidden);
+    document.addEventListener('visibilitychange', updateVisibility);
+    return () => document.removeEventListener('visibilitychange', updateVisibility);
+  }, []);
+
+  // Reconexión o diferencia de caché -> vuelve a consultar el total observado -> badges de chat
+  const refetchUnread = useCallback(() => {
+    client.refetchQueries({ include: [GET_UNREAD_MESSAGES_COUNT] }).catch(() => {});
+  }, [client]);
+
+  // Interlocutor visible -> confirma lectura y aplica solo su diferencia -> caché Apollo
+  const markRead = useCallback(async (otherUserId, feedback) => {
+    let needsUnreadRefresh = false;
+    try {
+      await markConversationRead({
+        variables: { otherUserId },
+        update: (cache, { data }) => {
+          const result = data?.markConversationRead;
+          if (result?.otherUserId === otherUserId) {
+            needsUnreadRefresh = clearConversationUnread(cache, otherUserId, currentUserId, result.markedCount);
+          }
+        },
+      });
+      if (mountedRef.current && needsUnreadRefresh) refetchUnread();
+    } catch {
+      if (!mountedRef.current) return;
+      refetchUnread();
+      onFeedback?.(feedback);
+    }
+  }, [currentUserId, markConversationRead, onFeedback, refetchUnread]);
 
   // 1. WebSocket status subscription
   useEffect(() => {
@@ -63,6 +102,7 @@ export const useChatSubscription = ({
   useEffect(() => {
     const wasUnavailable = ['disconnected', 'error', 'connecting'].includes(previousSocketStatus.current);
     if (socketStatus === 'connected' && wasUnavailable) {
+      if (currentUserId) refetchUnread();
       if (typeof refetchContacts === 'function') {
         try { refetchContacts()?.catch?.(() => {}); } catch {}
       }
@@ -76,51 +116,43 @@ export const useChatSubscription = ({
       }
     }
     previousSocketStatus.current = socketStatus;
-  }, [socketStatus, selectedContactId, refetchContacts, refetchActive, refetchConversation, isOpen]);
+  }, [currentUserId, socketStatus, selectedContactId, refetchContacts, refetchActive, refetchConversation, refetchUnread, isOpen]);
 
   // 3. Mark conversation as read on selection / open
   useEffect(() => {
-    if (!selectedContactId || !isOpen || !auth?.id) return;
+    if (!selectedContactId || !canRead || !currentUserId) return;
 
-    markConversationRead({
-      variables: { otherUserId: selectedContactId },
-      optimisticResponse: {
-        __typename: 'Mutation',
-        markConversationRead: {
-          __typename: 'MarkConversationReadPayload',
-          otherUserId: selectedContactId,
-          markedCount: 0,
-        },
-      },
-      update: (cache) => clearConversationUnread(cache, selectedContactId, auth.id),
-    }).catch(() => {
-      if (mountedRef.current && typeof onFeedback === 'function') {
-        onFeedback('No se pudo actualizar el estado de lectura.');
-      }
-    });
-  }, [selectedContactId, auth?.id, markConversationRead, isOpen, onFeedback]);
+    markRead(selectedContactId, 'No se pudo actualizar el estado de lectura.');
+  }, [selectedContactId, currentUserId, canRead, markRead]);
 
   // 4. GraphQL message subscription
   const messageSubscriptionDoc = useMemo(
     () => ({ ...MESSAGE_RECEIVED }),
-    [auth?.id],
+    [currentUserId],
   );
 
   const { error: subscriptionError } = useSubscription(messageSubscriptionDoc, {
-    skip: !auth?.id,
+    skip: !currentUserId,
+    fetchPolicy: 'no-cache',
+    // Evento de la sesión -> deduplica y actualiza solo el hilo correspondiente -> caché Apollo
     onData: ({ data }) => {
       const message = data?.data?.messageReceived || data?.messageReceived;
-      if (!message || !mountedRef.current) return;
+      if (!message || !mountedRef.current || !currentUserId) return;
+      if (message.senderId !== currentUserId && message.receiverId !== currentUserId) return;
+      if (hasCachedMessage(client.cache, message)) return;
 
-      const otherUserId = message.senderId === auth.id ? message.receiverId : message.senderId;
-      const isSelected = selectedContactId === otherUserId && isOpen;
+      const otherUserId = message.senderId === currentUserId ? message.receiverId : message.senderId;
+      const isSelected = selectedContactId === otherUserId && canRead && !document.hidden;
+      const missingUnread = message.receiverId === currentUserId && !message.isRead
+        && !client.cache.readQuery({ query: GET_UNREAD_MESSAGES_COUNT });
 
-      const isNewMessage = appendMessageToConversation(client.cache, otherUserId, message);
-      if (typeof isNewMessage === 'boolean') {
-        updateContactCache(client.cache, otherUserId, message, auth.id, isSelected, isNewMessage);
-      } else {
-        updateContactCache(client.cache, otherUserId, message, auth.id, isSelected);
-      }
+      client.cache.batch({
+        update: (cache) => {
+          const isNewMessage = appendMessageToConversation(cache, otherUserId, message);
+          updateContactCache(cache, otherUserId, message, currentUserId, isSelected, isNewMessage);
+        },
+      });
+      if (missingUnread) refetchUnread();
 
       const activeList = activeData?.activeConversations?.nodes || [];
       const isActive = activeList.some((u) => (u.contact?.id || u.userId) === otherUserId);
@@ -136,15 +168,8 @@ export const useChatSubscription = ({
           });
       }
 
-      if (isSelected && message.receiverId === auth.id) {
-        markConversationRead({
-          variables: { otherUserId },
-          update: (cache) => clearConversationUnread(cache, otherUserId, auth.id),
-        }).catch(() => {
-          if (mountedRef.current && typeof onFeedback === 'function') {
-            onFeedback('El mensaje llegó, pero no se pudo marcar como leído.');
-          }
-        });
+      if (isSelected && message.receiverId === currentUserId && !message.isRead) {
+        markRead(otherUserId, 'El mensaje llegó, pero no se pudo marcar como leído.');
       }
     },
   });

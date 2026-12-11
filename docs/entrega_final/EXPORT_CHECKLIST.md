@@ -3,6 +3,7 @@
 - **Documento de control** · Memoria técnica `v3.7` y materiales de defensa
 - **Revisión del inventario de entrega** · 10 de diciembre de 2026
 - **Línea base técnica** · En `c629460` se recertificaron `837/837` pruebas core (`417` xUnit Release y `420` Vitest en `72` suites). Por separado, `11/11` pruebas de concurrencia SQL en el mismo SHA. Alcance `117/117`, `39` entidades, `67` FKs, `38` migraciones y `6` roles.
+- **Validación pre-commit del 11/12/2026** · Pass 2 aprobó `904/904` pruebas en el árbol de trabajo sobre `f5acf56` (`427` xUnit Release y `477` Vitest en `80` suites). La certificación por SHA corresponde al corte anterior. [Minuta de ejecución](../audit/DEVELOPMENT_LOG.md).
 - **Memoria vigente** · Edición `v3.7` del 10/12/2026, 86 páginas A4 y 31 figuras APA 7. Se verificaron las huellas del PDF y del DOCX contra el recibo de compilación. La revisión visual de esta edición figura pendiente en el recibo. La mesa oficial es el viernes 11/12/2026 de 18:00 a 22:00.
 
 ---
@@ -28,11 +29,11 @@ El recibo de compilación del 10/12/2026 identifica las fuentes y los binarios d
 | **Memoria técnica editable (`v3.7`)** | `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx` | DOCX / 86 págs. | `203C25E8A9A9978CA6F284764084B95B5CC4B6732B368AE48C4C363846677555` | Huella y paginación verificadas contra el recibo. |
 | **Memoria técnica digital e impresión (`v3.7`)** | `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf` | PDF / 86 págs. A4 | `DA4282C93A7D2F28CFD1D4A5FD45C493D5CA73C27F7AD7C9913EC92B5DA4A730` | 31 figuras APA 7 y 0 páginas en blanco. Revisión visual integral pendiente según el recibo. |
 | **Recibo de procedencia (`v3.7`)** | `docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.provenance.json` | JSON / 10-12-2026 | `5449C139C4FF6D39BC760CFFCF8894029BEB460E019393B53BD54781DAEFC60F` | Compilación en `7313fa9` con árbol modificado. Estado `PENDIENTE_ACTAS_VISUALES_MOD06`. |
-| **Presentación editable** | `docs/academic/defense/OneITB-Defensa.pptx` | 18 diapositivas, 16:9 | `C02B3E2896782DBEFA38B10DDC2733248AB19125588010AAACCA2CD41F56A0E9` | 18 notas de orador. |
-| **Presentación compatible** | `docs/academic/defense/OneITB-Defensa.ppt` | 18 diapositivas | `8B540D9C6C4B35E0FAA56D3759BAAFC6E56D2110DCC7A125E30386FAB106234C` | PowerPoint 97–2003, formato binario. |
-| **Presentación para proyección** | `docs/academic/defense/OneITB-Diapositivas.pdf` | 18 páginas, 960 × 540 pt | `4377FE6F400A23FA59C90583D3997E6699252EF4DD4B19401A0DE5EF421BE0F5` | 0 páginas en blanco. |
-| **Paquete Maestro** | `docs/academic/defense/OneITB-Paquete-maestro.pdf` | 18 páginas A4 | `F3F4F03D426479340479A8D40046B4D3D87EDF2232B957EDD809E8300D02780F` | 0 páginas en blanco. Incluye la infografía `v3`, el guion de las 18 diapositivas y las 20 preguntas con sus respuestas. |
-| **Fuente de defensa** | `docs/academic/defense/defense-content.json` | JSON | `5EEE25F0B5B28291F13734ED24ABE5111BD031EB2AED28984AE8E6E0CE7139BC` | 18 diapositivas, 18 bloques de guion, 24 min y 20 preguntas con sus respuestas. |
+| **Presentación editable** | `docs/academic/defense/OneITB-Defensa.pptx` | 18 diapositivas, 16:9 | `47247F2FD31A375313951C1BDFDEB7E992C93E979C68623C04A3907D42DF8632` | 18 notas de orador. |
+| **Presentación compatible** | `docs/academic/defense/OneITB-Defensa.ppt` | 18 diapositivas | `402F87328336C86F0081F4795DED5BDE8B1EA04B8C839ECB34F0000720DC99C2` | PowerPoint 97–2003, formato binario. |
+| **Presentación para proyección** | `docs/academic/defense/OneITB-Diapositivas.pdf` | 18 páginas, 960 × 540 pt | `A4B46400A158128CB58031D3C672C7FC1B1E6FCB39B68775DDDD321B3C2AE651` | 0 páginas en blanco. |
+| **Paquete Maestro** | `docs/academic/defense/OneITB-Paquete-maestro.pdf` | 18 páginas A4 | `AF6091D52066F221BA1CF83FB90E2060A6D7B6D3AFD341E5F249C9FD30511370` | 0 páginas en blanco. Incluye la infografía `v3`, el guion de las 18 diapositivas y las 20 preguntas con sus respuestas. |
+| **Fuente de defensa** | `docs/academic/defense/defense-content.json` | JSON | `D86B0ABD9DE016A73A9BDBE66B364D922547A4FDE173E898B225B281FFA79E12` | 18 diapositivas, 18 bloques de guion, 24 min y 20 preguntas con sus respuestas. |
 
 > **Antecedentes históricos** · Las memorias `v2_OFICIAL_IMPRENTA` (63 páginas), `v3.0` (73) y `v3.2` (84) preceden a la edición `v3.7` (86). Excluir archivos temporales de Word (`~$*.docx`) y carpetas `scratch/` del paquete distribuible.
 
@@ -91,5 +92,8 @@ Copiar en una carpeta limpia `OneITB23_Defensa_2026/` y contrastar cada archivo 
 
 1. `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf` y su editable `.docx` (`v3.7`, 86 páginas), junto con `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.provenance.json`. Verificar las tres huellas de la sección 2.
 2. `OneITB-Defensa.pptx`, `OneITB-Defensa.ppt` y `OneITB-Diapositivas.pdf` (18 diapositivas). Incluir `OneITB-Paquete-maestro.pdf` (18 páginas A4), `defense-content.json` y `SIMULACRO_TRIBUNAL_EXPLICADO_DESDE_CERO.md`. Contrastar las huellas de la sección 2.
+
 3. Kit offline generado con `scripts/Preparar-Kit-Offline.cmd` + snapshot/bundle offline del repositorio (`git bundle create OneITB23_repo.bundle release/2026-11-19-etapa-final-code-freeze`) y respaldo sanitizado de base demo (`LG-04`, sin incluir secretos en texto plano).
 4. **Exclusiones estrictas:** NO copiar binarios históricos `v2_OFICIAL_IMPRENTA.*`, temporales `~$*.docx`, carpeta `scratch/`, archivos `.env`, `secrets.json`, buzones `.eml` ni contraseñas en texto plano.
+
+Para `LG-03`, copiar los documentos de los puntos 1 y 2 al pendrive junto al kit de instalación y verificar los archivos copiados con las huellas de la sección 2. El generador del kit usa `git archive` sobre un árbol limpio y los binarios académicos ignorados por Git requieren esa copia aparte.

@@ -5,7 +5,8 @@ import { useChatSubscription } from './useChatSubscription';
 let wsStatusCallback = null;
 let subscriptionOptions = null;
 const mockMarkConversationRead = vi.fn().mockReturnValue(Promise.resolve({}));
-const mockCache = {};
+const mockCache = { batch: ({ update }) => update(mockCache), readQuery: () => ({ unreadMessagesCount: 0 }) };
+const mockClient = { cache: mockCache, refetchQueries: vi.fn().mockResolvedValue([]) };
 
 vi.mock('../../data/graphql/GraphqlProvider', () => ({
   subscribeToGraphQLWsStatus: vi.fn((callback) => {
@@ -18,9 +19,7 @@ vi.mock('@apollo/client', async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
-    useApolloClient: () => ({
-      cache: mockCache,
-    }),
+    useApolloClient: () => mockClient,
     useMutation: () => [mockMarkConversationRead],
     useSubscription: (doc, options) => {
       subscriptionOptions = options;
@@ -30,8 +29,9 @@ vi.mock('@apollo/client', async (importOriginal) => {
 });
 
 vi.mock('./chatCache', () => ({
-  appendMessageToConversation: vi.fn(),
+  appendMessageToConversation: vi.fn().mockReturnValue(true),
   clearConversationUnread: vi.fn(),
+  hasCachedMessage: vi.fn().mockReturnValue(false),
   updateContactCache: vi.fn(),
 }));
 
@@ -139,7 +139,7 @@ describe('useChatSubscription custom hook', () => {
     });
 
     expect(appendMessageToConversation).toHaveBeenCalledWith(mockCache, 'user-2', incomingMessage);
-    expect(updateContactCache).toHaveBeenCalledWith(mockCache, 'user-2', incomingMessage, 'user-1', true);
+    expect(updateContactCache).toHaveBeenCalledWith(mockCache, 'user-2', incomingMessage, 'user-1', true, true);
     expect(refetchActive).toHaveBeenCalled();
     expect(mockMarkConversationRead).toHaveBeenCalledWith(
       expect.objectContaining({

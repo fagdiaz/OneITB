@@ -53,6 +53,7 @@ namespace OneItb.Entities.Models
         public DateTime? MutedUntil { get; set; }
         public bool IsActive { get; set; } = true;
         public bool IsPublicProfile { get; set; } = true;
+        public bool IsPhonePublic { get; set; } = false;
 
         public virtual Account Account { get; set; } = default!;
         public virtual ICollection<Message> SentMessages { get; set; } = new List<Message>();

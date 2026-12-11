@@ -35,6 +35,32 @@ namespace OneItb.GraphQL.Infrastructure
         }
     }
 
+    public sealed class ActiveUserRoleDataLoader : BatchDataLoader<Guid, string?>
+    {
+        private readonly IDbContextFactory<OneItbContext> _dbContextFactory;
+
+        public ActiveUserRoleDataLoader(
+            IBatchScheduler batchScheduler,
+            IDbContextFactory<OneItbContext> dbContextFactory,
+            DataLoaderOptions? options = null)
+            : base(batchScheduler, options ?? new DataLoaderOptions())
+        {
+            _dbContextFactory = dbContextFactory;
+        }
+
+        // IDs autenticados -> consulta los roles vigentes de cuentas activas -> rol por usuario
+        protected override async Task<IReadOnlyDictionary<Guid, string?>> LoadBatchAsync(
+            IReadOnlyList<Guid> keys,
+            CancellationToken cancellationToken)
+        {
+            await using OneItbContext context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+            Dictionary<Guid, string> roles = await context.Users.AsNoTracking()
+                .Where(user => user.IsActive && keys.Contains(user.Id))
+                .ToDictionaryAsync(user => user.Id, user => user.Role, cancellationToken);
+            return keys.ToDictionary(key => key, key => roles.GetValueOrDefault(key));
+        }
+    }
+
     public sealed class UserPostCountDataLoader : BatchDataLoader<Guid, int>
     {
         private readonly IDbContextFactory<OneItbContext> _dbContextFactory;

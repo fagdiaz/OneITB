@@ -38,7 +38,7 @@ describe('profileEditorState', () => {
     const snapshot = createProfileEditorSnapshot(profile);
 
     expect(snapshot.profileForm.biography).toBe('Perfil completo');
-    expect(snapshot.profileForm.isPublicProfile).toBe(false);
+    expect(snapshot.profileForm).not.toHaveProperty('isPublicProfile');
     expect(snapshot.persistedAvatarUrl).toBe('/uploads/avatar.jpg');
     expect(snapshot.careerIds).toEqual([2, 1]);
     expect(snapshot.cvSections.experience.map((item) => item.company)).toEqual(['A', 'B']);

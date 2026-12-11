@@ -1,6 +1,6 @@
 import { gql } from '@apollo/client';
 
-// PrivateChat, MiniChatWidget y Nav -> consultan MessagingContacts -> contactos y conteos sin leer
+// PrivateChat y MiniChatWidget -> consultan MessagingContacts -> contactos y conteos sin leer
 export const GET_MESSAGING_CONTACTS = gql`
   query MessagingContacts($first: Int, $after: String) {
     messagingContacts(first: $first, after: $after) {
@@ -19,6 +19,29 @@ export const GET_MESSAGING_CONTACTS = gql`
         endCursor
       }
     }
+  }
+`;
+
+// Búsqueda de chat -> consulta el directorio de usuarios activos -> contactos coincidentes
+export const SEARCH_CHAT_CONTACTS = gql`
+  query SearchChatContacts($searchTerm: String, $first: Int!) {
+    searchChatContacts(searchTerm: $searchTerm, first: $first) {
+      userId
+      firstName
+      lastName
+      role
+      avatarUrl
+      lastMessageAt
+      lastMessageContent
+      unreadCount
+    }
+  }
+`;
+
+// Nav y MiniChatWidget -> consultan mensajes entrantes sin leer -> total del usuario
+export const GET_UNREAD_MESSAGES_COUNT = gql`
+  query UnreadMessagesCount {
+    unreadMessagesCount
   }
 `;
 
@@ -179,6 +202,8 @@ export const GET_ACTIVE_CONVERSATIONS = gql`
           avatarUrl
         }
         lastMessage
+        lastMessageAt
+        unreadCount
       }
       pageInfo {
         hasNextPage

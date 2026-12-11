@@ -409,7 +409,7 @@ function Start-DockerAndDatabase {
             $labels = $labelsJson | ConvertFrom-Json
             $owner = $labels.'com.docker.compose.project.working_dir'
             if ($owner -ne $RepositoryRoot) {
-                throw 'El contenedor de SQL pertenece a otra copia de OneITB23. Configure un perfil local separado.'
+                throw 'El contenedor de SQL pertenece a otra copia de OneITB. Configure un perfil local separado.'
             }
         }
         if ((-not $HardwareProfile.IsOnline) -or ($InstallPolicy -eq 'CertifiedOffline' -and $hasLocalSqlImage)) {
@@ -454,20 +454,20 @@ function Start-DockerAndDatabase {
     }
     Write-Host "  [OK] SQL Server 2022 activo y saludable en 127.0.0.1:$SqlPort." -ForegroundColor Green
 
-    # 5. Build Debug with bounded CPU count first so dotnet ef uses --no-build (HW-01 & OFF-01)
+    # 5. Build Release with bounded CPU count first so dotnet ef uses --no-build (HW-01 & OFF-01)
     $dataProj = Join-Path $RepositoryRoot 'API Graphql\Data\Data.csproj'
     Write-Host "  -> Compilando artefacto de migraciones (-m:$($HardwareProfile.DotnetMaxCpuCount))..." -ForegroundColor Cyan
-    & dotnet build $startupProj --no-restore "-m:$($HardwareProfile.DotnetMaxCpuCount)"
+    & dotnet build $startupProj -c Release --no-restore "-m:$($HardwareProfile.DotnetMaxCpuCount)"
     if ($LASTEXITCODE -ne 0) {
         throw 'Fallo la compilacion previa a migraciones EF Core.'
     }
 
-    Write-Host '  -> Aplicando migraciones EF Core (dotnet ef database update --no-build)...' -ForegroundColor Cyan
-    & dotnet ef database update --no-build --project $dataProj --startup-project $startupProj -- --environment Development
+    Write-Host '  -> Aplicando migraciones EF Core (dotnet ef database update --configuration Release --no-build)...' -ForegroundColor Cyan
+    & dotnet ef database update --configuration Release --no-build --project $dataProj --startup-project $startupProj -- --environment Development
     if ($LASTEXITCODE -ne 0) {
         throw 'Fallo dotnet ef database update. Verifique ConnectionStrings:DefaultConnection en dotnet user-secrets.'
     }
-    Write-Host '  [OK] Esquema de base de datos sincronizado (38 migraciones EF Core).' -ForegroundColor Green
+    Write-Host '  [OK] Esquema de base de datos sincronizado.' -ForegroundColor Green
 }
 
 function Invoke-FinalVerificationBuild {
@@ -548,7 +548,7 @@ function Wait-LocalHttpReady {
 function Assert-OneItbPortsAvailable {
     $listeners = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
     if ($listeners | Where-Object Port -In 44397,5000,5173) {
-        throw 'OneITB23 ya esta abierto u otro proceso ocupa sus puertos (44397, 5000 o 5173). Libere esos puertos antes de instalar o actualizar.'
+        throw 'OneITB ya esta abierto u otro proceso ocupa sus puertos (44397, 5000 o 5173). Libere esos puertos antes de instalar o actualizar.'
     }
 }
 
@@ -601,7 +601,7 @@ function Start-OneClickApplication {
             throw "GraphQL no respondio a traves del frontend. Registros: $logs"
         }
 
-        Write-Host "  [OK] OneITB23 listo en $webUrl (web, GraphQL y SQL verificados)." -ForegroundColor Green
+        Write-Host "  [OK] OneITB listo en $webUrl (web, GraphQL y SQL verificados)." -ForegroundColor Green
         if (-not $NoBrowser) {
             try { Start-Process $webUrl }
             catch { Write-Warning "Abra la aplicacion en $webUrl." }
@@ -639,16 +639,8 @@ function Start-FullApplicationStack {
     # SEC-01, OFF-01 & HW-01: Guarantee prebuilt artifact with bounded CPU count & --no-restore before launching
     $backendProj = Join-Path $backendDir 'GraphQL.csproj'
     $releaseDll = Join-Path $backendDir 'bin\Release\net8.0\GraphQL.dll'
-    $debugDll = Join-Path $backendDir 'bin\Debug\net8.0\GraphQL.dll'
 
-    $beRunCmd = $null
-    if (Test-Path -LiteralPath $releaseDll) {
-        $beRunCmd = '$Host.UI.RawUI.WindowTitle = ''OneITB23 Backend API (.NET 8)''; dotnet run -c Release --no-build --launch-profile OneITB'
-    }
-    elseif (Test-Path -LiteralPath $debugDll) {
-        $beRunCmd = '$Host.UI.RawUI.WindowTitle = ''OneITB23 Backend API (.NET 8)''; dotnet run --no-build --launch-profile OneITB'
-    }
-    else {
+    if (-not (Test-Path -LiteralPath $releaseDll)) {
         Write-Host "  -> Preparando binario Backend con CPU acotado (-m:$($HardwareProfile.DotnetMaxCpuCount), --no-restore)..." -ForegroundColor Cyan
         & dotnet build $backendProj -c Release --no-restore "-m:$($HardwareProfile.DotnetMaxCpuCount)" 2>&1 | ForEach-Object {
             Write-Host "    $_" -ForegroundColor DarkGray
@@ -656,8 +648,8 @@ function Start-FullApplicationStack {
         if ($LASTEXITCODE -ne 0) {
             throw 'No se pudo compilar el Backend antes del arranque (--no-restore).'
         }
-        $beRunCmd = '$Host.UI.RawUI.WindowTitle = ''OneITB23 Backend API (.NET 8)''; dotnet run -c Release --no-build --launch-profile OneITB'
     }
+    $beRunCmd = '$Host.UI.RawUI.WindowTitle = ''OneITB Backend API (.NET 8)''; dotnet run -c Release --no-build --launch-profile OneITB'
 
     Start-Process -FilePath $psExe -WorkingDirectory $backendDir -ArgumentList @('-NoLogo', '-NoExit', '-Command', $beRunCmd) | Out-Null
 
@@ -667,12 +659,12 @@ function Start-FullApplicationStack {
         Write-Host '  [OK] Backend API activo en https://localhost:44397/graphql' -ForegroundColor Green
     }
     else {
-        Write-Host '  [FAIL] El Backend no respondio HTTP 200 a tiempo; revise la ventana "OneITB23 Backend API".' -ForegroundColor Red
+        Write-Host '  [FAIL] El Backend no respondio HTTP 200 a tiempo; revise la ventana "OneITB Backend API".' -ForegroundColor Red
     }
 
     Start-Sleep -Milliseconds $HardwareProfile.StartupStaggerMs
 
-    $feRunCmd = '$Host.UI.RawUI.WindowTitle = ''OneITB23 Frontend Web (React + Vite)''; npm.cmd run dev'
+    $feRunCmd = '$Host.UI.RawUI.WindowTitle = ''OneITB Frontend Web (React + Vite)''; npm.cmd run dev'
     Start-Process -FilePath $psExe -WorkingDirectory $feDir -ArgumentList @('-NoLogo', '-NoExit', '-Command', $feRunCmd) | Out-Null
 
     Write-Host '  -> Esperando que el Frontend responda HTTP 200 en http://localhost:5173 ...' -ForegroundColor Cyan
@@ -682,14 +674,14 @@ function Start-FullApplicationStack {
         Start-Process 'http://localhost:5173' | Out-Null
     }
     else {
-        Write-Host '  [FAIL] El Frontend no respondio HTTP 200 a tiempo; revise la ventana "OneITB23 Frontend Web".' -ForegroundColor Red
+        Write-Host '  [FAIL] El Frontend no respondio HTTP 200 a tiempo; revise la ventana "OneITB Frontend Web".' -ForegroundColor Red
     }
 
     $allReady = ($beReady -and $feReady)
     Write-Host ''
     if ($allReady) {
         Write-Host '========================================================================' -ForegroundColor Green
-        Write-Host '  OneITB23 en ejecucion:' -ForegroundColor White
+        Write-Host '  OneITB en ejecucion:' -ForegroundColor White
         Write-Host '    - Aplicacion Web : http://localhost:5173' -ForegroundColor Cyan
         Write-Host '    - API GraphQL    : https://localhost:44397/graphql' -ForegroundColor Cyan
         Write-Host "    - SQL Server     : 127.0.0.1:$SqlPort" -ForegroundColor Cyan

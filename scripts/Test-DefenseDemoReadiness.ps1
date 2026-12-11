@@ -1,7 +1,7 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-    Script de verificacion previa a la defensa oral de OneITB23.
+    Script de verificacion previa a la defensa oral de OneITB.
 .DESCRIPTION
     Comprueba en menos de 5 segundos la disponibilidad de runtimes, artefactos compilados,
     documentos de contingencia y los 4 pilares tecnicos de la demostracion.
@@ -156,16 +156,31 @@ Test-Component "Pilar 4: Chat" "Adjunto Privado y Rango HTTP 206" {
 
 # --- 4. Material de Presentacion y Contingencia ---
 Test-Component "Presentacion" "Diapositivas y Guion de 20 Preguntas" {
-    $pptx = Join-Path $repo "docs/academic/defense/OneITB23-Defensa.pptx"
-    $pdf = Join-Path $repo "docs/academic/defense/OneITB23-Diapositivas.pdf"
-    $jsonQa = Join-Path $repo "docs/academic/defense/defense-content.json"
-    if (-not (Test-Path -LiteralPath $pptx) -or -not (Test-Path -LiteralPath $pdf) -or -not (Test-Path -LiteralPath $jsonQa)) {
-        throw "Falta algun archivo del paquete de defensa"
+    $checklist = Get-Content -LiteralPath (Join-Path $repo 'docs/entrega_final/EXPORT_CHECKLIST.md') -Raw -Encoding UTF8
+    $deliverables = @(
+        'docs/academic/defense/OneITB-Defensa.pptx'
+        'docs/academic/defense/OneITB-Defensa.ppt'
+        'docs/academic/defense/OneITB-Diapositivas.pdf'
+        'docs/academic/defense/OneITB-Paquete-maestro.pdf'
+        'docs/entrega_final/salida/OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf'
+    )
+    foreach ($relativePath in $deliverables) {
+        $file = Join-Path $repo $relativePath
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Falta $relativePath" }
+        $pattern = '(?m)^\|[^\r\n]*`' + [regex]::Escape($relativePath) + '`[^\r\n]*`([0-9A-F]{64})`'
+        $receipt = [regex]::Match($checklist, $pattern)
+        $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+        if (-not $receipt.Success -or $receipt.Groups[1].Value -ne $hash) {
+            throw "El SHA-256 de $relativePath no coincide con EXPORT_CHECKLIST.md"
+        }
     }
-    $qaData = Get-Content -LiteralPath $jsonQa -Raw | ConvertFrom-Json
-    $qaCount = $qaData.qa.Count
-    if ($qaCount -lt 20) { throw "Se esperaban 20 preguntas (detectadas: $qaCount)" }
-    "PPTX, PDF y $qaCount preguntas presentes en disco"
+    $jsonQa = Join-Path $repo 'docs/academic/defense/defense-content.json'
+    $qaData = Get-Content -LiteralPath $jsonQa -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($qaData.slides.Count -ne 18 -or $qaData.speech.Count -ne 18 -or $qaData.qa.Count -ne 20 -or
+        $qaData.demoAccounts.accounts.Count -ne 6) {
+        throw "Se esperan 18 diapositivas, 18 bloques de guion, 20 preguntas y 6 cuentas demo."
+    }
+    '5 entregables con SHA-256 verificado, 18 bloques de guion y 6 cuentas de demostracion'
 }
 
 $stopwatch.Stop()
@@ -173,7 +188,7 @@ $allPassed = @($checks | Where-Object { -not $_.Passed }).Count -eq 0
 
 Write-Host ""
 Write-Host "================================================================================" -ForegroundColor Cyan
-Write-Host "         OneITB23 -- COMPROBADOR ESTÁTICO DE PRERREQUISITOS DE DEFENSA           " -ForegroundColor White
+Write-Host "         OneITB -- COMPROBADOR ESTÁTICO DE PRERREQUISITOS DE DEFENSA           " -ForegroundColor White
 Write-Host "================================================================================" -ForegroundColor Cyan
 $gitMetadata = Get-SafeGitMetadata -RepoPath $repo
 $shaShort = $gitMetadata.Sha

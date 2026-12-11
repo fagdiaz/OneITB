@@ -115,13 +115,13 @@ if (Test-Path -LiteralPath $profilePath -PathType Leaf) {
 try {
     if ($Host.UI -and $Host.UI.RawUI) {
         $Host.UI.RawUI.WindowTitle = if ($Resume) {
-            'OneITB23 - Reanudando instalacion tras reinicio...'
+            'OneITB - Reanudando instalacion tras reinicio...'
         }
         elseif ($CheckOnly) {
-            'OneITB23 - Verificacion de entorno'
+            'OneITB - Verificacion de entorno'
         }
         else {
-            'OneITB23 - Instalador y Puesta en Marcha'
+            'OneITB - Instalador y Puesta en Marcha'
         }
     }
 }
@@ -327,7 +327,7 @@ if ($rebootRequired) {
     Write-Host '  REINICIO OBLIGATORIO REQUERIDO PARA CONTINUAR' -ForegroundColor Yellow
     Write-Host '  Se instalaron componentes de sistema (WSL2 / Docker Desktop / SDK).' -ForegroundColor White
     Write-Host '  ATENCION: Si NO reinicia la computadora ahora, NO se podra levantar' -ForegroundColor Red
-    Write-Host '  la base de datos SQL Server ni el sistema OneITB23.' -ForegroundColor Red
+    Write-Host '  la base de datos SQL Server ni el sistema OneITB.' -ForegroundColor Red
     Write-Host '  Si acepta reiniciar, este instalador se abrira automaticamente al' -ForegroundColor Cyan
     Write-Host '  volver a iniciar sesion en Windows y completara lo que falta.' -ForegroundColor Cyan
     Write-Host '========================================================================' -ForegroundColor Yellow
@@ -454,7 +454,7 @@ if ($fullGreen) {
     Write-Host '========================================================================' -ForegroundColor Green
     Write-Host '  SISTEMA ONEITB23 LISTO Y VERIFICADO' -ForegroundColor White
     Write-Host '  - Herramientas, certificado HTTPS, secretos y dependencias: OK' -ForegroundColor Green
-    Write-Host '  - SQL Server 2022 + 38 migraciones EF Core + builds BE/FE : OK' -ForegroundColor Green
+    Write-Host '  - SQL Server 2022 + esquema EF Core sincronizado + builds BE/FE : OK' -ForegroundColor Green
     Write-Host '========================================================================' -ForegroundColor Green
 }
 else {
@@ -487,12 +487,12 @@ if ($shouldLaunch) {
     }
 }
 elseif ($composeProfileArgs.Count -gt 0) {
-    Write-Host '  Para iniciar OneITB23 con su perfil local, abra scripts\Instalar-OneITB23.cmd.' -ForegroundColor Cyan
+    Write-Host '  Para iniciar OneITB con su perfil local, abra scripts\Instalar-OneITB23.cmd.' -ForegroundColor Cyan
 }
 else {
     Write-Host '  Entendido. Para iniciarlo manualmente desde PowerShell ejecute:' -ForegroundColor Cyan
     Write-Host '    1) docker compose up -d' -ForegroundColor Gray
-    Write-Host '    2) dotnet run --project "API Graphql/OneITB/GraphQL.csproj" --launch-profile OneITB' -ForegroundColor Gray
+    Write-Host '    2) dotnet run -c Release --project "API Graphql/OneITB/GraphQL.csproj" --launch-profile OneITB' -ForegroundColor Gray
     Write-Host '    3) Set-Location "FrontEnd/OneItb-FE"; npm.cmd run dev' -ForegroundColor Gray
 }
 exit 0

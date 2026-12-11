@@ -1,10 +1,27 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@apollo/client';
-import { GET_MY_JOB_OFFERS, UPDATE_APPLICATION_STATUS, GET_EMPLOYMENT_APPLICATION } from '../../data/graphql/jobs';
+import {
+  CLOSE_JOB_OFFER,
+  GET_EMPLOYMENT_APPLICATION,
+  GET_MY_JOB_OFFERS,
+  UPDATE_APPLICATION_STATUS,
+  UPDATE_JOB_OFFER,
+} from '../../data/graphql/jobs';
 import useAuth from '../../hooks/useAuth';
 
-import { CandidateCvDialog } from './ApplicationCvDialog';
+import { CandidateCvDialog, JobDialog } from './ApplicationCvDialog';
+import { UserAvatar } from '../publication/UserAvatar';
+
+const EMPTY_OFFERS = [];
+const offerFields = [
+  { name: 'title', label: 'Título', maxLength: 180 },
+  { name: 'company', label: 'Empresa', maxLength: 160 },
+  { name: 'location', label: 'Ubicación', maxLength: 160 },
+  { name: 'description', label: 'Descripción', maxLength: 2000 },
+];
+const actionClass = 'rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-50 dark:border-slate-600';
+const fieldClass = 'mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-600 dark:bg-slate-950';
 
 const STATUS_OPTIONS = [
   { value: 'ALL', label: 'Todos' },
@@ -53,11 +70,14 @@ const ApplicationRow = ({ application, onOpen }) => {
       onClick={() => onOpen(application)}
       className="flex w-full items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md dark:border-white/10 dark:bg-slate-900/70 dark:hover:border-blue-300/30"
     >
-      <div>
-        <p className="font-bold text-slate-950 dark:text-white">{applicant.fullName || 'Postulante'}</p>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          {formatDate(application.appliedAt)}
-        </p>
+      <div className="flex min-w-0 items-center gap-3">
+        <UserAvatar user={applicant} size="sm" />
+        <div className="min-w-0">
+          <p className="break-words font-bold text-slate-950 dark:text-white">{applicant.fullName || 'Postulante'}</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            {formatDate(application.appliedAt)}
+          </p>
+        </div>
       </div>
       <span className={`rounded-full border px-3 py-1 text-xs font-bold ${config.className}`}>
         {config.label}
@@ -77,19 +97,58 @@ const AtsSkeleton = () => (
   </div>
 );
 
+// Oferta activa -> reúne cambios o pide confirmar el cierre -> mutación de gestión
+const ManageOfferDialog = ({ offer, mode, busy, error, onClose, onSave }) => {
+  const isEditing = mode === 'edit';
+  const [form, setForm] = useState(() => Object.fromEntries(
+    offerFields.map(({ name }) => [name, offer[name] ?? '']),
+  ));
+
+  return (
+    <JobDialog title={isEditing ? 'Editar oferta' : 'Cerrar oferta'} busy={busy} onClose={onClose}>
+      <form className="space-y-4" onSubmit={(event) => {
+        event.preventDefault();
+        onSave(Object.fromEntries(offerFields.map(({ name }) => [name, form[name].trim()])));
+      }}>
+        {isEditing ? offerFields.map(({ name, label, maxLength }) => {
+          const Field = name === 'description' ? 'textarea' : 'input';
+          return (
+            <label key={name} className="block text-sm font-semibold">
+              {label}
+              <Field
+                className={fieldClass}
+                value={form[name]}
+                maxLength={maxLength}
+                required
+                onChange={(event) => setForm({ ...form, [name]: event.target.value })}
+              />
+            </label>
+          );
+        }) : <p>La oferta «{offer.title}» dejará de recibir postulaciones. Podrás seguir revisando las que ya recibiste.</p>}
+        {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
+        <button type="submit" className={actionClass} disabled={busy}>
+          {isEditing ? 'Guardar cambios' : 'Confirmar cierre'}
+        </button>
+      </form>
+    </JobDialog>
+  );
+};
+
 // Ruta /empleos/mis-ofertas -> filtra candidatos, deep-link y estados -> ATS
 export const EmployerJobOffers = () => {
   const { auth } = useAuth();
   const isAuthorized = auth?.role === 'Empleador' || auth?.role === 'Administrador';
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [selectedApplication, setSelectedApplication] = useState(null);
+  const [offerAction, setOfferAction] = useState(null);
+  const [offerError, setOfferError] = useState('');
   const [searchParams] = useSearchParams();
-  const targetApplicationId = searchParams.get('applicationId');
-  const targetAppliedRef = React.useRef(false);
+  const targetApplicationId = searchParams.get('applicationId')?.toLowerCase() ?? null;
+  const handledTargetRef = React.useRef(null);
 
   const { data: targetAppData, loading: targetAppLoading } = useQuery(GET_EMPLOYMENT_APPLICATION, {
     variables: { applicationId: targetApplicationId },
-    skip: !targetApplicationId,
+    skip: !isAuthorized || !targetApplicationId,
     fetchPolicy: 'cache-and-network',
   });
   const [feedback, setFeedback] = useState(null);
@@ -100,25 +159,59 @@ export const EmployerJobOffers = () => {
     fetchPolicy: 'cache-and-network',
   });
   const [updateApplicationStatus, { loading: updatingStatus }] = useMutation(UPDATE_APPLICATION_STATUS);
+  const [updateJobOffer, { loading: updatingOffer }] = useMutation(UPDATE_JOB_OFFER);
+  const [closeJobOffer, { loading: closingOffer }] = useMutation(CLOSE_JOB_OFFER);
 
-  const offers = data?.myJobOffers?.nodes || [];
+  const offers = data?.myJobOffers?.nodes ?? EMPTY_OFFERS;
+  const listedTarget = targetApplicationId
+    ? offers.flatMap((offer) => offer.applications || []).find((application) => application.id.toLowerCase() === targetApplicationId)
+    : null;
+  const fallbackTarget = targetAppData?.employmentApplication;
+  const targetApplication = listedTarget || (fallbackTarget?.id.toLowerCase() === targetApplicationId ? fallbackTarget : null);
   React.useEffect(() => {
-    if (!targetApplicationId || targetAppliedRef.current) return;
-    const allApps = offers.flatMap((o) => o.applications || []);
-    const matching = allApps.find((a) => a.id === targetApplicationId);
-    if (matching) {
-      targetAppliedRef.current = true;
-      setSelectedApplication(matching);
-    } else if (targetAppData?.employmentApplication) {
-      targetAppliedRef.current = true;
-      setSelectedApplication(targetAppData.employmentApplication);
+    if (!targetApplicationId) {
+      handledTargetRef.current = null;
+      return;
     }
-  }, [targetApplicationId, offers, targetAppData]);
+    if (handledTargetRef.current === targetApplicationId) return;
+    handledTargetRef.current = targetApplication ? targetApplicationId : null;
+    setSelectedApplication(targetApplication);
+  }, [targetApplicationId, targetApplication]);
 
   const totalApplications = useMemo(
     () => offers.reduce((total, offer) => total + (offer.applications?.length || 0), 0),
     [offers]
   );
+
+  // Oferta y acción -> abre confirmación o edición con errores limpios -> diálogo
+  const manageOffer = (offer, mode) => {
+    setOfferError('');
+    setFeedback(null);
+    setOfferAction({ offer, mode });
+  };
+
+  // Confirmación -> actualiza oferta y renueva la cartelera si se cierra -> feedback
+  const saveOffer = async (fields) => {
+    const { offer, mode } = offerAction;
+    const jobOfferId = offer.id;
+    setOfferError('');
+    try {
+      if (mode === 'edit') {
+        await updateJobOffer({ variables: { jobOfferId, ...fields } });
+      } else {
+        await closeJobOffer({
+          variables: { jobOfferId },
+          update: (cache) => {
+            cache.evict({ id: 'ROOT_QUERY', fieldName: 'jobOffers', args: { onlyActive: true } });
+          },
+        });
+      }
+      setOfferAction(null);
+      setFeedback({ type: 'success', message: mode === 'edit' ? 'Oferta actualizada.' : 'Oferta cerrada.' });
+    } catch (error) {
+      setOfferError(error?.message || 'No se pudo guardar la oferta.');
+    }
+  };
 
   // Accion modal -> muta estado de postulacion y sincroniza seleccion -> banner
   const handleUpdateStatus = async (applicationId, status) => {
@@ -157,7 +250,7 @@ export const EmployerJobOffers = () => {
     <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-950 dark:bg-slate-950 dark:text-white">
       <section className="mx-auto max-w-6xl">
         <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-slate-900/70">
-        {targetApplicationId && !targetAppLoading && !loading && !offers.flatMap((o) => o.applications || []).some((a) => a.id === targetApplicationId) && !targetAppData?.employmentApplication && (
+        {targetApplicationId && !targetAppLoading && !loading && !targetApplication && (
           <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-400/20 dark:bg-red-500/10 dark:text-red-300 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <i className="fa-solid fa-triangle-exclamation text-base" />
@@ -205,7 +298,7 @@ export const EmployerJobOffers = () => {
         </div>
 
         {feedback && (
-          <div className={`mt-5 rounded-2xl border px-4 py-3 text-sm font-semibold ${
+          <div role={feedback.type === 'success' ? 'status' : 'alert'} className={`mt-5 rounded-2xl border px-4 py-3 text-sm font-semibold ${
             feedback.type === 'success'
               ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-300/20 dark:bg-emerald-400/10 dark:text-emerald-200'
               : 'border-red-200 bg-red-50 text-red-700 dark:border-red-300/20 dark:bg-red-400/10 dark:text-red-200'
@@ -274,9 +367,17 @@ export const EmployerJobOffers = () => {
                       {offer.location} - publicada el {formatDate(offer.createdAt)}
                     </p>
                   </div>
-                  <span className="rounded-full border border-slate-200 px-3 py-1 text-xs font-bold text-slate-600 dark:border-white/10 dark:text-slate-300">
-                    {offer.applications?.length || 0} postulantes
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full border border-slate-200 px-3 py-1 text-xs font-bold text-slate-600 dark:border-white/10 dark:text-slate-300">
+                      {offer.applications?.length || 0} postulantes
+                    </span>
+                    {offer.isActive ? (
+                      <>
+                        <button type="button" className={actionClass} onClick={() => manageOffer(offer, 'edit')}>Editar</button>
+                        <button type="button" className={actionClass} onClick={() => manageOffer(offer, 'close')}>Cerrar oferta</button>
+                      </>
+                    ) : <span className="text-sm font-semibold">Oferta cerrada</span>}
+                  </div>
                 </div>
 
                 <div className="mt-5 grid gap-3">
@@ -300,6 +401,14 @@ export const EmployerJobOffers = () => {
         </div>
       </section>
 
+      {offerAction && <ManageOfferDialog
+        offer={offerAction.offer}
+        mode={offerAction.mode}
+        busy={updatingOffer || closingOffer}
+        error={offerError}
+        onClose={() => setOfferAction(null)}
+        onSave={saveOffer}
+      />}
       {selectedApplication && <CandidateCvDialog key={selectedApplication.id}
         application={selectedApplication}
         onClose={() => setSelectedApplication(null)}

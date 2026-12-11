@@ -1,13 +1,29 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import { ChatWindow } from './ChatWindow';
 import { PrivateAttachmentView } from './PrivateAttachmentView';
 import { PrivateAttachmentDraft, PrivateAttachmentPreviewList } from './PrivateAttachmentDraft';
+import { createClientMessageId } from './chatCache';
 
 describe('Chat Attachments (CHAT-A)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('generates a distinct UUID for each send when randomUUID is unavailable', () => {
+    vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) });
+    try {
+      const first = createClientMessageId();
+      const second = createClientMessageId();
+      const v4 = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+      expect(first).toMatch(v4);
+      expect(second).toMatch(v4);
+      expect(second).not.toBe(first);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('renders draft attachments preview chips and allows removal', () => {
@@ -37,7 +53,7 @@ describe('Chat Attachments (CHAT-A)', () => {
     const handleSubmit = vi.fn((e) => e.preventDefault());
 
     render(
-      <ChatWindow
+      <MemoryRouter><ChatWindow
         selectedContact={{ userId: 'u-1', firstName: 'Juan', lastName: 'Perez', role: 'Estudiante' }}
         selectedContactId="u-1"
         toggleWidget={vi.fn()}
@@ -56,7 +72,7 @@ describe('Chat Attachments (CHAT-A)', () => {
         auth={{ id: 'me-1' }}
         draftFiles={[file]}
         setDraftFiles={vi.fn()}
-      />
+      /></MemoryRouter>
     );
 
     const sendBtn = screen.getByRole('button', { name: /Enviar mensaje/i });

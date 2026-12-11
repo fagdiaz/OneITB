@@ -26,11 +26,5 @@ namespace Services.Notifications
             string pluralMessageTemplate,
             CancellationToken cancellationToken = default,
             string? actionUrl = null);
-        Task<Notification?> UpsertUnreadMessageReminderAsync(
-            Guid userId,
-            int unreadCount,
-            DateTime latestUnreadMessageAt,
-            CancellationToken cancellationToken = default,
-            Guid? peerId = null);
     }
 }

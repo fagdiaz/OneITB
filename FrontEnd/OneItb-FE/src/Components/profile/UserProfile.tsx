@@ -1,14 +1,17 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useQuery } from '@apollo/client';
+import { useMutation, useQuery } from '@apollo/client';
 import useAuth from '../../hooks/useAuth';
 import { GET_PUBLIC_PROFILE } from '../../data/graphql/queries/publicProfile';
+import { GET_USER_PROFILE } from '../../data/graphql/queries/getUserProfile';
+import { TOGGLE_PHONE_PRIVACY, TOGGLE_PROFILE_PRIVACY } from '../../data/graphql/mutations/updateProfile';
 import { GET_MY_ACADEMIC_PROGRESS } from '../../data/graphql/queries/academic';
 import { apiBaseUrl } from '../../utils/uploadFile';
 import { CVATSPrintTemplate } from '../resume/CVATSPrintTemplate';
 import { CVData } from '../../types/resume';
 import { GET_MY_FOLLOWED_USER_IDS } from '../../data/graphql/social';
 import { FollowButton } from '../social/FollowButton';
+import { getParticipationRank, participationBadges, type ParticipationBadge, type ParticipationMetrics } from '../social/participationBadges';
 import { useInquiryPage } from '../../hooks/useInquiryPage';
 import { useCvAtsPrint } from '../../hooks/useCvAtsPrint';
 
@@ -82,9 +85,215 @@ const pluralize = (count: number | null, singular: string, plural: string) => {
   return count === 1 ? singular : plural;
 };
 
-// Ruta perfil -> muestra CV publico/privado, progreso academico y vista ATS -> pantalla perfil
+type PrivacyResult = {
+  togglePhonePrivacy?: { id: string; isPhonePublic: boolean | null };
+  toggleProfilePrivacy?: { id: string; success: boolean };
+};
+
+// Perfil propio -> guarda la opción elegida y sincroniza su valor confirmado -> interruptor y aviso
+const PrivacySwitch = ({ userId, setting, checked }: {
+  userId: string;
+  setting: 'phone' | 'profile';
+  checked: boolean;
+}) => {
+  const labelId = useId();
+  const descriptionId = useId();
+  const [saveFailed, setSaveFailed] = useState(false);
+  const isPhone = setting === 'phone';
+  const field = isPhone ? 'isPhonePublic' : 'isPublicProfile';
+  const [savePrivacy, { loading }] = useMutation<PrivacyResult>(
+    isPhone ? TOGGLE_PHONE_PRIVACY : TOGGLE_PROFILE_PRIVACY,
+  );
+
+  // Interruptor -> espera el valor confirmado por el servidor -> perfil en caché o error
+  const saveVisibility = async () => {
+    if (loading) return;
+    setSaveFailed(false);
+    const nextValue = !checked;
+    const expectedId = userId.toLowerCase();
+    let confirmed: boolean | undefined;
+
+    try {
+      await savePrivacy({
+        variables: isPhone ? { isPhonePublic: nextValue } : { isPublic: nextValue },
+        // Respuesta del propietario -> sincroniza la opción confirmada -> perfil público y sesión
+        update(cache, { data }) {
+          const phone = data?.togglePhonePrivacy;
+          const profile = data?.toggleProfilePrivacy;
+          if (isPhone && phone?.id.toLowerCase() === expectedId && typeof phone.isPhonePublic === 'boolean') {
+            confirmed = phone.isPhonePublic;
+          } else if (!isPhone && profile?.id.toLowerCase() === expectedId && profile.success) {
+            confirmed = nextValue;
+          }
+          if (confirmed === undefined) return;
+
+          cache.updateQuery<{ publicProfile: { id: string } | null }>({
+            query: GET_PUBLIC_PROFILE,
+            variables: { userId },
+          }, (cached) => (
+            cached?.publicProfile?.id.toLowerCase() === expectedId
+              ? { publicProfile: { ...cached.publicProfile, [field]: confirmed } }
+              : undefined
+          ));
+          cache.updateQuery<{ me: { id: string } | null }>({ query: GET_USER_PROFILE }, (cached) => (
+            cached?.me?.id.toLowerCase() === expectedId
+              ? { me: { ...cached.me, [field]: confirmed } }
+              : undefined
+          ));
+        },
+      });
+      if (confirmed === undefined) {
+        setSaveFailed(true);
+        return;
+      }
+      const message = isPhone
+        ? (confirmed ? 'Activaste la opción de mostrar teléfono / WhatsApp.' : 'Tu teléfono / WhatsApp ahora es privado.')
+        : (confirmed ? 'Tu perfil ahora es público.' : 'Tu perfil ahora es privado.');
+      window.dispatchEvent(new CustomEvent('oneitb:toast', { detail: { type: 'PROFILE_PRIVACY', message } }));
+    } catch {
+      setSaveFailed(true);
+    }
+  };
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-white/15 dark:bg-slate-950/50 print:hidden">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-labelledby={labelId}
+        aria-describedby={descriptionId}
+        aria-disabled={loading}
+        onClick={saveVisibility}
+        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md text-left text-sm font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700 aria-disabled:cursor-wait dark:text-slate-100 dark:focus-visible:outline-cyan-300"
+      >
+        <span id={labelId}>{isPhone ? 'Mostrar teléfono / WhatsApp en mi perfil' : 'Perfil público'}</span>
+        <span
+          aria-hidden="true"
+          className={`flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 motion-safe:transition-colors ${
+            checked ? 'bg-blue-700 dark:bg-blue-600' : 'bg-slate-600 dark:bg-slate-500'
+          }`}
+        >
+          <span className={`h-5 w-5 rounded-full bg-white motion-safe:transition-transform ${checked ? 'translate-x-5' : ''}`} />
+        </span>
+      </button>
+      <p id={descriptionId} className="text-xs text-slate-700 dark:text-slate-300">
+        {isPhone
+          ? 'Privado por defecto. Solo visible para otros usuarios si activás esta opción y tu perfil es público.'
+          : checked ? 'Público. Tu CV y trayectoria son visibles para la comunidad.'
+            : 'Privado. Solo vos y el equipo de moderación pueden ver tu CV y trayectoria.'}
+      </p>
+      {loading && <p role="status" className="mt-2 text-xs text-slate-700 dark:text-slate-300">Guardando…</p>}
+      {saveFailed && (
+        <p role="alert" className="mt-2 text-xs font-medium text-red-800 dark:text-red-300">
+          No se pudo guardar la privacidad {isPhone ? 'del teléfono' : 'del perfil'}. Volvé a intentarlo.
+        </p>
+      )}
+    </div>
+  );
+};
+
+// Métrica y rango -> redacta el progreso propio o el reconocimiento público -> descripción de la insignia
+const describeBadgeRank = (badge: ParticipationBadge, rank: ReturnType<typeof getParticipationRank>, isOwnProfile: boolean) => {
+  const { count, tier, next } = rank;
+  const total = `${count} ${count === 1 ? badge.singular : badge.plural}`;
+  if (!isOwnProfile) return `Alcanzó el rango ${tier?.label} (${total}).`;
+  if (!next) return `rango máximo · ${total}`;
+  const remaining = next.threshold - count;
+  const requirement = remaining === 1 ? `falta 1 ${badge.singular}` : `faltan ${remaining} ${badge.plural}`;
+  return `Te ${requirement} para llegar a ${next.tier.label} (${count}/${next.threshold}).`;
+};
+
+// Insignia y rango -> muestra ícono con progreso en hover o foco -> tooltip accesible
+const ProfileBadge = ({ badge, rank, isOwnProfile }: {
+  badge: ParticipationBadge;
+  rank: ReturnType<typeof getParticipationRank>;
+  isOwnProfile: boolean;
+}) => {
+  const tooltipId = useId();
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const { tier, next } = rank;
+  const label = `${badge.label} · ${tier ? `Rango ${tier.label}` : 'Sin rango'}`;
+  const description = describeBadgeRank(badge, rank, isOwnProfile);
+  const isMaxRank = isOwnProfile && !next;
+  const fullTooltip = isMaxRank ? `${label} (${description})` : `${label}\n${description}`;
+  const visible = !dismissed && (hovered || focused);
+
+  useEffect(() => {
+    if (!visible) return;
+    const dismissOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDismissed(true);
+    };
+    window.addEventListener('keydown', dismissOnEscape);
+    return () => window.removeEventListener('keydown', dismissOnEscape);
+  }, [visible]);
+
+  return (
+    <li
+      className="flex items-center"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => {
+        setHovered(false);
+        if (!focused) setDismissed(false);
+      }}
+    >
+      <span
+        role="img"
+        tabIndex={0}
+        title={dismissed ? undefined : fullTooltip}
+        aria-label={label}
+        aria-describedby={tooltipId}
+        data-tier={tier?.id}
+        onFocus={() => setFocused(true)}
+        onBlur={() => {
+          setFocused(false);
+          if (!hovered) setDismissed(false);
+        }}
+        className={`relative inline-flex size-8 items-center justify-center rounded-full border text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${tier?.style
+          ?? 'border-dashed border-slate-400 bg-slate-900 text-white'}`}
+      >
+        <i aria-hidden="true" className={`fa-solid ${badge.icon} ${tier ? '' : 'grayscale opacity-50'}`} />
+        {tier?.accent && <span aria-hidden="true" className={`absolute right-0 top-0 size-2 border border-white ${tier.accent}`} />}
+      </span>
+      <span
+        id={tooltipId}
+        role="tooltip"
+        hidden={!visible}
+        className="absolute left-0 top-full z-30 w-44 max-w-full pt-2 sm:left-auto sm:right-0"
+      >
+        <span className="block rounded-lg border border-slate-700/80 bg-slate-900/95 px-2.5 py-1.5 text-[11px] leading-snug text-white shadow-xl">
+          <span className="font-bold">{label}</span>
+          {isMaxRank ? ` (${description})` : <span className="mt-0.5 block">{description}</span>}
+        </span>
+      </span>
+    </li>
+  );
+};
+
+// Perfil y métricas visibles -> filtra rangos bloqueados para visitantes -> lista de insignias
+const ProfileParticipationBadges = ({ metrics, isOwnProfile }: {
+  metrics?: ParticipationMetrics | null;
+  isOwnProfile: boolean;
+}) => {
+  const badges = participationBadges
+    .map((badge) => ({ badge, rank: getParticipationRank(metrics, badge) }))
+    .filter(({ rank }) => isOwnProfile || rank.tier);
+  if (badges.length === 0) return null;
+
+  return (
+    <ul aria-label="Insignias de participación" className="inline-flex shrink-0 items-stretch gap-1.5 self-stretch print:hidden">
+      {badges.map(({ badge, rank }) => (
+        <ProfileBadge key={badge.metric} badge={badge} rank={rank} isOwnProfile={isOwnProfile} />
+      ))}
+    </ul>
+  );
+};
+
+// Ruta perfil -> aplica privacidad y presenta insignias, progreso y CV -> pantalla perfil
 export const UserProfile = () => {
-  const { auth } = useAuth();
+  const { auth, sessionVersion } = useAuth();
   const { id } = useParams();
   const [showAllPosts, setShowAllPosts] = useState(false);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
@@ -274,7 +483,10 @@ export const UserProfile = () => {
   const totalPublications = profile.totalPublications ?? userPosts.length;
   const totalComments = profile.totalComments ?? 0;
   const communityContributions = totalPublications + totalComments;
-  const whatsappHref = getWhatsappUrl(profile.phone);
+  const canViewPrivatePhone = isOwnProfile || auth?.role === 'Administrador' || auth?.role === 'Moderador';
+  const phoneIsPrivate = profile.isPhonePublic === false || profile.isPublicProfile === false;
+  const visiblePhone = canViewPrivatePhone || !phoneIsPrivate ? profile.phone?.trim() : undefined;
+  const whatsappHref = getWhatsappUrl(visiblePhone);
   // Link edicion -> restablece scroll superior antes de navegar al editor -> ventana
   const handleEditProfileNavigation = () => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
@@ -284,7 +496,7 @@ export const UserProfile = () => {
       name: profile.fullName || 'Usuario OneITB',
       title: profile.role && profile.role.toLowerCase() !== 'user' ? profile.role : '',
       email: isOwnProfile ? (auth?.email || '') : '',
-      phone: profile.phone || '',
+      phone: visiblePhone || '',
       location: careers.length > 0 ? careers.join(' / ') : '',
       linkedin: profile.linkedIn || '',
       github: '',
@@ -368,19 +580,19 @@ export const UserProfile = () => {
       <div className="print:hidden">
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 print:max-w-full print:space-y-0 print:p-0 print:m-0 print:overflow-hidden">
         <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-slate-900/70 print:rounded-none print:border-0 print:bg-white print:shadow-none">
-          <div className="bg-gradient-to-r from-slate-950 via-blue-950 to-slate-900 px-6 py-8 text-white sm:px-8 print:bg-white print:text-slate-950 print:border-b print:border-slate-300 print:px-0 print:py-4">
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-end">
-                <div className="relative h-36 w-36 shrink-0 print:-ml-2">
+          <div className="@container bg-gradient-to-r from-slate-950 via-blue-950 to-slate-900 px-6 py-8 text-white sm:px-8 print:bg-white print:text-slate-950 print:border-b print:border-slate-300 print:px-0 print:py-4">
+            <div className="flex flex-col gap-6 @min-[1040px]:flex-row @min-[1040px]:items-end @min-[1040px]:justify-between">
+              <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end">
+                <div className="relative size-36 shrink-0 sm:size-14 @min-[640px]:size-28 print:-ml-2">
                   {avatarUrl && !avatarFailed ? (
                     <>
                       <img
                         src={avatarUrl}
                         onError={() => setAvatarFailed(true)}
-                        className="h-36 w-36 rounded-3xl border-4 border-white/20 object-cover shadow-2xl"
+                        className="size-full rounded-3xl border-4 border-white/20 object-cover shadow-2xl"
                         alt={`Avatar de ${profile.fullName}`}
                       />
-                      <div className="absolute -bottom-3 -right-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-lg font-black text-slate-950 shadow-lg">
+                      <div className="absolute -bottom-2 -right-2 flex size-9 items-center justify-center rounded-2xl bg-white text-sm font-black text-slate-950 shadow-lg">
                         {getInitials(profile.fullName)}
                       </div>
                     </>
@@ -388,7 +600,7 @@ export const UserProfile = () => {
                     <div
                       role="img"
                       aria-label={`Iniciales de ${profile.fullName}`}
-                      className="flex h-36 w-36 items-center justify-center rounded-3xl border-4 border-white/20 bg-slate-800 text-4xl font-black text-white shadow-2xl"
+                      className="flex size-full items-center justify-center rounded-3xl border-4 border-white/20 bg-slate-800 text-2xl font-black text-white shadow-2xl @min-[640px]:text-4xl"
                     >
                       {getInitials(profile.fullName)}
                     </div>
@@ -397,7 +609,12 @@ export const UserProfile = () => {
 
                 <div className="min-w-0">
                   <p className="text-xs font-bold uppercase tracking-[0.32em] text-blue-200 print:text-blue-700">Curriculum institucional</p>
-                  <h1 className="mt-2 text-3xl font-black tracking-tight text-white sm:text-5xl print:text-slate-950">{profile.fullName}</h1>
+                  <div className="relative mt-2 flex w-fit max-w-full flex-wrap items-center gap-3 sm:flex-nowrap">
+                    <h1 className="min-w-0 basis-full wrap-anywhere text-2xl font-black tracking-tight text-white sm:basis-auto sm:truncate sm:text-3xl @min-[640px]:text-4xl print:text-slate-950" title={profile.fullName}>{profile.fullName}</h1>
+                    {canViewSensitiveProfile && (
+                      <ProfileParticipationBadges metrics={profile.participationMetrics} isOwnProfile={isOwnProfile} />
+                    )}
+                  </div>
                   <div className="mt-4 flex flex-wrap items-center gap-2">
                     {profile.role && profile.role.toLowerCase() !== 'user' && (
                       <span className={`rounded-full px-3 py-1 text-xs font-bold ring-1 ${roleClass}`}>
@@ -420,7 +637,7 @@ export const UserProfile = () => {
               </div>
 
               {isOwnProfile && (
-                <div className="flex items-center gap-3 print:hidden">
+                <div className="flex shrink-0 flex-wrap items-center gap-3 print:hidden">
                   <button
                     type="button"
                     onClick={() => setShowPrintPreview(true)}
@@ -498,20 +715,34 @@ export const UserProfile = () => {
               </div>
 
               <div className="mt-5 space-y-3">
-                {profile.phone && (
+                {isOwnProfile && (
+                  <div className="grid gap-3 sm:grid-cols-2 print:hidden" key={`${sessionVersion}:${targetUserId}`}>
+                    <PrivacySwitch userId={targetUserId} setting="profile" checked={profile.isPublicProfile !== false} />
+                    <PrivacySwitch userId={targetUserId} setting="phone" checked={profile.isPhonePublic === true} />
+                  </div>
+                )}
+
+                {visiblePhone && (
                   <a
-                    href={whatsappHref ?? `tel:${profile.phone}`}
+                    href={whatsappHref ?? `tel:${visiblePhone}`}
                     target={whatsappHref ? '_blank' : undefined}
                     rel={whatsappHref ? 'noreferrer' : undefined}
                     className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-4 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 dark:border-white/10 dark:bg-slate-950/50 dark:text-slate-300 dark:hover:border-blue-300/20 dark:hover:bg-blue-500/10"
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-600 shadow-sm dark:bg-slate-900">
-                      <i className="fa-brands fa-whatsapp" />
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-700 shadow-sm dark:bg-slate-900 dark:text-emerald-400">
+                      <i aria-hidden="true" className={whatsappHref ? 'fa-brands fa-whatsapp' : 'fa-solid fa-phone'} />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block font-bold">WhatsApp</span>
-                      <span className="block truncate text-xs font-normal text-slate-500 print:truncate-none print:whitespace-normal">
-                        {profile.phone}
+                      <span className="flex flex-wrap items-center gap-2 font-bold">
+                        {whatsappHref ? 'WhatsApp' : 'Teléfono'}
+                        {canViewPrivatePhone && phoneIsPrivate && (
+                          <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-800 dark:bg-slate-700 dark:text-slate-100">
+                            Privado
+                          </span>
+                        )}
+                      </span>
+                      <span className="block truncate text-xs font-normal text-slate-700 dark:text-slate-300 print:truncate-none print:whitespace-normal">
+                        {visiblePhone}
                       </span>
                     </span>
                   </a>
@@ -538,7 +769,7 @@ export const UserProfile = () => {
                   </a>
                 ))}
 
-                {!profile.phone && socialLinks.length === 0 && (
+                {!visiblePhone && socialLinks.length === 0 && (
                   <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">Sin canales de contacto cargados.</p>
                 )}
               </div>

@@ -23,6 +23,8 @@ public sealed class MutationAuthorizationMatrixTests
             [nameof(Mutation.UpdateUserStatus)] = ["Administrador"],
             [nameof(Mutation.SilenceUser)] = ["Administrador", "Moderador"],
             [nameof(Mutation.UpdateReportStatus)] = ["Administrador", "Moderador"],
+            [nameof(Mutation.SaveCareer)] = ["Administrador"],
+            [nameof(Mutation.SetCareerStatus)] = ["Administrador"],
             [nameof(Mutation.AddSubject)] = ["Administrador"],
             [nameof(Mutation.UpdateSubject)] = ["Administrador"],
             [nameof(Mutation.ToggleSubjectStatus)] = ["Administrador"],
@@ -35,6 +37,8 @@ public sealed class MutationAuthorizationMatrixTests
             [nameof(Mutation.UpsertAcademicProgress)] = ["Administrador", "Profesor"],
             [nameof(Mutation.SyncSiuGrades)] = ["Administrador"],
             [nameof(Mutation.CreateJobOffer)] = ["Administrador", "Empleador"],
+            [nameof(Mutation.UpdateJobOffer)] = ["Administrador", "Empleador"],
+            [nameof(Mutation.CloseJobOffer)] = ["Administrador", "Empleador"],
             [nameof(Mutation.ApplyToJob)] = ["Egresado", "Estudiante"],
             [nameof(Mutation.UpdateApplicationStatus)] = ["Administrador", "Empleador"]
             ,

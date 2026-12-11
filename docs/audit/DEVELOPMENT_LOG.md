@@ -19,6 +19,27 @@ antigua; cada nuevo cierre debe incorporarse inmediatamente debajo de este bloqu
   como registro histórico de ramas y pueden mencionar nombres o rutas ya reemplazados.
 
 ---
+## [2026-12-11] - Pass 1B · Pulido predefensa de portada y Bloque 2
+
+En `release/2026-11-19-etapa-final-code-freeze` se completó el selector público de tema y se ajustaron la portada y los enlaces institucionales. El Bloque 2 incorporó edición y cierre de ofertas propias con acceso al CV recibido y al perfil según su privacidad. Se corrigieron los borradores y enlaces docentes, la recuperación de errores de reportes y el estado del modal de usuarios. El panel de administración permite gestionar carreras y reactivar materias de carreras activas.
+
+- **Archivos principales** · `Landing.jsx`, `ThemeContext.jsx`, `Nav.jsx`, `EmployerJobOffers.jsx`, `AcademicDashboard.jsx`, `CareerManagement.jsx`, `SubjectManagement.jsx`, `UserManagement.jsx`, `ModerationManagement.jsx`, `JobService.cs`, `CareerCatalogService.cs`, `Mutation.cs` y `Query.cs`.
+- **Evidencia en árbol de trabajo sobre `f5acf56`** · Vitest `477/477` en `80` suites y xUnit Release `427/427`, ambas con `0` fallos y `0` omitidos. Builds Vite y .NET Release aprobados y `git diff --check` sin errores. La suite xUnit excluyó `GOB12SqlConcurrency`, `GOB15BcryptBenchmark` y `VendorAdvisoryGHSA`. NuGet informó `NU1900` al consultar los avisos de vulnerabilidad.
+- **Validación pendiente** · Revisión visual en navegador por indisponibilidad del host, oxlint por falta de paquete en caché y control EF por acceso denegado a su ensamblado de diseño. Las parejas principales de contraste de texto y fondo dieron entre `5,26:1` y `16,28:1` en el cálculo de paleta. El preview temporal finalizó, `dist/badge-chrome-single` ya estaba ausente y el perfil temporal de Chrome quedó en `scratch/` porque el entorno rechazó su eliminación.
+
+### Pass 2 · Auditoría predefensa del 11/12/2026
+
+- **Evidencia pre-commit sobre `f5acf56`** · `904/904` en árbol de trabajo (`427/427` xUnit Release y `477/477` Vitest en `80` suites, cero fallos u omitidos). Builds .NET Release y Vite aprobados. xUnit excluyó `GOB12SqlConcurrency`, `GOB15BcryptBenchmark` y `VendorAdvisoryGHSA`. EF Release informó que el modelo coincide con la última migración. La certificación del nuevo SHA sigue pendiente.
+- **Correcciones y controles estáticos** · Instalador en Release, verificación de huellas en el comprobador, validación de esquema y seed deshabilitado para el smoke de SQL. Se endurecieron los permisos vigentes del teléfono y las candidaturas, las métricas visibles, el catálogo, el contador de chat y las preferencias de avisos. Se ajustaron los enlaces por GUID, el foco, el contraste y la caché de ofertas. Windows PowerShell 5.1 analizó `33` scripts y módulos sin errores y el comprobador aprobó `10/10` controles estáticos. Quedaron pendientes el smoke de los seis roles sobre SQL Server, el ensayo del kit offline y la revisión visual en navegador.
+
+| Entregable verificado localmente | Formato | SHA-256 |
+| --- | --- | --- |
+| `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf` | 86 páginas A4, v3.7 | `DA4282C93A7D2F28CFD1D4A5FD45C493D5CA73C27F7AD7C9913EC92B5DA4A730` |
+| `OneITB-Defensa.pptx` | 18 diapositivas | `47247F2FD31A375313951C1BDFDEB7E992C93E979C68623C04A3907D42DF8632` |
+| `OneITB-Defensa.ppt` | 18 diapositivas | `402F87328336C86F0081F4795DED5BDE8B1EA04B8C839ECB34F0000720DC99C2` |
+| `OneITB-Diapositivas.pdf` | 18 páginas | `A4B46400A158128CB58031D3C672C7FC1B1E6FCB39B68775DDDD321B3C2AE651` |
+| `OneITB-Paquete-maestro.pdf` | 18 páginas A4 | `AF6091D52066F221BA1CF83FB90E2060A6D7B6D3AFD341E5F249C9FD30511370` |
+
 ## [2026-12-08] - Spec 243 · Estabilización Final, Reconciliación Documental y Cierre Pre-Commit del Programa (`Specs 230–243`) - branch: feature/2026-12-08-code-clarity-final-polish
 
 - **Verificación integral del programa (`Specs 230–242`, `T001`–`T002`):** activada `specs/243-code-clarity-final-stabilization-and-audit` en `.specify/feature.json`; confirmado cierre `[x]` de las 13 specs previas (`240/240` tareas cerradas, `0` abiertas) y `13/13` minutas registradas en este historial. Inventario productivo verificado al **100 % (`312/312` archivos: `162` C# backend + `150` JS/TS frontend)**: **`216/312`** archivos documentados con **`1.216`** comentarios de flujo de 1 línea bajo Constitución `v2.2.0` Principio XI (`+1.352 / -136` en `847f36c..cdde27e`, longitud máxima `110` chars, `OVER_110=0`), **`96/312`** archivos declarativos puros (POCOs/DTOs/interfaces/fixtures) excluidos limpiamente, `0` cambios funcionales, `0` drift EF Core y `0` residuos sin seguimiento.

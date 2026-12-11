@@ -1,5 +1,6 @@
 import React from 'react';
-import { apiBaseUrl } from '../../utils/uploadFile';
+import { Link } from 'react-router-dom';
+import { ChatAvatar } from './ChatAvatar';
 import { PrivateAttachmentView } from './PrivateAttachmentView';
 import { PrivateAttachmentDraft, PrivateAttachmentPreviewList } from './PrivateAttachmentDraft';
 
@@ -8,40 +9,6 @@ const formatTime = (value) => new Intl.DateTimeFormat('es-AR', {
   hour: '2-digit',
   minute: '2-digit',
 }).format(new Date(value));
-
-// URL avatar -> antepone apiBaseUrl si es relativa o devuelve literal -> src imagen
-const resolveAssetUrl = (value) => {
-  if (!value) return null;
-  if (/^https?:\/\//i.test(value) || value.startsWith('data:')) return value;
-  if (value.startsWith('/')) return `${apiBaseUrl}${value}`;
-  return value;
-};
-
-// Nombre y apellido -> genera iniciales en mayúscula o 'U' -> fallback de avatar
-const getInitials = (firstName = '', lastName = '') =>
-  `${firstName?.[0] || ''}${lastName?.[0] || ''}`.toUpperCase() || 'U';
-
-// Datos persona -> muestra avatar remoto o círculo con iniciales -> elemento JSX
-const AvatarBadge = ({ person, className = 'h-8 w-8', fallbackClassName = '' }) => {
-  const avatarUrl = resolveAssetUrl(person?.avatarUrl);
-  const label = `${person?.firstName || ''} ${person?.lastName || ''}`.trim() || 'Usuario';
-
-  if (avatarUrl) {
-    return (
-      <img
-        src={avatarUrl}
-        alt={`Avatar de ${label}`}
-        className={`${className} shrink-0 rounded-full object-cover ring-1 ring-white/15`}
-      />
-    );
-  }
-
-  return (
-    <span className={`${className} flex shrink-0 items-center justify-center rounded-full font-bold ring-1 ${fallbackClassName || 'bg-blue-500/15 text-blue-100 ring-blue-300/20'}`}>
-      {getInitials(person?.firstName, person?.lastName)}
-    </span>
-  );
-};
 
 // Conversación activa -> renderiza hilo, adjuntos privados y formulario -> ventana JSX
 export const ChatWindow = ({
@@ -72,27 +39,34 @@ export const ChatWindow = ({
     <div className={`${selectedContactId ? 'flex' : 'hidden sm:flex'} relative flex-1 flex-col bg-slate-50/70 dark:bg-slate-900/50`}>
       {!selectedContact ? (
         <div className="flex h-full flex-col items-center justify-center p-4 text-center">
-          <button onClick={toggleWidget} className="absolute right-3 top-3 rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white">
+          <button type="button" onClick={toggleWidget} aria-label="Cerrar ventana de chat" className="absolute right-3 top-3 rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white">
             <i className="fa-solid fa-xmark"></i>
           </button>
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-blue-300/20 bg-blue-500/10 text-blue-200">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-blue-300/20 bg-blue-500/10 text-blue-700 dark:text-blue-200">
             <i className="fa-regular fa-comments text-xl"></i>
           </div>
           <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">Tus Mensajes</p>
-          <p className="text-xs text-slate-400 mt-1">Selecciona una conversación para empezar a chatear.</p>
+          <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">Selecciona una conversación para empezar a chatear.</p>
         </div>
       ) : (
         <>
           <header className="flex shrink-0 items-center gap-2 border-b border-slate-200 bg-white/80 p-2.5 dark:border-white/10 dark:bg-white/[0.03]">
-            <button type="button" onClick={handleBackToContacts} className="rounded-full p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white sm:hidden">
+            <button type="button" onClick={handleBackToContacts} aria-label="Volver a contactos" className="rounded-full p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white sm:hidden">
               <i className="fa-solid fa-arrow-left text-sm" />
             </button>
-            <AvatarBadge person={selectedContact} className="h-8 w-8" />
-            <div className="min-w-0 flex-1">
-              <h3 className="truncate text-sm font-bold leading-tight text-slate-950 dark:text-white">{selectedContact.firstName} {selectedContact.lastName}</h3>
-              <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">{selectedContact.role}</p>
-            </div>
-            <button onClick={toggleWidget} className="hidden rounded-full p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white sm:block">
+            <Link
+              to={`/profile/${selectedContact.userId}`}
+              onClick={toggleWidget}
+              aria-label={`Ver perfil de ${selectedContact.firstName} ${selectedContact.lastName}`}
+              className="group flex min-w-0 flex-1 items-center gap-2 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-300"
+            >
+              <ChatAvatar person={selectedContact} className="h-8 w-8 text-xs" />
+              <div className="min-w-0 flex-1">
+                <h3 className="truncate text-sm font-bold leading-tight text-slate-950 group-hover:underline dark:text-white">{selectedContact.firstName} {selectedContact.lastName}</h3>
+                <p className="truncate text-[10px] text-slate-600 dark:text-slate-400">{selectedContact.role}</p>
+              </div>
+            </Link>
+            <button type="button" onClick={toggleWidget} aria-label="Cerrar ventana de chat" className="hidden rounded-full p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white sm:block">
               <i className="fa-solid fa-xmark text-sm"></i>
             </button>
           </header>
@@ -100,7 +74,7 @@ export const ChatWindow = ({
           <div className="flex flex-1 flex-col overflow-y-auto bg-[radial-gradient(circle_at_top_left,rgba(59,130,246,0.08),transparent_34%),linear-gradient(180deg,rgba(248,250,252,0.92),rgba(241,245,249,0.98))] p-2.5 dark:bg-[radial-gradient(circle_at_top_left,rgba(59,130,246,0.10),transparent_36%),linear-gradient(180deg,rgba(15,23,42,0.55),rgba(15,23,42,0.92))]">
             {conversationData?.conversation?.pageInfo?.hasNextPage && (
               <div className="mb-3 text-center shrink-0">
-                <button type="button" onClick={loadOlderMessages} className="rounded-full border border-blue-300/20 bg-blue-500/10 px-3 py-1 text-[11px] font-semibold text-blue-200 hover:bg-blue-500/15">
+                <button type="button" onClick={loadOlderMessages} className="min-h-8 rounded-full border border-blue-300/20 bg-blue-500/10 px-3 py-1 text-[11px] font-semibold text-blue-800 hover:bg-blue-500/15 focus-visible:outline-2 focus-visible:outline-blue-700 dark:text-blue-200 dark:focus-visible:outline-cyan-300">
                   Cargar anteriores
                 </button>
               </div>
@@ -114,10 +88,9 @@ export const ChatWindow = ({
                 return (
                   <div key={message.id} className={`flex items-end gap-2 ${isOwn ? 'justify-end' : 'justify-start'}`}>
                     {!isOwn && (
-                      <AvatarBadge
+                      <ChatAvatar
                         person={message.sender || selectedContact}
-                        className="h-7 w-7"
-                        fallbackClassName="bg-slate-200 text-slate-700 ring-slate-300 dark:bg-white/10 dark:text-slate-200 dark:ring-white/10"
+                        className="h-7 w-7 text-xs"
                       />
                     )}
                     <div className={`max-w-[85%] rounded-2xl px-3 py-2 shadow-lg ${isOwn ? 'rounded-br-sm bg-blue-600 text-white shadow-blue-950/20' : 'rounded-bl-sm border border-slate-200 bg-white text-slate-800 backdrop-blur dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-100'} ${isOptimistic ? 'opacity-70' : ''}`}>
@@ -144,7 +117,7 @@ export const ChatWindow = ({
           </div>
 
           {(feedback || subscriptionError || attachmentError) && (
-            <div className="shrink-0 border-t border-red-400/20 bg-red-500/10 p-2 text-center text-[10px] text-red-200" role="alert">
+            <div className="shrink-0 border-t border-red-400/20 bg-red-50 p-2 text-center text-[10px] text-red-800 dark:bg-red-500/10 dark:text-red-200" role="alert">
               {attachmentError || feedback || 'Error de conexión'}
             </div>
           )}
@@ -178,7 +151,7 @@ export const ChatWindow = ({
               maxLength={2000}
               rows={1}
               placeholder="Escribí un mensaje..."
-              className="max-h-24 min-h-9 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-300 focus:ring-1 focus:ring-blue-100 dark:border-white/10 dark:bg-slate-900/90 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-300/30 dark:focus:ring-blue-500/20"
+              className="max-h-24 min-h-9 flex-1 resize-y rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none transition placeholder:text-slate-600 focus:border-blue-300 focus:ring-2 focus:ring-blue-600 dark:border-white/10 dark:bg-slate-900/90 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-blue-300/30 dark:focus:ring-blue-300"
             />
             <button
               type="submit"

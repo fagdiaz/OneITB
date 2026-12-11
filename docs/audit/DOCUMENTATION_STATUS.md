@@ -2,9 +2,10 @@
 
 | Dato de control | Valor |
 |---|---|
-| **Última revisión de este índice** | 10/12/2026 · Memoria `v3.7` (86 páginas, 31 figuras APA 7), presentación de 18 diapositivas y Paquete Maestro de 18 páginas A4. Mesa oficial del 11/12/2026. |
+| **Última revisión de este índice** | 11/12/2026 · Memoria `v3.7` (86 páginas, 31 figuras APA 7), presentación de 18 diapositivas y Paquete Maestro de 18 páginas A4. Mesa oficial del 11/12/2026. |
 | **Estado funcional de referencia** | 117/117 ítems: 46 verificados `[V]` y 71 implementados `[I]`; Specs 202-218 son gates de calidad fuera del denominador |
 | **Clasificación del producto** | Release Candidate académico, core Feature Complete y Code Freeze operativo local |
+| **Verificación predefensa Pass 2** | `904/904` pruebas en el árbol de trabajo pre-commit sobre `f5acf56` (`427` xUnit Release y `477` Vitest en `80` suites). La certificación sigue referida a `c629460`. [Minuta de ejecución](DEVELOPMENT_LOG.md). |
 | **Situación de mesa** | Mesa oficial aceptada en SIU Guaraní: **11/12/2026, 18:00–22:00** (Tercer Turno Diciembre 2026 · PP3 Regular TN · ISFT N.º 197 Sede Avellaneda); antecedente histórico: 07/08/2026 no realizada |
 | **Fuentes normalizadas en esta pasada** | `EXPORT_CHECKLIST.md`, `ROADMAP.md`, `DOCUMENTATION_STATUS.md`, `FINAL_AUDIT_REPORT.md`, `GUIA_MAQUETACION_FINAL.md`, `01-project-overview.md` y `04-design-diagrams.md` |
 
@@ -126,11 +127,12 @@ El directorio `docs/academic/defense/` contiene la presentación, el Paquete Mae
 
 | Archivo | Disponibilidad | SHA-256 del ejemplar local verificado |
 | --- | --- | --- |
-| `OneITB-Defensa.pptx` | 18 diapositivas, 16:9 | `C02B3E2896782DBEFA38B10DDC2733248AB19125588010AAACCA2CD41F56A0E9` |
-| `OneITB-Defensa.ppt` | 18 diapositivas | `8B540D9C6C4B35E0FAA56D3759BAAFC6E56D2110DCC7A125E30386FAB106234C` |
-| `OneITB-Diapositivas.pdf` | 18 páginas, 960 × 540 pt | `4377FE6F400A23FA59C90583D3997E6699252EF4DD4B19401A0DE5EF421BE0F5` |
-| `OneITB-Paquete-maestro.pdf` | 18 páginas A4 | `F3F4F03D426479340479A8D40046B4D3D87EDF2232B957EDD809E8300D02780F` |
-| `defense-content.json` | Fuente versionada, 18 bloques de guion (24 min) y 20 preguntas con sus respuestas | `5EEE25F0B5B28291F13734ED24ABE5111BD031EB2AED28984AE8E6E0CE7139BC` |
+| `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf` | Memoria congelada `v3.7`, 86 páginas A4 | `DA4282C93A7D2F28CFD1D4A5FD45C493D5CA73C27F7AD7C9913EC92B5DA4A730` |
+| `OneITB-Defensa.pptx` | 18 diapositivas, 16:9 | `47247F2FD31A375313951C1BDFDEB7E992C93E979C68623C04A3907D42DF8632` |
+| `OneITB-Defensa.ppt` | 18 diapositivas | `402F87328336C86F0081F4795DED5BDE8B1EA04B8C839ECB34F0000720DC99C2` |
+| `OneITB-Diapositivas.pdf` | 18 páginas, 960 × 540 pt | `A4B46400A158128CB58031D3C672C7FC1B1E6FCB39B68775DDDD321B3C2AE651` |
+| `OneITB-Paquete-maestro.pdf` | 18 páginas A4 | `AF6091D52066F221BA1CF83FB90E2060A6D7B6D3AFD341E5F249C9FD30511370` |
+| `defense-content.json` | Fuente versionada, 18 bloques de guion (24 min) y 20 preguntas con sus respuestas | `D86B0ABD9DE016A73A9BDBE66B364D922547A4FDE173E898B225B281FFA79E12` |
 
 En otra máquina, recuperar los binarios de la copia de entrega de Local AGY,
 colocarlos en ese directorio y contrastar sus huellas con `Get-FileHash -Algorithm SHA256`.

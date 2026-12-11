@@ -34,6 +34,8 @@ const JOB_APPLICATION_FIELDS = gql`
       lastName
       fullName
       role
+      avatarUrl
+      isActive
     }
   }
 `;
@@ -71,6 +73,41 @@ export const CREATE_JOB_OFFER = gql`
       location: $location
     ) {
       ...JobOfferFields
+    }
+  }
+`;
+
+// EmployerJobOffers -> edita campos sin reemplazar postulantes -> oferta normalizada en Apollo
+export const UPDATE_JOB_OFFER = gql`
+  mutation UpdateJobOffer(
+    $jobOfferId: UUID!
+    $title: String!
+    $company: String!
+    $description: String!
+    $location: String!
+  ) {
+    updateJobOffer(
+      jobOfferId: $jobOfferId
+      title: $title
+      company: $company
+      description: $description
+      location: $location
+    ) {
+      id
+      title
+      company
+      description
+      location
+    }
+  }
+`;
+
+// EmployerJobOffers -> desactiva la oferta -> estado actualizado en Apollo
+export const CLOSE_JOB_OFFER = gql`
+  mutation CloseJobOffer($jobOfferId: UUID!) {
+    closeJobOffer(jobOfferId: $jobOfferId) {
+      id
+      isActive
     }
   }
 `;
@@ -168,6 +205,7 @@ export const GET_EMPLOYMENT_APPLICATION = gql`
     employmentApplication(applicationId: $applicationId) {
       id
       jobOfferId
+      applicantId
       status
       appliedAt
     }

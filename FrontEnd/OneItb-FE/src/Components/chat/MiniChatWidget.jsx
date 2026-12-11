@@ -7,6 +7,7 @@ import {
   GET_CONVERSATION,
   GET_MESSAGING_CONTACTS,
   GET_ACTIVE_CONVERSATIONS,
+  GET_UNREAD_MESSAGES_COUNT,
   SEARCH_MY_MESSAGES,
 
   SEND_PRIVATE_MESSAGE,
@@ -16,9 +17,11 @@ import { ChatSidebar } from './ChatSidebar';
 import { ChatWindow } from './ChatWindow';
 import {
   appendMessageToConversation,
+  createClientMessageId,
   updateContactCache,
 } from './chatCache';
 import { useChatSubscription } from './useChatSubscription';
+import { groupChatContacts, useChatContactSearch } from './useChatContactSearch';
 import { uploadPrivateAttachment } from '../../utils/uploadFile';
 
 // Auth + queries/WS chat -> gestiona widget flotante con estado y envío -> widget JSX
@@ -30,6 +33,7 @@ export const MiniChatWidget = () => {
   
   const [isOpen, setIsOpen] = useState(false);
   const [selectedContactId, setSelectedContactId] = useState(null);
+  const [selectedSearchContact, setSelectedSearchContact] = useState(null);
   const [draftFiles, setDraftFiles] = useState([]);
   const [attachmentError, setAttachmentError] = useState('');
   
@@ -39,7 +43,14 @@ export const MiniChatWidget = () => {
   const widgetRef = useRef(null);
 
   const [searchTerm, setSearchTerm] = useState('');
-  const searchInput = searchTerm.trim().toLowerCase();
+  const {
+    searchInput, debouncedInput, contacts: searchContacts,
+    loading: searchContactsLoading, error: searchContactsError,
+  } = useChatContactSearch(searchTerm, isOpen && Boolean(auth?.id));
+  const { data: unreadData } = useQuery(GET_UNREAD_MESSAGES_COUNT, {
+    skip: !auth?.id,
+    fetchPolicy: 'cache-and-network',
+  });
 
   const {
     data: contactsData,
@@ -62,8 +73,8 @@ export const MiniChatWidget = () => {
   });
 
   const { data: searchMessagesData, loading: searchMessagesLoading } = useQuery(SEARCH_MY_MESSAGES, {
-    variables: { searchTerm: searchInput, first: 20 },
-    skip: searchInput.length < 2 || !isOpen,
+    variables: { searchTerm: debouncedInput, first: 20 },
+    skip: searchInput.length < 2 || searchInput !== debouncedInput || !isOpen,
     fetchPolicy: 'network-only',
   });
 
@@ -91,19 +102,18 @@ export const MiniChatWidget = () => {
   
   const activeContacts = useMemo(() => activeUsers.map(dto => {
       const user = dto.contact;
-      const contactInfo = allContacts.find(c => c.userId === user.id);
       return {
         userId: user.id,
         firstName: user.firstName,
         lastName: user.lastName,
         role: user.role,
-        avatarUrl: contactInfo?.avatarUrl || user.avatarUrl,
-        unreadCount: contactInfo?.unreadCount || 0,
-        lastMessageAt: contactInfo?.lastMessageAt || null,
-        lastMessageContent: dto.lastMessage || contactInfo?.lastMessageContent || null,
+        avatarUrl: user.avatarUrl,
+        unreadCount: dto.unreadCount,
+        lastMessageAt: dto.lastMessageAt,
+        lastMessageContent: dto.lastMessage,
       };
     }),
-    [activeUsers, allContacts],
+    [activeUsers],
   );
 
   const searchedMessages = useMemo(
@@ -111,25 +121,22 @@ export const MiniChatWidget = () => {
     [searchMessagesData],
   );
 
-  const selectedContact = useMemo(
-    () => allContacts.find((contact) => contact.userId === selectedContactId)
-      || activeContacts.find((contact) => contact.userId === selectedContactId),
-    [allContacts, activeContacts, selectedContactId],
-  );
+  const selectedContact = allContacts.find((contact) => contact.userId === selectedContactId)
+    || activeContacts.find((contact) => contact.userId === selectedContactId)
+    || (selectedSearchContact?.userId === selectedContactId ? selectedSearchContact : null);
 
   const messages = useMemo(
     () => [...(conversationData?.conversation?.nodes || [])].reverse(),
     [conversationData],
   );
 
-  const totalUnreadCount = useMemo(() => {
-    return allContacts.reduce((acc, contact) => acc + (contact.unreadCount || 0), 0);
-  }, [allContacts]);
+  const totalUnreadCount = unreadData?.unreadMessagesCount ?? 0;
 
   // Acción cierre -> oculta widget y limpia contacto, búsqueda y feedback -> estado local
   const closeWidget = useCallback(() => {
     setIsOpen(false);
     setSelectedContactId(null);
+    setSelectedSearchContact(null);
     setSearchTerm('');
     setFeedback('');
   }, []);
@@ -155,6 +162,7 @@ export const MiniChatWidget = () => {
     auth,
     selectedContactId,
     isOpen,
+    conversationReady: Boolean(selectedContact && conversationData?.conversation),
     activeData,
     refetchContacts,
     refetchActive,
@@ -168,6 +176,7 @@ export const MiniChatWidget = () => {
 
   // ID contacto -> selecciona chat activo y resetea formulario y filtro -> estado local
   const handleSelectContact = (contactId) => {
+    setSelectedSearchContact(searchContacts.find((contact) => contact.userId === contactId) || null);
     setSelectedContactId(contactId);
     setFeedback('');
     setForm({ content: '' });
@@ -203,7 +212,7 @@ export const MiniChatWidget = () => {
     setFeedback('');
     setAttachmentError('');
 
-    const clientMessageId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : '00000000-0000-4000-8000-000000000001';
+    const clientMessageId = createClientMessageId();
     const optimisticId = `optimistic-${clientMessageId}`;
     const optimisticMessage = {
       __typename: 'Message',
@@ -301,26 +310,7 @@ export const MiniChatWidget = () => {
     });
   };
 
-  const { displayActive, displayNew } = useMemo(() => {
-    if (!searchInput) {
-      return {
-        displayActive: [...activeContacts].sort((a, b) => new Date(b.lastMessageAt || 0) - new Date(a.lastMessageAt || 0)),
-        displayNew: [],
-      };
-    }
-
-    return {
-      displayActive: activeContacts.filter(c =>
-        `${c.firstName} ${c.lastName}`.toLowerCase().includes(searchInput) ||
-        c.role?.toLowerCase().includes(searchInput)
-      ).sort((a, b) => new Date(b.lastMessageAt || 0) - new Date(a.lastMessageAt || 0)),
-      displayNew: allContacts.filter(c =>
-        !activeContacts.some(ac => ac.userId === c.userId) &&
-        (`${c.firstName} ${c.lastName}`.toLowerCase().includes(searchInput) ||
-        c.role?.toLowerCase().includes(searchInput))
-      ),
-    };
-  }, [activeContacts, allContacts, searchInput]);
+  const { displayActive, displayNew } = groupChatContacts(activeContacts, searchInput, searchContacts);
 
   return (
     <div ref={widgetRef} className="fixed bottom-5 right-5 lg:right-80 z-50 flex flex-col items-end">
@@ -337,7 +327,10 @@ export const MiniChatWidget = () => {
             activeLoading={activeLoading}
             displayActive={displayActive}
             displayNew={displayNew}
-            searchMessagesLoading={searchMessagesLoading}
+            searchInput={searchInput}
+            searchContactsLoading={searchContactsLoading}
+            searchContactsError={searchContactsError}
+            searchMessagesLoading={searchInput !== debouncedInput || searchMessagesLoading}
             searchedMessages={searchedMessages}
             handleSelectContact={handleSelectContact}
             selectedContactId={selectedContactId}
@@ -373,14 +366,13 @@ export const MiniChatWidget = () => {
       {/* Floating Toggle Button */}
       <button
         onClick={toggleWidget}
-        className="group relative flex h-14 w-14 items-center justify-center rounded-2xl border border-blue-300/20 bg-blue-600 text-white shadow-[0_18px_45px_rgba(37,99,235,0.35)] transition hover:-translate-y-0.5 hover:bg-blue-500 hover:shadow-[0_22px_55px_rgba(37,99,235,0.45)] active:scale-95"
+        className="group relative flex h-14 w-14 items-center justify-center rounded-2xl border border-blue-300/20 bg-blue-700 text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700 dark:focus-visible:outline-cyan-300 shadow-[0_18px_45px_rgba(37,99,235,0.35)] transition hover:-translate-y-0.5 hover:bg-blue-800 hover:shadow-[0_22px_55px_rgba(37,99,235,0.45)] active:scale-95"
         aria-label={isOpen ? 'Cerrar chat' : totalUnreadCount > 0 ? `Abrir chat, ${totalUnreadCount} mensajes sin leer` : 'Abrir chat'}
       >
-        <i className={`fa-solid fa-comment-dots text-xl transition duration-300 ${isOpen ? 'scale-0 opacity-0 absolute' : 'scale-100 opacity-100'}`}></i>
-        <i className={`fa-solid fa-xmark text-xl transition duration-300 ${isOpen ? 'scale-100 opacity-100' : 'scale-0 opacity-0 absolute'}`}></i>
+        <i aria-hidden="true" className={`fa-solid text-xl ${isOpen ? 'fa-xmark' : 'fa-comment-dots'}`} />
         
         {totalUnreadCount > 0 && !isOpen && (
-          <span aria-hidden="true" className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[10px] font-bold">
+          <span aria-hidden="true" className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-red-700 px-1 text-[10px] font-bold">
             {totalUnreadCount > 9 ? '+9' : totalUnreadCount}
           </span>
         )}

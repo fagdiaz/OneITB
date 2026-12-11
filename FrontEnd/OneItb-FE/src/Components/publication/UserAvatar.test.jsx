@@ -58,11 +58,11 @@ describe('UserAvatar Component and Helpers', () => {
 
   describe('Participation Badges', () => {
     it('returns empty array when thresholds are not met', () => {
-      expect(getParticipationBadges({ totalPosts: 5, totalComments: 10, totalLikesReceived: 20 })).toEqual([]);
+      expect(getParticipationBadges({ totalPosts: 0, totalComments: 2, totalLikesReceived: 4 })).toEqual([]);
     });
 
     it('assigns badges when thresholds are met', () => {
-      const badges = getParticipationBadges({ totalPosts: 12, totalComments: 25, totalLikesReceived: 30 });
+      const badges = getParticipationBadges({ totalPosts: 1, totalComments: 3, totalLikesReceived: 5 });
       expect(badges.map((b) => b.label)).toEqual(['Publicador', 'Conversador', 'Valorado']);
     });
 
@@ -73,7 +73,7 @@ describe('UserAvatar Component and Helpers', () => {
 
     it('renders badge icons when user has badges', () => {
       render(<ParticipationBadges user={{ totalPosts: 15 }} />);
-      expect(screen.getByTitle('Publicador')).toBeInTheDocument();
+      expect(screen.getByTitle('Publicador · Rango Plata')).toBeInTheDocument();
     });
   });
 

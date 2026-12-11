@@ -1,5 +1,16 @@
 import { gql } from '@apollo/client';
 
+// Entorno del navegador -> genera un UUID aun sin randomUUID -> clave idempotente por envío
+export const createClientMessageId = () => {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+};
+
 export const MESSAGE_FRAGMENT = gql`
   fragment CachedMessage on Message {
     id
@@ -51,7 +62,7 @@ export const appendMessageToConversation = (cache, otherUserId, message, optimis
     id: 'ROOT_QUERY',
     fields: {
       conversation(existingConnection, { readField, storeFieldName }) {
-        if (!existingConnection || !storeFieldName.includes(otherUserId)) {
+        if (!existingConnection || !storeFieldName.includes(JSON.stringify(otherUserId))) {
           return existingConnection;
         }
 
@@ -72,7 +83,8 @@ export const appendMessageToConversation = (cache, otherUserId, message, optimis
 
         return {
           ...existingConnection,
-          nodes: [messageReference, ...withoutOptimistic],
+          nodes: [messageReference, ...withoutOptimistic].sort((left, right) =>
+            Date.parse(readField('sentAt', right)) - Date.parse(readField('sentAt', left))),
         };
       },
     },
@@ -80,6 +92,25 @@ export const appendMessageToConversation = (cache, otherUserId, message, optimis
 
   return isNewMessage;
 };
+
+const MESSAGE_STATE_FRAGMENT = gql`
+  fragment CachedMessageState on Message {
+    id
+    isRead
+  }
+`;
+
+// Evento WS -> comprueba si Apollo ya conoce el ID -> descarta reenvíos de mensajes
+export const hasCachedMessage = (cache, message) => Boolean(cache.readFragment({
+  id: cache.identify({ __typename: 'Message', id: message.id }),
+  fragment: MESSAGE_STATE_FRAGMENT,
+}));
+
+// Contacto y evento -> determina si suma al badge -> mensaje nuevo, entrante y sin leer
+export const addsUnreadMessage = (message, currentUserId, isSelected, isNewMessage) => (
+  message.receiverId === currentUserId && message.senderId !== currentUserId
+  && !message.isRead && !isSelected && isNewMessage
+);
 
 // Apollo cache + mensaje -> actualiza lastMessageAt y unreadCount del contacto -> caché
 export const updateContactCache = (
@@ -90,6 +121,25 @@ export const updateContactCache = (
   isSelected,
   isNewMessage = true,
 ) => {
+  const increment = addsUnreadMessage(message, currentUserId, isSelected, isNewMessage);
+
+  // Contactos de cualquier consulta -> actualiza solo el interlocutor del evento -> filas
+  const updateContacts = (contacts, readField, active = false) => contacts.map((contact) => {
+    const contactId = active ? readField('id', readField('contact', contact)) : readField('userId', contact);
+    if (contactId !== otherUserId) return contact;
+
+    const currentLastAt = readField('lastMessageAt', contact);
+    const isNewer = !currentLastAt
+      || new Date(message.sentAt).getTime() >= new Date(currentLastAt).getTime();
+    const previewField = active ? 'lastMessage' : 'lastMessageContent';
+    return {
+      ...contact,
+      lastMessageAt: isNewer ? message.sentAt : currentLastAt,
+      [previewField]: isNewer ? message.content || 'Adjunto' : readField(previewField, contact),
+      unreadCount: (readField('unreadCount', contact) || 0) + Number(increment),
+    };
+  });
+
   cache.modify({
     id: 'ROOT_QUERY',
     fields: {
@@ -98,31 +148,38 @@ export const updateContactCache = (
 
         return {
           ...existingConnection,
-          nodes: (existingConnection.nodes || []).map((contact) => {
-            if (readField('userId', contact) !== otherUserId) return contact;
-
-            const incoming = message.receiverId === currentUserId;
-            const currentUnread = readField('unreadCount', contact) || 0;
-            const currentLastAt = readField('lastMessageAt', contact);
-            const isNewer = !currentLastAt
-              || new Date(message.sentAt).getTime() >= new Date(currentLastAt).getTime();
-
-            return {
-              ...contact,
-              lastMessageAt: isNewer ? message.sentAt : currentLastAt,
-              unreadCount: incoming && !isSelected && isNewMessage
-                ? currentUnread + 1
-                : currentUnread,
-            };
-          }),
+          nodes: updateContacts(existingConnection.nodes || [], readField),
         };
+      },
+      searchChatContacts(contacts, { readField }) {
+        return updateContacts(contacts, readField);
+      },
+      activeConversations(existingConnection, { readField }) {
+        return { ...existingConnection, nodes: updateContacts(existingConnection.nodes || [], readField, true) };
+      },
+      unreadMessagesCount(total) {
+        return total + Number(increment);
       },
     },
   });
 };
 
-// Apollo cache + conversación -> resetea unreadCount y marca isRead=true -> caché
-export const clearConversationUnread = (cache, otherUserId, currentUserId) => {
+// Lectura confirmada -> resta solo lo contado para el interlocutor -> caché y señal de reconciliación
+export const clearConversationUnread = (cache, otherUserId, currentUserId, markedCount) => {
+  if (!markedCount) return false;
+
+  let countedReads = 0;
+  // Filas cacheadas -> resta como máximo los mensajes confirmados de este contacto -> filas
+  const clearContacts = (contacts, readField, active = false) => contacts.map((contact) => {
+    const contactId = active ? readField('id', readField('contact', contact)) : readField('userId', contact);
+    if (contactId !== otherUserId) return contact;
+
+    const unreadCount = readField('unreadCount', contact) || 0;
+    const cleared = Math.min(unreadCount, markedCount);
+    countedReads = Math.max(countedReads, cleared);
+    return cleared ? { ...contact, unreadCount: unreadCount - cleared } : contact;
+  });
+
   cache.modify({
     id: 'ROOT_QUERY',
     fields: {
@@ -130,48 +187,44 @@ export const clearConversationUnread = (cache, otherUserId, currentUserId) => {
         if (!existingConnection) return existingConnection;
         return {
           ...existingConnection,
-          nodes: (existingConnection.nodes || []).map((contact) => (
-            readField('userId', contact) === otherUserId
-              ? { ...contact, unreadCount: 0 }
-              : contact
-          )),
+          nodes: clearContacts(existingConnection.nodes || [], readField),
         };
       },
+      searchChatContacts(contacts, { readField }) {
+        return clearContacts(contacts, readField);
+      },
+      activeConversations(existingConnection, { readField }) {
+        return { ...existingConnection, nodes: clearContacts(existingConnection.nodes || [], readField, true) };
+      },
       conversation(existingConnection, { readField, storeFieldName }) {
-        if (!existingConnection || !storeFieldName.includes(otherUserId)) {
+        if (!existingConnection || !storeFieldName.includes(JSON.stringify(otherUserId))) {
           return existingConnection;
         }
 
         const nodes = existingConnection.nodes || [];
-        nodes.forEach((reference) => {
-          if (
-            readField('senderId', reference) === otherUserId
-            && readField('receiverId', reference) === currentUserId
-          ) {
-            const id = readField('id', reference);
-            if (id) {
-              cache.modify({
-                id: cache.identify({ __typename: 'Message', id }),
-                fields: {
-                  isRead() {
-                    return true;
-                  },
-                },
-              });
-            }
-          }
-        });
-
+        const readNodes = new Set([...nodes].reverse().filter((message) => (
+          readField('senderId', message) === otherUserId
+          && readField('receiverId', message) === currentUserId
+          && !readField('isRead', message)
+        )).slice(0, markedCount));
         return {
           ...existingConnection,
-          nodes: nodes.map((message) => (
-            readField('senderId', message) === otherUserId
-            && readField('receiverId', message) === currentUserId
-              ? { ...message, isRead: true }
-              : message
-          )),
+          nodes: nodes.map((message) => {
+            if (!readNodes.has(message)) return message;
+            if (!message.__ref) return { ...message, isRead: true };
+            cache.modify({ id: message.__ref, fields: { isRead: () => true } });
+            return message;
+          }),
         };
       },
     },
   });
+
+  cache.modify({
+    id: 'ROOT_QUERY',
+    fields: { unreadMessagesCount: (total) => Math.max(0, total - countedReads) },
+  });
+
+  // Un mensaje activo puede estar leído en el servidor sin haber sumado al badge local.
+  return countedReads !== markedCount;
 };

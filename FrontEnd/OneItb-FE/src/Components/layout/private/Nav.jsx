@@ -1,11 +1,11 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useQuery, useSubscription } from '@apollo/client';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import useAuth from '../../../hooks/useAuth';
 import { NotificationBell } from '../../notifications/NotificationBell';
 import { useTheme } from '../../../context/ThemeContext';
 import { GET_USER_PROFILE } from '../../../data/graphql/queries/getUserProfile';
-import { GET_MESSAGING_CONTACTS } from '../../../data/graphql/chat';
+import { GET_UNREAD_MESSAGES_COUNT } from '../../../data/graphql/chat';
 import { JOB_OFFER_CREATED } from '../../../data/graphql/jobs';
 import { apiBaseUrl } from '../../../utils/uploadFile';
 import { EMPLOYER_REQUEST_NAVIGATION } from '../../jobs/employerNavigation';
@@ -47,30 +47,36 @@ const getInitials = (name = 'Usuario') => name
   .join('') || 'U';
 
 // Conteo en ítem -> formatea badge compacto o flotante -> indica novedades sin leer.
-const NavigationBadge = ({ item, compact = false }) => {
+const NavigationBadge = ({ item, badgeId, compact = false }) => {
   const value = formatNavigationBadge(item.badge);
   if (!value) return null;
 
   return (
-    <span
-      aria-label={item.badgeLabel}
-      className={compact
-        ? 'ml-auto rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-black text-white'
-        : 'absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full border border-white/60 bg-red-500 px-1 text-[10px] font-black leading-none text-white shadow-sm'}
-    >
-      {value}
-    </span>
+    <>
+      <span id={badgeId} className="sr-only">{item.badgeLabel}</span>
+      <span
+        aria-hidden="true"
+        className={compact
+          ? 'ml-auto rounded-full bg-red-700 px-2 py-0.5 text-[10px] font-black text-white'
+          : 'absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full border border-white/60 bg-red-700 px-1 text-[10px] font-black leading-none text-white shadow-sm'}
+      >
+        {value}
+      </span>
+    </>
   );
 };
 
 // Ítem de navegación y ruta actual -> marca estado activo -> renderiza NavLink con badge.
 const NavigationItem = ({ item, pathname, compact = false, onNavigate }) => {
   const active = isNavigationItemActive(item, pathname);
+  const badgeId = useId();
   return (
     <NavLink
       to={item.to}
       end={item.exact}
       role={compact ? 'menuitem' : undefined}
+      aria-label={item.label}
+      aria-describedby={item.badge > 0 ? badgeId : undefined}
       onClick={onNavigate}
       className={compact
         ? `${MENU_LINK_BASE} ${active ? MENU_LINK_ACTIVE : MENU_LINK_INACTIVE}`
@@ -81,7 +87,7 @@ const NavigationItem = ({ item, pathname, compact = false, onNavigate }) => {
         className={`${item.icon} ${compact ? 'w-4 text-xs text-blue-200' : 'text-xs'}`}
       />
       <span>{item.label}</span>
-      <NavigationBadge item={item} compact={compact} />
+      <NavigationBadge item={item} badgeId={badgeId} compact={compact} />
     </NavLink>
   );
 };
@@ -99,6 +105,7 @@ export const Nav = () => {
   const overflowRef = useRef(null);
   const overflowButtonRef = useRef(null);
   const lastJobOfferIdRef = useRef(null);
+  const lastUnreadPathRef = useRef(location.pathname);
   const isDark = theme === 'dark';
   const safeAuth = auth ?? {};
   const isAuthenticatedUser = Boolean(isAuthenticated && token && safeAuth?.id);
@@ -108,14 +115,20 @@ export const Nav = () => {
     fetchPolicy: 'cache-and-network',
     nextFetchPolicy: 'cache-first',
   });
-  const { data: messagingData } = useQuery(GET_MESSAGING_CONTACTS, {
-    variables: { first: 50 },
+  const { data: unreadMessagesData, refetch: refetchUnreadMessages } = useQuery(GET_UNREAD_MESSAGES_COUNT, {
     skip: !isAuthenticatedUser,
     fetchPolicy: 'cache-and-network',
   });
   const { data: jobOfferSubscriptionData } = useSubscription(JOB_OFFER_CREATED, {
     skip: !isAuthenticatedUser,
   });
+
+  // Navegación autenticada -> actualiza el contador aunque el encabezado siga montado -> badge
+  useEffect(() => {
+    const changedPath = lastUnreadPathRef.current !== location.pathname;
+    lastUnreadPathRef.current = location.pathname;
+    if (changedPath && isAuthenticatedUser) refetchUnreadMessages().catch(() => {});
+  }, [isAuthenticatedUser, location.pathname, refetchUnreadMessages]);
 
   const hasSessionProfile = Boolean(
     isAuthenticatedUser
@@ -127,8 +140,7 @@ export const Nav = () => {
   const currentUser = sessionProfile || safeAuth;
   const currentName = currentUser?.fullName || safeAuth?.fullName || safeAuth?.username || 'Usuario';
   const resolvedAvatarUrl = resolveAssetUrl(currentUser?.avatarUrl || safeAuth?.avatarUrl);
-  const unreadMessageCount = (messagingData?.messagingContacts?.nodes || [])
-    .reduce((total, contact) => total + (contact.unreadCount || 0), 0);
+  const unreadMessageCount = unreadMessagesData?.unreadMessagesCount ?? 0;
   const navigationItems = useMemo(
     () => buildNavigationItems({
       role: safeAuth?.role,
@@ -228,15 +240,18 @@ export const Nav = () => {
                   aria-expanded={overflowOpen}
                   aria-haspopup="menu"
                   aria-controls="navigation-overflow-menu"
+                  aria-describedby={overflowBadgeCount > 0 && !overflowOpen ? 'navigation-overflow-badge' : undefined}
                 >
                   <i aria-hidden="true" className={`fa-solid ${overflowOpen ? 'fa-xmark' : 'fa-ellipsis'} text-sm`} />
                   {overflowBadgeCount > 0 && !overflowOpen && (
-                    <span
-                      aria-label={`${overflowBadgeCount} novedades en opciones de navegación`}
-                      className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full border border-slate-950 bg-red-500 px-1 text-[9px] font-black leading-none text-white shadow-sm"
-                    >
-                      {formatNavigationBadge(overflowBadgeCount)}
-                    </span>
+                    <>
+                      <span id="navigation-overflow-badge" className="sr-only">
+                        {overflowBadgeCount} novedades en opciones de navegación
+                      </span>
+                      <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full border border-slate-950 bg-red-700 px-1 text-[9px] font-black leading-none text-white shadow-sm">
+                        {formatNavigationBadge(overflowBadgeCount)}
+                      </span>
+                    </>
                   )}
                 </button>
 
@@ -280,19 +295,31 @@ export const Nav = () => {
       ) : (
         <>
           <div className="min-w-0 flex-1" />
+          <button
+            type="button"
+            role="switch"
+            aria-label={(isDark ? 'Tech Noir' : 'Clean Tech') + ' / Modo oscuro'}
+            aria-checked={isDark}
+            onClick={toggleTheme}
+            className="theme-toggle-track inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-slate-400 bg-slate-800 px-3 text-sm font-semibold text-slate-100 hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 dark:border-blue-300 dark:bg-slate-900 dark:text-blue-100 dark:hover:bg-slate-700"
+          >
+            <i aria-hidden="true" className={`fa-solid ${isDark ? 'fa-moon' : 'fa-sun'}`} />
+            {isDark ? 'Tech Noir' : 'Clean Tech'}
+          </button>
           <div ref={overflowRef} className="relative md:hidden">
             <button
               ref={overflowButtonRef}
               type="button"
               onClick={() => setOverflowOpen((current) => !current)}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-200 transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+              className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-400 bg-white/5 text-slate-200 transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
               aria-label={overflowOpen ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'}
               aria-expanded={overflowOpen}
+              aria-controls={overflowOpen ? 'public-navigation-menu' : undefined}
             >
               <i aria-hidden="true" className={`fa-solid ${overflowOpen ? 'fa-xmark' : 'fa-bars'} text-sm`} />
             </button>
             {overflowOpen && (
-              <div className="absolute right-0 top-[calc(100%+12px)] z-[80] w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl border border-white/10 bg-slate-800/96 p-2 shadow-[0_24px_70px_rgba(15,23,42,0.38)] backdrop-blur-xl">
+              <div id="public-navigation-menu" className="absolute right-0 top-[calc(100%+12px)] z-[80] w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl border border-white/10 bg-slate-800/96 p-2 shadow-[0_24px_70px_rgba(15,23,42,0.38)] backdrop-blur-xl">
                 <div className="grid gap-1">
                   <NavLink to={EMPLOYER_REQUEST_NAVIGATION.path} onClick={() => setOverflowOpen(false)} className={MENU_LINK_INACTIVE + ' ' + MENU_LINK_BASE}>
                     <i aria-hidden="true" className="fa-solid fa-building w-4 text-xs text-cyan-200" />
@@ -315,7 +342,7 @@ export const Nav = () => {
               {EMPLOYER_REQUEST_NAVIGATION.shortLabel}
             </Link>
             <Link to="/login" className={`${NAV_BASE} ${NAV_INACTIVE}`}>Iniciar Sesión</Link>
-            <Link to="/register" className="rounded-lg border border-transparent bg-blue-600 px-4 py-1.5 text-sm font-medium text-white shadow-sm transition hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300">Registrarse</Link>
+            <Link to="/register" className="rounded-lg border border-transparent bg-blue-700 px-4 py-1.5 text-sm font-medium text-white shadow-sm transition hover:bg-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300">Registrarse</Link>
           </div>
         </>
       )}
@@ -356,9 +383,23 @@ export const Nav = () => {
                 <li><NavLink to="/profile" onClick={() => setDropdownOpen(false)} className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-white/[0.05]"><i aria-hidden="true" className="fa-solid fa-user w-4 text-blue-300" />Mi Perfil</NavLink></li>
                 <li><NavLink to="/profile/edit" onClick={() => setDropdownOpen(false)} className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-white/[0.05]"><i aria-hidden="true" className="fa-solid fa-pen-to-square w-4 text-blue-300" />Editar Perfil</NavLink></li>
                 <li>
-                  <button type="button" onClick={toggleTheme} className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-white/[0.05]">
-                    <span className="flex items-center gap-3"><i aria-hidden="true" className={`fa-solid ${isDark ? 'fa-moon' : 'fa-sun'} w-4 ${isDark ? 'text-blue-300' : 'text-amber-500'}`} /><span>{isDark ? 'Tech Noir' : 'Clean Tech'}</span></span>
-                    <span aria-hidden="true" className={`relative inline-flex h-6 w-11 items-center rounded-full border transition ${isDark ? 'border-blue-300/30 bg-blue-500/20' : 'border-amber-200 bg-amber-50'}`}><span className={`inline-flex h-5 w-5 items-center justify-center rounded-full shadow-sm transition ${isDark ? 'translate-x-5 bg-blue-300 text-slate-950' : 'translate-x-0.5 bg-white text-amber-500'}`}><i className={`fa-solid ${isDark ? 'fa-moon' : 'fa-sun'} text-[10px]`} /></span></span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-label={(isDark ? 'Tech Noir' : 'Clean Tech') + ' / Modo oscuro'}
+                    aria-checked={isDark}
+                    onClick={toggleTheme}
+                    className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 dark:text-slate-200 dark:hover:bg-white/[0.05] dark:focus-visible:outline-blue-300"
+                  >
+                    <span className="flex items-center gap-3">
+                      <i aria-hidden="true" className={`fa-solid ${isDark ? 'fa-moon' : 'fa-sun'} w-4 ${isDark ? 'text-blue-300' : 'text-amber-700'}`} />
+                      <span>{isDark ? 'Tech Noir' : 'Clean Tech'}</span>
+                    </span>
+                    <span aria-hidden="true" className={`theme-toggle-track relative inline-flex h-6 w-11 items-center rounded-full border ${isDark ? 'border-blue-300/70 bg-blue-500/20' : 'border-amber-700 bg-amber-50'}`}>
+                      <span className={`theme-toggle-thumb inline-flex h-5 w-5 items-center justify-center rounded-full shadow-sm ${isDark ? 'translate-x-5 bg-blue-300 text-slate-950' : 'translate-x-0.5 bg-white text-amber-700'}`}>
+                        <i className={`fa-solid ${isDark ? 'fa-moon' : 'fa-sun'} text-[10px]`} />
+                      </span>
+                    </span>
                   </button>
                 </li>
                 <li className="my-1 border-t border-slate-200 dark:border-white/10" />

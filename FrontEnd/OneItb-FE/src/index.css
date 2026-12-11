@@ -71,23 +71,24 @@ body::before {
   mix-blend-mode: soft-light;
 }
 
-html.theme-transitioning,
-html.theme-transitioning body,
-html.theme-transitioning body::before,
-html.theme-transitioning #root,
-html.theme-transitioning #root * {
-  transition-duration: 1300ms !important;
-  transition-property: background-color, border-color, color, box-shadow, filter, opacity !important;
-  transition-timing-function: ease-in-out !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html.theme-transitioning,
+/* Tema activo -> transiciona los colores de las superficies y el control -> interfaz. */
+@media screen and (prefers-reduced-motion: no-preference) {
   html.theme-transitioning body,
-  html.theme-transitioning body::before,
-  html.theme-transitioning #root,
-  html.theme-transitioning #root * {
-    transition-duration: 0ms !important;
+  html.theme-transitioning :where([class*="dark:bg-"], [class*="dark:border-"], [class*="dark:text-"], [class*="dark:fill-"], [class*="dark:stroke-"]),
+  .theme-toggle-track,
+  .theme-toggle-thumb {
+    transition-property: background-color, color, border-color, fill, stroke;
+    transition-duration: 260ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: 0ms;
+  }
+
+  .theme-toggle-thumb {
+    transition-property: translate, background-color, color;
+  }
+
+  .landing-spotlight {
+    transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
@@ -169,14 +170,6 @@ html.theme-transitioning #root * {
 
 /* ATS-friendly, content-driven print flow. */
 @media print {
-  html.theme-transitioning,
-  html.theme-transitioning body,
-  html.theme-transitioning body::before,
-  html.theme-transitioning #root,
-  html.theme-transitioning #root * {
-    transition-duration: 0ms !important;
-  }
-
   @page {
     size: A4;
     margin: 12mm;

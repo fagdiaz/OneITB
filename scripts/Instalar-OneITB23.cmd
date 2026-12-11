@@ -1,5 +1,5 @@
 @echo off
-title OneITB23 - Instalador y Puesta en Marcha
+title OneITB - Instalador y Puesta en Marcha
 setlocal
 
 set "START_SCRIPT=%~dp0start-workstation.ps1"
@@ -17,11 +17,11 @@ set "EXIT_CODE=%ERRORLEVEL%"
 
 if "%EXIT_CODE%"=="3010" (
     echo.
-    echo [OneITB23] Reinicio de Windows requerido. Reinicie para continuar.
+    echo [OneITB] Reinicio de Windows requerido. Reinicie para continuar.
     pause
 ) else if not "%EXIT_CODE%"=="0" (
     echo.
-    echo [OneITB23] El proceso finalizo con codigo %EXIT_CODE%.
+    echo [OneITB] El proceso finalizo con codigo %EXIT_CODE%.
     pause
 )
 

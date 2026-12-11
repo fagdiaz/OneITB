@@ -157,6 +157,27 @@ describe('CvEditorProfile lifecycle', () => {
     vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
   });
 
+  it('shows phone privacy without changing the editable CV number', async () => {
+    mocks.profileResult = {
+      data: { me: currentProfile({ isPhonePublic: false }) },
+      loading: false,
+      error: undefined,
+      refetch: mocks.refetchProfile,
+    };
+    mocks.careersResult = {
+      data: { careers: [] },
+      loading: false,
+      error: undefined,
+      refetch: mocks.refetchCareers,
+    };
+
+    render(<CvEditorProfile />);
+
+    const phone = await screen.findByRole('textbox', { name: /Teléfono/ });
+    expect(phone).toHaveValue('1122334455');
+    expect(phone.closest('label')).toHaveTextContent('Privado');
+  });
+
   it('shows a full skeleton and never renders provisional auth values', () => {
     render(<CvEditorProfile />);
 
@@ -357,62 +378,16 @@ describe('CvEditorProfile lifecycle', () => {
     );
   });
 
-  it('updates Apollo cache only when toggleProfilePrivacy succeeds', async () => {
+  it('keeps the profile privacy switch out of the CV editor', async () => {
     mocks.profileResult = {
-      data: { me: currentProfile({ isPublicProfile: true }) },
+      data: { me: currentProfile({ biography: 'Perfil completo' }) },
       loading: false,
       error: undefined,
       refetch: mocks.refetchProfile,
     };
-    mocks.cache.readQuery.mockReturnValue({ me: currentProfile({ isPublicProfile: true }) });
-    mocks.togglePrivacy.mockResolvedValue({
-      data: { toggleProfilePrivacy: { id: 'user-1', success: true } },
-    });
-
     render(<CvEditorProfile />);
     await screen.findByDisplayValue('Perfil completo');
-
-    const toggleButton = screen.getByRole('button', { name: 'Cambiar privacidad del perfil' });
-    expect(toggleButton).toHaveAttribute('aria-pressed', 'true');
-
-    fireEvent.click(toggleButton);
-
-    await waitFor(() => expect(mocks.togglePrivacy).toHaveBeenCalledWith({
-      variables: { isPublic: false },
-    }));
-    await waitFor(() => expect(mocks.cache.writeQuery).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: {
-          me: expect.objectContaining({ isPublicProfile: false }),
-        },
-      }),
-    ));
-    expect(toggleButton).toHaveAttribute('aria-pressed', 'false');
-  });
-
-  it('does not update Apollo cache and reverts state when toggleProfilePrivacy returns failure', async () => {
-    mocks.profileResult = {
-      data: { me: currentProfile({ isPublicProfile: true }) },
-      loading: false,
-      error: undefined,
-      refetch: mocks.refetchProfile,
-    };
-    mocks.cache.readQuery.mockReturnValue({ me: currentProfile({ isPublicProfile: true }) });
-    mocks.togglePrivacy.mockResolvedValue({
-      data: { toggleProfilePrivacy: { id: 'user-1', success: false } },
-    });
-
-    render(<CvEditorProfile />);
-    await screen.findByDisplayValue('Perfil completo');
-
-    const toggleButton = screen.getByRole('button', { name: 'Cambiar privacidad del perfil' });
-    expect(toggleButton).toHaveAttribute('aria-pressed', 'true');
-
-    fireEvent.click(toggleButton);
-
-    await waitFor(() => expect(mocks.togglePrivacy).toHaveBeenCalled());
-    expect(mocks.cache.writeQuery).not.toHaveBeenCalled();
-    await waitFor(() => expect(toggleButton).toHaveAttribute('aria-pressed', 'true'));
-    expect(await screen.findByText('No se pudo actualizar la privacidad del perfil.')).toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cambiar privacidad del perfil' })).not.toBeInTheDocument();
   });
 });

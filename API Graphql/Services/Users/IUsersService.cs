@@ -11,6 +11,7 @@ namespace OneITB.Core.Services.Interfaces
         Task<UserPayload> RegisterAsync(RegisterInput input, CancellationToken cancellationToken = default);
         Task<UpdateProfilePayload> UpdateProfileAsync(UpdateProfileInput input, CancellationToken cancellationToken = default);
         Task<UserPayload> ToggleProfilePrivacyAsync(Guid userId, bool isPublic, CancellationToken cancellationToken = default);
+        Task<User> TogglePhonePrivacyAsync(Guid userId, bool isPhonePublic, CancellationToken cancellationToken = default);
         Task<UserPayload> UpdateUserRoleAsync(
             Guid operatorUserId,
             Guid userId,

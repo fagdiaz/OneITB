@@ -71,6 +71,8 @@ namespace Services.Tests.Messaging
             Assert.Equal(string.Empty, message.Content);
             Assert.Single(message.Attachments);
             Assert.Equal("tp1.pdf", message.Attachments.First().FileName);
+            Assert.Equal(1, await service.GetUnreadMessagesCountAsync(ServiceTestData.TeacherUserId));
+            Assert.Empty(context.Notifications);
 
             var persistedUpload = await context.PrivateUploads.FindAsync(upload.Id);
             Assert.True(persistedUpload!.IsConsumed);
@@ -217,6 +219,25 @@ namespace Services.Tests.Messaging
             Assert.Equal(first.Id, second.Id);
             Assert.Equal(1, await context.Messages.CountAsync(m => m.ClientMessageId == clientMessageId));
             Assert.Equal(1, await context.MessageAttachments.CountAsync(a => a.MessageId == first.Id));
+        }
+
+        [Fact]
+        public async Task SendPrivateMessage_RejectsReuseOfClientIdForDifferentText()
+        {
+            using var context = ServiceTestData.CreateContext();
+            await ServiceTestData.SeedAcademicGraphAsync(context);
+            var service = CreateService(context);
+            var clientMessageId = Guid.NewGuid();
+
+            var original = await service.SendPrivateMessageAsync(ServiceTestData.StudentUserId,
+                ServiceTestData.TeacherUserId, clientMessageId, "First", Array.Empty<Guid>());
+            await Assert.ThrowsAsync<ArgumentException>(() => service.SendPrivateMessageAsync(
+                ServiceTestData.StudentUserId, ServiceTestData.TeacherUserId, clientMessageId,
+                "Different", Array.Empty<Guid>()));
+
+            var persisted = await context.Messages.SingleAsync(message => message.ClientMessageId == clientMessageId);
+            Assert.Equal(original.Id, persisted.Id);
+            Assert.Equal("First", persisted.Content);
         }
 
         [Fact]

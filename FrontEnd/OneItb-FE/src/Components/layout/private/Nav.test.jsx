@@ -12,7 +12,8 @@ const authState = vi.hoisted(() => ({
     sessionVersion: 1,
   },
 }));
-const layoutState = vi.hoisted(() => ({ visibleCount: 3 }));
+const layoutState = vi.hoisted(() => ({ visibleCount: 3, unreadMessagesCount: 3 }));
+const refetchUnreadMessages = vi.hoisted(() => vi.fn().mockResolvedValue({}));
 
 vi.mock('../../../hooks/useAuth', () => ({ default: () => authState.value }));
 vi.mock('../../../context/ThemeContext', () => ({
@@ -38,17 +39,8 @@ vi.mock('@apollo/client', async (importOriginal) => {
       if (operationName === 'GetUserProfile') {
         return { data: { me: { id: 'user-1', fullName: 'Usuario Demo', avatarUrl: null } } };
       }
-      if (operationName === 'MessagingContacts') {
-        return {
-          data: {
-            messagingContacts: {
-              nodes: [
-                { id: 'contact-1', unreadCount: 2 },
-                { id: 'contact-2', unreadCount: 1 },
-              ],
-            },
-          },
-        };
+      if (operationName === 'UnreadMessagesCount') {
+        return { data: { unreadMessagesCount: layoutState.unreadMessagesCount }, refetch: refetchUnreadMessages };
       }
       return { data: undefined };
     }),
@@ -65,6 +57,8 @@ describe('Nav', () => {
       sessionVersion: 1,
     };
     layoutState.visibleCount = 3;
+    layoutState.unreadMessagesCount = 3;
+    refetchUnreadMessages.mockClear();
   });
 
   it('shows every Student destination directly when it fits', () => {
@@ -74,7 +68,30 @@ describe('Nav', () => {
     expect(screen.getByRole('link', { name: 'Académico' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Empleos' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /más opciones de navegación/i })).not.toBeInTheDocument();
-    expect(screen.getByLabelText('3 mensajes sin leer')).toHaveTextContent('3');
+    const messages = screen.getByRole('link', { name: 'Mensajes' });
+    expect(messages).toHaveAccessibleDescription('3 mensajes sin leer');
+    expect(messages).toHaveTextContent('3');
+  });
+
+  it('exposes the global chat unread count in the compact menu', () => {
+    layoutState.visibleCount = 0;
+    layoutState.unreadMessagesCount = 12;
+    render(<MemoryRouter initialEntries={['/feed']}><Nav /></MemoryRouter>);
+
+    const menuToggle = screen.getByRole('button', { name: 'Abrir más opciones de navegación' });
+    expect(menuToggle).toHaveAccessibleDescription('12 novedades en opciones de navegación');
+    fireEvent.click(menuToggle);
+    const messages = screen.getByRole('menuitem', { name: 'Mensajes' });
+    expect(messages).toHaveAccessibleDescription('12 mensajes sin leer');
+    expect(messages).toHaveTextContent('9+');
+  });
+
+  it('does not show a chat badge when no messages are unread', () => {
+    layoutState.unreadMessagesCount = 0;
+    render(<MemoryRouter initialEntries={['/feed']}><Nav /></MemoryRouter>);
+
+    expect(screen.getByRole('link', { name: 'Mensajes' })).toHaveTextContent(/^Mensajes$/);
+    expect(screen.queryByText(/mensajes sin leer/i)).not.toBeInTheDocument();
   });
 
   it('moves only the non-fitting suffix into one accessible overflow menu', () => {

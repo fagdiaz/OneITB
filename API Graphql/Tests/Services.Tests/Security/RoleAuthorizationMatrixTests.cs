@@ -162,6 +162,51 @@ public sealed class RoleAuthorizationMatrixTests
         Assert.Equal(before, await fixture.SnapshotAsync());
     }
 
+    [Theory]
+    [InlineData("Empleador")]
+    [InlineData("Administrador")]
+    public async Task JobOfferManagement_RequiresOwnershipAndKeepsApplicationsAfterClose(string role)
+    {
+        await using var fixture = await Fixture.CreateAsync(role);
+
+        async Task<JsonDocument> RunAsync(string document)
+        {
+            await using var result = await fixture.Executor.ExecuteAsync(OperationRequestBuilder.New()
+                .SetDocument(document).SetUser(fixture.Principal).Build());
+            return JsonDocument.Parse(result.ToJson());
+        }
+
+        string Edit(Guid id) => $$"""
+            mutation {
+              r: updateJobOffer(jobOfferId: "{{id}}", title: " Oferta corregida ",
+                company: "Empresa", description: "Descripción", location: "Remoto") { id title }
+            }
+            """;
+        string Close(Guid id) => $$"""mutation { r: closeJobOffer(jobOfferId: "{{id}}") { id isActive } }""";
+
+        using var deniedEdit = await RunAsync(Edit(OtherOffer));
+        using var deniedClose = await RunAsync(Close(OtherOffer));
+        AssertNoProtectedValue(deniedEdit.RootElement);
+        AssertNoProtectedValue(deniedClose.RootElement);
+        Assert.Equal("USER_ERROR", deniedEdit.RootElement.GetProperty("errors")[0].GetProperty("extensions").GetProperty("code").GetString());
+        Assert.Equal("USER_ERROR", deniedClose.RootElement.GetProperty("errors")[0].GetProperty("extensions").GetProperty("code").GetString());
+
+        using var edit = await RunAsync(Edit(OwnOffer));
+        Assert.False(edit.RootElement.TryGetProperty("errors", out _), edit.RootElement.GetRawText());
+        Assert.Equal("Oferta corregida", edit.RootElement.GetProperty("data").GetProperty("r").GetProperty("title").GetString());
+
+        using var close = await RunAsync(Close(OwnOffer));
+        Assert.False(close.RootElement.TryGetProperty("errors", out _), close.RootElement.GetRawText());
+        Assert.False(close.RootElement.GetProperty("data").GetProperty("r").GetProperty("isActive").GetBoolean());
+        Assert.Single(await fixture.Context.JobApplications.AsNoTracking().Where(row => row.JobOfferId == OwnOffer).ToListAsync());
+        Assert.DoesNotContain(await fixture.Jobs.GetJobOffers(true, TargetId).ToListAsync(), row => row.Id == OwnOffer);
+        Assert.Contains(await fixture.Jobs.GetMyJobOffers(ActorId, role).ToListAsync(), row => row.Id == OwnOffer && !row.IsActive);
+
+        using var editClosed = await RunAsync(Edit(OwnOffer));
+        AssertNoProtectedValue(editClosed.RootElement);
+        Assert.Equal("USER_ERROR", editClosed.RootElement.GetProperty("errors")[0].GetProperty("extensions").GetProperty("code").GetString());
+    }
+
     private static void AssertDenial(IExecutionResult result, JsonElement root, string operation, string role)
     {
         Assert.True(root.TryGetProperty("errors", out var errors),

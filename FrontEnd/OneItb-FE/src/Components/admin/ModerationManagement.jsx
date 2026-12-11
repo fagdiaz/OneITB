@@ -10,6 +10,7 @@ export const ModerationManagement = () => {
   });
   const reports = data?.communityReports ?? [];
   const [view, setView] = useState('pending'); // 'pending' | 'history'
+  const [statusError, setStatusError] = useState(false);
 
   const pendingReports = useMemo(
     () => reports.filter((report) => report.status === 'Pending'),
@@ -25,6 +26,16 @@ export const ModerationManagement = () => {
     refetchQueries: [{ query: GET_COMMUNITY_REPORTS }],
     awaitRefetchQueries: true
   });
+
+  // Acción sobre el reporte -> guarda el estado y recarga la cola -> muestra fallos recuperables
+  const handleStatusChange = async (reportId, status) => {
+    setStatusError(false);
+    try {
+      await updateStatus({ variables: { reportId, status } });
+    } catch {
+      setStatusError(true);
+    }
+  };
 
   if (loading && reports.length === 0) {
     return <p className="p-8 text-center text-sm text-slate-500">Cargando reportes...</p>;
@@ -69,6 +80,12 @@ export const ModerationManagement = () => {
           </button>
         </div>
       </div>
+
+      {statusError && (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+          No se pudo confirmar el cambio de estado. Actualizá la cola y volvé a intentarlo.
+        </p>
+      )}
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/10 dark:bg-slate-900/70">
         <div className="overflow-x-auto">
@@ -127,18 +144,16 @@ export const ModerationManagement = () => {
                     {view === 'pending' ? (
                       <div className="flex justify-end gap-2">
                         <button
-                          onClick={async () => {
-                            await updateStatus({ variables: { reportId: report.id, status: 'Resolved' } });
-                          }}
+                          type="button"
+                          onClick={() => handleStatusChange(report.id, 'Resolved')}
                           disabled={updating}
                           className="rounded-lg bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-600 hover:bg-emerald-100 disabled:opacity-50"
                         >
                           Resolver
                         </button>
                         <button
-                          onClick={async () => {
-                            await updateStatus({ variables: { reportId: report.id, status: 'Rejected' } });
-                          }}
+                          type="button"
+                          onClick={() => handleStatusChange(report.id, 'Rejected')}
                           disabled={updating}
                           className="rounded-lg bg-red-50 px-3 py-1 text-xs font-medium text-red-600 hover:bg-red-100 disabled:opacity-50"
                         >

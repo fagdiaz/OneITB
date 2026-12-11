@@ -38,6 +38,7 @@ export const GlobalSearch = () => {
   const [selectedSubjectIds, setSelectedSubjectIds] = useState([]);
   const [allSubjectsSelected, setAllSubjectsSelected] = useState(true);
   const searchRef = useRef(null);
+  const triggerRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
   const safeAuth = auth ?? {};
@@ -89,9 +90,13 @@ export const GlobalSearch = () => {
   });
 
   const trimmedTerm = searchTerm.trim();
-  const { data: profilesData } = useQuery(SEARCH_PUBLIC_PROFILES, {
-    variables: { searchTerm: trimmedTerm, first: 5 },
-    skip: !isLoggedIn || trimmedTerm.length < 2,
+  const {
+    data: profilesData,
+    loading: profilesLoading,
+    error: profilesError,
+  } = useQuery(SEARCH_PUBLIC_PROFILES, {
+    variables: { searchTerm: trimmedTerm, first: 10 },
+    skip: !isLoggedIn || !isOpen || trimmedTerm.length < 2,
     fetchPolicy: 'cache-and-network',
   });
 
@@ -100,7 +105,7 @@ export const GlobalSearch = () => {
     if (effectiveCareerIds.length === 0) return allSubjects;
     return allSubjects.filter((subject) => effectiveCareerIds.includes(subject.career?.id));
   }, [effectiveCareerIds, subjectsData]);
-  const profileResults = profilesData?.searchPublicProfiles || [];
+  const profileResults = profilesData?.searchPublicProfiles;
   const matchingSubjects = useMemo(() => {
     if (trimmedTerm.length < 2) return [];
     const normalizedTerm = trimmedTerm.toLowerCase();
@@ -123,6 +128,7 @@ export const GlobalSearch = () => {
     const handleKeyDown = (event) => {
       if (event.key === 'Escape' && isOpen) {
         setIsOpen(false);
+        triggerRef.current?.focus();
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -245,6 +251,7 @@ export const GlobalSearch = () => {
   return (
     <div className="relative h-9 w-9 shrink-0" ref={searchRef}>
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setIsOpen((current) => !current)}
         className={[
@@ -262,14 +269,15 @@ export const GlobalSearch = () => {
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 top-full z-[70] mt-2 w-[min(420px,calc(100vw-2rem))] rounded-2xl border border-white/10 bg-slate-950/95 p-3 text-slate-100 shadow-[0_24px_70px_rgba(15,23,42,0.45)] backdrop-blur-xl">
+        <div className="absolute -left-12 top-full z-[70] mt-2 max-h-[calc(100dvh-4rem)] w-[min(420px,calc(100vw-1rem))] overflow-y-auto rounded-2xl border border-white/10 bg-slate-950 p-3 text-slate-100 shadow-[0_24px_70px_rgba(15,23,42,0.45)] sm:left-0">
           <form onSubmit={handleSearch} className="space-y-3">
-            <div className="flex h-10 items-center gap-2 rounded-full border border-blue-300/30 bg-white/10 px-3 ring-1 ring-blue-300/20">
+            <div className="flex h-10 items-center gap-2 rounded-full border border-blue-300/30 bg-white/10 px-3 ring-1 ring-blue-300/20 focus-within:ring-2 focus-within:ring-blue-300">
               <i className="fa-solid fa-magnifying-glass text-sm text-blue-200" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
+                aria-label="Buscar publicaciones o perfiles"
                 placeholder="Buscar publicaciones o perfiles..."
                 className="min-w-0 flex-1 bg-transparent text-sm font-medium text-white placeholder:text-slate-400 outline-none"
                 autoFocus
@@ -279,7 +287,7 @@ export const GlobalSearch = () => {
                   type="button"
                   onClick={handleClear}
                   className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-white/10 hover:text-white"
-                  aria-label="Limpiar busqueda"
+                  aria-label="Limpiar búsqueda"
                 >
                   <i className="fa-solid fa-xmark text-xs" />
                 </button>
@@ -418,35 +426,41 @@ export const GlobalSearch = () => {
                 <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">
                   Perfiles
                 </p>
-                <div className="mt-2 space-y-1.5">
-                  {profileResults.length === 0 ? (
-                    <p className="rounded-xl bg-white/[0.04] px-3 py-2 text-xs text-slate-500">
+                <div className="mt-2 max-h-64 space-y-1.5 overflow-y-auto">
+                  {profilesLoading ? (
+                    <p role="status" className="px-3 py-2 text-xs text-slate-300">Buscando perfiles…</p>
+                  ) : profilesError ? (
+                    <p role="alert" className="px-3 py-2 text-xs text-red-200">No se pudieron buscar perfiles.</p>
+                  ) : profileResults?.length === 0 ? (
+                    <p role="status" className="rounded-xl bg-white/[0.04] px-3 py-2 text-xs text-slate-300">
                       Sin perfiles coincidentes.
                     </p>
                   ) : (
-                    profileResults.map((profile) => {
+                    profileResults?.map((profile) => {
                       const avatarUrl = resolveAssetUrl(profile.avatarUrl);
                       return (
                         <button
                           key={profile.id}
                           type="button"
                           onClick={() => handleProfileNavigate(profile.id)}
-                          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-white/10"
+                          aria-label={profile.fullName}
+                          aria-describedby={`search-profile-details-${profile.id}`}
+                          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-white/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cyan-300"
                         >
                           {avatarUrl ? (
                             <img
                               src={avatarUrl}
-                              alt={`Avatar de ${profile.fullName}`}
+                              alt=""
                               className="h-9 w-9 rounded-full object-cover ring-1 ring-white/15"
                             />
                           ) : (
-                            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-800 text-xs font-black text-slate-200 ring-1 ring-white/10">
+                            <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-800 text-xs font-black text-slate-200 ring-1 ring-white/10">
                               {getInitials(profile.fullName)}
                             </span>
                           )}
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-bold text-white">{profile.fullName}</span>
-                            <span className="block truncate text-xs text-slate-400">
+                            <span id={`search-profile-details-${profile.id}`} className="block wrap-break-word text-xs text-slate-300">
                               {profile.canViewSensitiveProfile === false
                                 ? `${profile.role} - Perfil privado`
                                 : [profile.role, ...(profile.careers || []).slice(0, 1)].filter(Boolean).join(' - ')}
@@ -457,7 +471,7 @@ export const GlobalSearch = () => {
                               Privado
                             </span>
                           )}
-                          <i className="fa-solid fa-arrow-right text-xs text-slate-500" />
+                          <i aria-hidden="true" className="fa-solid fa-arrow-right text-xs text-slate-400" />
                         </button>
                       );
                     })
@@ -471,7 +485,7 @@ export const GlobalSearch = () => {
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-500"
             >
               <i className="fa-solid fa-newspaper text-xs" />
-              Realizar busqueda
+              Buscar publicaciones
             </button>
           </form>
         </div>

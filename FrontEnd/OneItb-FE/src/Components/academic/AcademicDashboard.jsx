@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { NetworkStatus, useMutation, useQuery } from '@apollo/client';
 import useAuth from '../../hooks/useAuth';
@@ -28,6 +28,8 @@ const progressStatuses = [
   { value: 'APPROVED', label: 'Aprobado' },
   { value: 'FREE', label: 'Libre' },
 ];
+
+const emptyProgressForm = { userId: '', score: '', status: 'IN_PROGRESS', notes: '' };
 
 const statusLabels = {
   IN_PROGRESS: 'En curso',
@@ -59,6 +61,9 @@ const emptyResourceForm = {
 
 // Rol de sesion -> valida gestion docente o administrativa -> booleano de permiso
 const isAcademicManagerRole = (role) => role === 'Administrador' || role === 'Profesor';
+
+// assignedBy -> une los nombres disponibles -> nombre del responsable de la materia
+const getValidatorName = (person) => [person?.firstName?.trim(), person?.lastName?.trim()].filter(Boolean).join(' ');
 
 // URL de recurso -> normaliza ruta relativa con apiBaseUrl -> href descargable
 const resolveFileHref = (fileUrl) => {
@@ -96,9 +101,77 @@ const getResourceIcon = (resource) => {
   return 'fa-file-lines';
 };
 
-// Ruta /academic -> gestiona recursos, notas, SIU y deep-links -> hub academico
+// JWT vigente -> extrae el identificador de sesión para el aviso -> clave de aceptación
+const academicNoticeSession = (token, sessionVersion) => {
+  try {
+    const payload = token?.split('.')[1]?.replace(/-/g, '+').replace(/_/g, '/');
+    return (payload && JSON.parse(atob(payload)).jti) || String(sessionVersion);
+  } catch {
+    return String(sessionVersion);
+  }
+};
+
+// Entrada al módulo -> presenta el aviso hasta que el usuario lo acepta -> diálogo accesible
+const AcademicNotice = ({ userId, sessionKey }) => {
+  const dialogRef = useRef(null);
+  const buttonRef = useRef(null);
+  const titleId = useId();
+  const descriptionId = useId();
+  const storageKey = `oneitb-academic-notice:${userId}`;
+
+  // Sesión académica -> abre el aviso pendiente y restaura el foco al salir -> diálogo nativo
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    try {
+      if (sessionStorage.getItem(storageKey) === sessionKey) return;
+    } catch {
+      // El aviso sigue disponible si el navegador bloquea el almacenamiento.
+    }
+    const previousFocus = document.activeElement;
+    dialog.showModal();
+    buttonRef.current.focus();
+    return () => {
+      if (dialog.open) dialog.close();
+      previousFocus?.focus();
+    };
+  }, [sessionKey, storageKey]);
+
+  // Aceptar o Escape -> cierra el diálogo y recuerda la decisión -> almacenamiento de sesión
+  const dismiss = () => {
+    dialogRef.current.close();
+    try {
+      sessionStorage.setItem(storageKey, sessionKey);
+    } catch {
+      // El cierre no depende del almacenamiento.
+    }
+  };
+
+  return (
+    <dialog
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={descriptionId}
+      onCancel={(event) => { event.preventDefault(); dismiss(); }}
+      className="m-auto max-h-[90vh] w-[min(calc(100%-2rem),32rem)] overflow-y-auto rounded-2xl border border-slate-300 bg-white p-6 text-slate-950 shadow-2xl backdrop:bg-slate-950/65 backdrop:backdrop-blur-sm dark:border-slate-500 dark:bg-slate-900 dark:text-white sm:p-8"
+    >
+      <h2 id={titleId} className="text-xl font-bold">Validación docente y vinculación con SIU Guaraní</h2>
+      <p id={descriptionId} className="mt-3 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+        Las notas y el seguimiento académico en OneITB son cargados y validados directamente por los docentes de cada materia. Actualmente la sincronización con SIU Guaraní opera con un adaptador de demostración; la vinculación institucional oficial queda proyectada como integración futura.
+      </p>
+      <div className="mt-6 flex justify-end">
+        <button ref={buttonRef} type="button" onClick={dismiss} className="min-h-11 rounded-xl bg-blue-700 px-5 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700 dark:bg-blue-300 dark:text-slate-950 dark:hover:bg-blue-200 dark:focus-visible:outline-blue-300">
+          Aceptar
+        </button>
+      </div>
+    </dialog>
+  );
+};
+
+// Ruta /academic -> gestiona recursos, notas, SIU y deep-links -> hub académico
 export const AcademicDashboard = () => {
-  const { auth, token } = useAuth();
+  const { auth, token, sessionVersion = 0 } = useAuth();
   const isManager = isAcademicManagerRole(auth.role);
   const isAdmin = auth.role === 'Administrador';
 
@@ -112,8 +185,8 @@ export const AcademicDashboard = () => {
   const urlResourceId = searchParams.get('resourceId');
   const urlProgressId = searchParams.get('progressId');
   const hasUrlTarget = Boolean(urlSubjectId);
-  const targetAppliedRef = useRef(false);
-  const bypassSubjectResetRef = useRef(false);
+  const targetKey = hasUrlTarget ? JSON.stringify([urlSubjectId, urlResourceId, urlProgressId]) : null;
+  const targetAppliedRef = useRef(null);
 
   const { data: targetData, loading: targetLoading, error: targetError } = useQuery(GET_ACADEMIC_TARGET, {
     variables: {
@@ -137,12 +210,7 @@ export const AcademicDashboard = () => {
     changed: changeResourceForm,
     reset: resetResourceFormState,
   } = useForm(emptyResourceForm);
-  const [progressForm, setProgressForm] = useState({
-    userId: '',
-    score: '',
-    status: 'IN_PROGRESS',
-    notes: '',
-  });
+  const [progressForm, setProgressForm] = useState(emptyProgressForm);
 
   const { data: allCareersData, loading: allCareersLoading } = useQuery(GET_CAREERS, {
     skip: !isAdmin,
@@ -252,36 +320,26 @@ export const AcademicDashboard = () => {
     }
   }, [careers, selectedCareerId]);
 
+  // Destino autorizado de la URL -> aplica una vez por enlace -> carrera, materia y pestaña.
   useEffect(() => {
-    if (academicTarget && !targetAppliedRef.current) {
-      targetAppliedRef.current = true;
-      const willChangeCareer = academicTarget.careerId && String(academicTarget.careerId) !== String(selectedCareerId);
-      if (willChangeCareer) {
-        bypassSubjectResetRef.current = true;
-        setSelectedCareerId(String(academicTarget.careerId));
-      }
-      if (academicTarget.subjectId) {
-        setSelectedSubjectId(String(academicTarget.subjectId));
-      }
-      if (academicTarget.progressId) {
-        setActiveTab('progress');
-      } else if (academicTarget.resourceId) {
-        setActiveTab('resources');
-      }
-    }
-  }, [academicTarget, selectedCareerId]);
-
-  useEffect(() => {
-    if (bypassSubjectResetRef.current) {
-      bypassSubjectResetRef.current = false;
+    if (!targetKey) {
+      targetAppliedRef.current = null;
       return;
     }
-    setSelectedSubjectId('');
-    setProgressForm((current) => ({ ...current, userId: '' }));
-  }, [selectedCareerId]);
+    if (!academicTarget || targetAppliedRef.current === targetKey
+      || Number(urlSubjectId) !== academicTarget.subjectId
+      || (urlResourceId?.toLowerCase() ?? null) !== (academicTarget.resourceId?.toLowerCase() ?? null)
+      || (urlProgressId?.toLowerCase() ?? null) !== (academicTarget.progressId?.toLowerCase() ?? null)) return;
+
+    targetAppliedRef.current = targetKey;
+    setSelectedCareerId(String(academicTarget.careerId));
+    setSelectedSubjectId(String(academicTarget.subjectId));
+    if (academicTarget.progressId) setActiveTab('progress');
+    else if (academicTarget.resourceId) setActiveTab('resources');
+  }, [academicTarget, targetKey, urlProgressId, urlResourceId, urlSubjectId]);
 
   useEffect(() => {
-    setProgressForm((current) => ({ ...current, userId: '' }));
+    setProgressForm(emptyProgressForm);
     setSiuSyncResult(null);
     setResourceSearch('');
     setResourceCategory('');
@@ -440,13 +498,18 @@ export const AcademicDashboard = () => {
           notes: progressForm.notes.trim() || null,
         },
       });
-      setFeedback({ type: 'success', message: 'Progreso academico guardado.' });
-      await refetchMyProgress();
-      if (isAdmin && progressForm.userId) {
-        await refetchSelectedStudentProgress();
-      }
     } catch (error) {
       setFeedback({ type: 'error', message: error.message || 'No se pudo guardar el progreso.' });
+      return;
+    }
+
+    setFeedback({ type: 'success', message: 'Progreso académico guardado.' });
+    if (isAdmin) {
+      try {
+        await refetchSelectedStudentProgress();
+      } catch {
+        setFeedback({ type: 'error', message: 'Se guardó el progreso, pero no se pudo actualizar el historial.' });
+      }
     }
   };
 
@@ -476,6 +539,7 @@ export const AcademicDashboard = () => {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 text-slate-900 dark:text-slate-100">
+      {auth?.id && <AcademicNotice userId={auth.id} sessionKey={academicNoticeSession(token, sessionVersion)} />}
       <header className="rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 to-white p-6 shadow-sm dark:border-white/10 dark:bg-none dark:bg-slate-900/70 dark:shadow-[0_18px_50px_rgba(2,6,23,0.24)]">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-500">Modulo academico</p>
         <h1 className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">Recursos, materias y progreso</h1>
@@ -517,7 +581,10 @@ export const AcademicDashboard = () => {
           <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Carrera</span>
           <select
             value={selectedCareerId}
-            onChange={(event) => setSelectedCareerId(event.target.value)}
+            onChange={(event) => {
+              setSelectedCareerId(event.target.value);
+              setSelectedSubjectId('');
+            }}
             disabled={careersLoading}
             className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 dark:border-white/10 dark:bg-slate-950/70 dark:text-slate-200 dark:focus:ring-blue-500/20"
           >
@@ -761,32 +828,43 @@ export const AcademicDashboard = () => {
                 No hay progreso registrado para la seleccion actual.
               </div>
             ) : (
-              filteredMyProgress.map((item) => (
-                <article key={item.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-900/70">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <h3 className="font-bold text-slate-900 dark:text-white">{item.subject?.name}</h3>
-                      <p className="text-xs text-slate-400">
-                        {item.subject?.career?.name} - {item.subject?.code}
+              filteredMyProgress.map((item) => {
+                const validatorName = getValidatorName(item.assignedBy);
+                return (
+                  <article key={item.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-900/70">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <h3 className="font-bold text-slate-900 dark:text-white">{item.subject?.name}</h3>
+                        <p className="text-xs text-slate-600 dark:text-slate-400">
+                          {item.subject?.career?.name} - {item.subject?.code}
+                        </p>
+                      </div>
+                      <span className="rounded-full border border-transparent bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-400/15 dark:text-emerald-200">
+                        {statusLabels[item.status] ?? item.status}
+                      </span>
+                    </div>
+                    <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                      <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-950/50">
+                        <p className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400">Nota</p>
+                        <p className="text-lg font-bold text-slate-900 dark:text-white">{formatScore(item.score)}</p>
+                      </div>
+                      <div className="rounded-xl bg-slate-50 p-3 sm:col-span-2 dark:bg-slate-950/50">
+                        <p className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400">Actualizado</p>
+                        <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{formatDate(item.updatedAt)}</p>
+                      </div>
+                    </div>
+                    {item.notes && <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">{item.notes}</p>}
+                    {validatorName ? (
+                      <p className="mt-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                        <i aria-hidden="true" className="fa-solid fa-user-check mr-1.5" />
+                        Validado por: {validatorName}
                       </p>
-                    </div>
-                    <span className="rounded-full border border-transparent bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-400/15 dark:text-emerald-200">
-                      {statusLabels[item.status] ?? item.status}
-                    </span>
-                  </div>
-                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-950/50">
-                      <p className="text-xs font-bold uppercase text-slate-400">Nota</p>
-                      <p className="text-lg font-bold text-slate-900 dark:text-white">{formatScore(item.score)}</p>
-                    </div>
-                    <div className="rounded-xl bg-slate-50 p-3 sm:col-span-2 dark:bg-slate-950/50">
-                      <p className="text-xs font-bold uppercase text-slate-400">Actualizado</p>
-                      <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{formatDate(item.updatedAt)}</p>
-                    </div>
-                  </div>
-                  {item.notes && <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">{item.notes}</p>}
-                </article>
-              ))
+                    ) : (
+                      <p className="mt-3 text-xs font-semibold text-slate-600 dark:text-slate-400">Sin datos de validación docente</p>
+                    )}
+                  </article>
+                );
+              })
             )}
           </div>
 
@@ -855,7 +933,7 @@ export const AcademicDashboard = () => {
                 <form onSubmit={submitProgress} className="mt-4 space-y-4">
                   <AcademicStudentSelector
                     value={progressForm.userId}
-                    onChange={(event) => setProgressForm((current) => ({ ...current, userId: event.target.value }))}
+                    onChange={(event) => setProgressForm({ ...emptyProgressForm, userId: event.target.value })}
                     students={students}
                     totalCount={studentPage?.totalCount ?? 0}
                     subjectSelected={Boolean(selectedSubjectId)}

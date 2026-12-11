@@ -32,8 +32,6 @@ const OverrideHarness = () => {
 describe('ThemeProvider transitions', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    localStorage.setItem('token', 'token');
-    localStorage.setItem('user', '{}');
     localStorage.setItem('oneitb-theme', 'light');
     window.matchMedia = vi.fn(() => ({ matches: false }));
   });
@@ -44,14 +42,14 @@ describe('ThemeProvider transitions', () => {
     document.documentElement.className = '';
   });
 
-  it('keeps the transition marker for 1300 ms and then removes it', () => {
+  it('keeps the transition marker for 280 ms and then removes it', () => {
     render(<ThemeProvider><ThemeControl /></ThemeProvider>);
 
     fireEvent.click(screen.getByRole('button', { name: 'light' }));
     expect(document.documentElement).toHaveClass('theme-transitioning');
     expect(screen.getByRole('button', { name: 'dark' })).toBeInTheDocument();
 
-    act(() => vi.advanceTimersByTime(1299));
+    act(() => vi.advanceTimersByTime(279));
     expect(document.documentElement).toHaveClass('theme-transitioning');
     act(() => vi.advanceTimersByTime(1));
     expect(document.documentElement).not.toHaveClass('theme-transitioning');
@@ -65,6 +63,51 @@ describe('ThemeProvider transitions', () => {
 
     expect(screen.getByRole('button', { name: 'dark' })).toBeInTheDocument();
     expect(document.documentElement).not.toHaveClass('theme-transitioning');
+  });
+
+  it('falls back to light and can still toggle when storage is blocked', () => {
+    const denied = () => { throw new DOMException('Storage blocked', 'SecurityError'); };
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(denied);
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(denied);
+    try {
+      render(<ThemeProvider><ThemeControl /></ThemeProvider>);
+      fireEvent.click(screen.getByRole('button', { name: 'light' }));
+      expect(screen.getByRole('button', { name: 'dark' })).toBeInTheDocument();
+      expect(document.documentElement).toHaveClass('dark');
+    } finally {
+      getItem.mockRestore();
+      setItem.mockRestore();
+    }
+  });
+
+  it('renews the transition and persists the final preference when toggled rapidly', () => {
+    render(<React.StrictMode><ThemeProvider><ThemeControl /></ThemeProvider></React.StrictMode>);
+
+    fireEvent.click(screen.getByRole('button', { name: 'light' }));
+    act(() => vi.advanceTimersByTime(180));
+    fireEvent.click(screen.getByRole('button', { name: 'dark' }));
+    act(() => vi.advanceTimersByTime(100));
+
+    expect(document.documentElement).toHaveClass('theme-transitioning');
+    expect(document.documentElement).not.toHaveClass('dark');
+    expect(document.documentElement.style.colorScheme).toBe('light');
+    expect(localStorage.getItem('oneitb-theme')).toBe('light');
+    act(() => vi.advanceTimersByTime(180));
+    expect(document.documentElement).not.toHaveClass('theme-transitioning');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('cancels a pending transition when motion is reduced before the next toggle', () => {
+    render(<ThemeProvider><ThemeControl /></ThemeProvider>);
+
+    fireEvent.click(screen.getByRole('button', { name: 'light' }));
+    window.matchMedia = vi.fn(() => ({ matches: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'dark' }));
+
+    expect(document.documentElement).not.toHaveClass('theme-transitioning');
+    expect(document.documentElement).not.toHaveClass('dark');
+    act(() => vi.advanceTimersByTime(280));
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('applies a temporary light override without replacing the stored preference', () => {

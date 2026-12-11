@@ -15,6 +15,7 @@ export const GET_PUBLIC_PROFILE = gql`
       facebook
       instagram
       phone
+      isPhonePublic
       avatarUrl
       isPublicProfile
       canViewSensitiveProfile
@@ -68,6 +69,11 @@ export const GET_PUBLIC_PROFILE = gql`
       careers
       totalPublications
       totalComments
+      participationMetrics {
+        totalPosts
+        totalComments
+        totalLikesReceived
+      }
     }
   }
 `;

@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Prepara el Kit Offline portable de OneITB23 (para pendrive o PC sin internet).
+    Prepara el Kit Offline portable de OneITB (para pendrive o PC sin internet).
 .DESCRIPTION
     Ejecutelo una sola vez en una PC con internet. Descarga los instaladores certificados
     (Git, .NET 8 SDK, Node 22 LTS, Docker Desktop, WSL x64, dotnet-ef 8.0.6), empaqueta las caches
@@ -28,7 +28,7 @@ Import-Module (Join-Path $modulesDir 'ToolChecks.psm1') -Force
 
 Write-Host ''
 Write-Host '========================================================================' -ForegroundColor Cyan
-Write-Host '  Generador de Kit Offline Portable OneITB23' -ForegroundColor White
+Write-Host '  Generador de Kit Offline Portable OneITB' -ForegroundColor White
 Write-Host '  Exporta HEAD limpio, el lanzador, los instaladores, NuGet, npm y SQL Server 2022.' -ForegroundColor DarkGray
 Write-Host '========================================================================' -ForegroundColor Cyan
 Write-Host ''

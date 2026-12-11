@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using OneItb.Data;
 using OneItb.Entities.Models;
 using OneITB.Core.Services.Interfaces;
+using Services.Users;
 
 namespace Services.Messaging
 {
@@ -35,44 +36,74 @@ namespace Services.Messaging
         {
             EnsureActiveUser(currentUserId);
 
-            return _context.Users
+            var contacts = _context.Users
                 .AsNoTracking()
                 .Where(user => user.Id != currentUserId && user.IsActive)
                 .OrderBy(user => user.FirstName)
                 .ThenBy(user => user.LastName)
-                .ThenBy(user => user.Id)
-                .Select(user => new MessagingContact
-                {
-                    UserId = user.Id,
-                    FirstName = user.FirstName,
-                    LastName = user.LastName,
-                    Role = user.Role,
-                    AvatarUrl = user.AvatarUrl,
-                    LastMessageAt = user.SentMessages
-                        .Where(message => message.ReceiverId == currentUserId)
-                        .Select(message => (DateTime?)message.SentAt)
-                        .Concat(
-                            user.ReceivedMessages
-                                .Where(message => message.SenderId == currentUserId)
-                                .Select(message => (DateTime?)message.SentAt))
-                        .Max(),
-                    LastMessageContent = user.SentMessages
-                        .Where(message => message.ReceiverId == currentUserId)
-                        .Select(m => new { m.SentAt, Content = (m.Content != null && m.Content.Length > 0) ? m.Content : (m.Attachments.Any() ? "Adjunto" : string.Empty) })
-                        .Concat(
-                            user.ReceivedMessages
-                                .Where(message => message.SenderId == currentUserId)
-                                .Select(m => new { m.SentAt, Content = (m.Content != null && m.Content.Length > 0) ? m.Content : (m.Attachments.Any() ? "Adjunto" : string.Empty) }))
-                        .OrderByDescending(m => m.SentAt)
-                        .Select(m => m.Content)
-                        .FirstOrDefault() ?? string.Empty,
-                    UnreadCount = user.SentMessages.Count(message =>
-                        message.ReceiverId == currentUserId &&
-                        !message.IsRead)
-                });
+                .ThenBy(user => user.Id);
+
+            return ProjectContacts(contacts, currentUserId);
         }
 
-        // currentUserId -> filtra contactos activos con mensajes intercambiados -> ActiveConversationDto
+        // Actor activo y término -> busca otros usuarios antes de aplicar el límite -> contactos de chat
+        public async Task<IReadOnlyList<MessagingContact>> SearchChatContactsAsync(
+            Guid currentUserId, string? searchTerm, int first, CancellationToken cancellationToken = default)
+        {
+            await EnsureActiveUserAsync(currentUserId, cancellationToken);
+            var contacts = UserDirectorySearch.Search(_context, searchTerm, currentUserId)
+                .Where(user => user.Id != currentUserId)
+                .Take(Math.Clamp(first, 1, 50));
+
+            return await ProjectContacts(contacts, currentUserId).ToListAsync(cancellationToken);
+        }
+
+        // Destinatario activo -> cuenta mensajes entrantes de remitentes activos -> total
+        public async Task<int> GetUnreadMessagesCountAsync(
+            Guid currentUserId, CancellationToken cancellationToken = default)
+        {
+            await EnsureActiveUserAsync(currentUserId, cancellationToken);
+            return await UnreadIncomingMessages(currentUserId)
+                .AsNoTracking()
+                .CountAsync(message => message.Sender.IsActive, cancellationToken);
+        }
+
+        // Usuarios del directorio y actor -> proyecta identidad, último mensaje y no leídos -> contactos
+        private static IQueryable<MessagingContact> ProjectContacts(IQueryable<User> users, Guid currentUserId)
+        {
+            return users.Select(user => new MessagingContact
+            {
+                UserId = user.Id,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Role = user.Role,
+                AvatarUrl = user.AvatarUrl,
+                LastMessageAt = user.SentMessages
+                    .Where(message => message.ReceiverId == currentUserId)
+                    .Select(message => (DateTime?)message.SentAt)
+                    .Concat(
+                        user.ReceivedMessages
+                            .Where(message => message.SenderId == currentUserId)
+                            .Select(message => (DateTime?)message.SentAt))
+                    .Max(),
+                LastMessageContent = user.SentMessages
+                    .Where(message => message.ReceiverId == currentUserId)
+                    .Select(m => new { m.Id, m.SentAt, Content = (m.Content != null && m.Content.Length > 0) ? m.Content : (m.Attachments.Any() ? "Adjunto" : string.Empty) })
+                    .Concat(
+                        user.ReceivedMessages
+                            .Where(message => message.SenderId == currentUserId)
+                            .Select(m => new { m.Id, m.SentAt, Content = (m.Content != null && m.Content.Length > 0) ? m.Content : (m.Attachments.Any() ? "Adjunto" : string.Empty) }))
+                    .OrderByDescending(m => m.SentAt)
+                    .ThenByDescending(m => m.Id)
+                    .Select(m => m.Content)
+                    .FirstOrDefault() ?? string.Empty,
+                UnreadCount = user.SentMessages.Count(message =>
+                    message.ReceiverId == currentUserId &&
+                    !message.IsRead)
+            });
+        }
+
+        // Actor activo -> resume y ordena sus conversaciones por actividad reciente -> ActiveConversationDto
         public IQueryable<ActiveConversationDto> GetActiveConversations(Guid currentUserId)
         {
             EnsureActiveUser(currentUserId);
@@ -85,19 +116,28 @@ namespace Services.Messaging
                 .Select(user => new ActiveConversationDto
                 {
                     Contact = user,
+                    LastMessageAt = user.SentMessages
+                        .Where(message => message.ReceiverId == currentUserId)
+                        .Select(message => (DateTime?)message.SentAt)
+                        .Concat(user.ReceivedMessages
+                            .Where(message => message.SenderId == currentUserId)
+                            .Select(message => (DateTime?)message.SentAt))
+                        .Max(),
+                    UnreadCount = user.SentMessages.Count(message =>
+                        message.ReceiverId == currentUserId && !message.IsRead),
                     LastMessage = user.SentMessages
                         .Where(message => message.ReceiverId == currentUserId)
-                        .Select(m => new { m.SentAt, Content = (m.Content != null && m.Content.Length > 0) ? m.Content : (m.Attachments.Any() ? "Adjunto" : string.Empty) })
+                        .Select(m => new { m.Id, m.SentAt, Content = (m.Content != null && m.Content.Length > 0) ? m.Content : (m.Attachments.Any() ? "Adjunto" : string.Empty) })
                         .Concat(
                             user.ReceivedMessages
                                 .Where(message => message.SenderId == currentUserId)
-                                .Select(m => new { m.SentAt, Content = (m.Content != null && m.Content.Length > 0) ? m.Content : (m.Attachments.Any() ? "Adjunto" : string.Empty) }))
+                                .Select(m => new { m.Id, m.SentAt, Content = (m.Content != null && m.Content.Length > 0) ? m.Content : (m.Attachments.Any() ? "Adjunto" : string.Empty) }))
                         .OrderByDescending(m => m.SentAt)
+                        .ThenByDescending(m => m.Id)
                         .Select(m => m.Content)
                         .FirstOrDefault() ?? string.Empty
                 })
-                .OrderBy(dto => dto.Contact.FirstName)
-                .ThenBy(dto => dto.Contact.LastName)
+                .OrderByDescending(dto => dto.LastMessageAt)
                 .ThenBy(dto => dto.Contact.Id);
         }
 
@@ -217,8 +257,7 @@ namespace Services.Messaging
 
             if (existingMessage != null)
             {
-                if (existingMessage.ReceiverId != receiverId)
-                    throw new InvalidOperationException("El mensaje ya fue enviado a otro destinatario con el mismo ID de cliente.");
+                EnsureMatchingPrivateMessage(existingMessage, receiverId, normalizedContent, uploadIds);
 
                 _logger.LogInformation("Idempotent private message hit for ClientMessageId {ClientMessageId}.", clientMessageId);
                 return existingMessage;
@@ -275,6 +314,7 @@ namespace Services.Messaging
 
                 if (rechecked != null)
                 {
+                    EnsureMatchingPrivateMessage(rechecked, receiverId, normalizedContent, uploadIds);
                     if (transaction != null)
                         await transaction.RollbackAsync(cancellationToken);
                     return rechecked;
@@ -366,9 +406,7 @@ namespace Services.Messaging
 
                     if (idempotent != null)
                     {
-                        if (idempotent.ReceiverId != receiverId)
-                            throw new ArgumentException("El clientMessageId ya fue utilizado con otro destinatario.");
-
+                        EnsureMatchingPrivateMessage(idempotent, receiverId, normalizedContent, uploadIds);
                         return idempotent;
                     }
 
@@ -410,6 +448,21 @@ namespace Services.Messaging
             }
         }
 
+        // Reintento de envío -> valida destino, texto y adjuntos del mensaje persistido -> conflicto o reuso
+        private static void EnsureMatchingPrivateMessage(
+            Message existing, Guid receiverId, string content, IReadOnlyList<Guid> uploadIds)
+        {
+            if (existing.ReceiverId != receiverId)
+                throw new ArgumentException("El clientMessageId ya fue utilizado con otro destinatario.");
+
+            if (!string.Equals(existing.Content, content, StringComparison.Ordinal) ||
+                !existing.Attachments.OrderBy(attachment => attachment.OrderIndex)
+                    .Select(attachment => attachment.UploadId).SequenceEqual(uploadIds))
+            {
+                throw new ArgumentException("El identificador de mensaje ya se utilizó para otro envío.");
+            }
+        }
+
         // Par de usuarios -> marca solo mensajes entrantes no leídos -> MarkConversationReadPayload
         public async Task<MarkConversationReadPayload> MarkConversationReadAsync(
             Guid currentUserId,
@@ -418,16 +471,23 @@ namespace Services.Messaging
         {
             await EnsureParticipantPairAsync(currentUserId, otherUserId, cancellationToken);
 
-            int markedCount = await _context.Messages
-                .Where(message =>
-                    message.SenderId == otherUserId &&
-                    message.ReceiverId == currentUserId &&
-                    !message.IsRead)
+            int markedCount = await UnreadIncomingMessages(currentUserId)
+                .Where(message => message.SenderId == otherUserId)
                 .ExecuteUpdateAsync(
                     setters => setters.SetProperty(message => message.IsRead, true),
                     cancellationToken);
 
             return new MarkConversationReadPayload(otherUserId, markedCount);
+        }
+
+        private IQueryable<Message> UnreadIncomingMessages(Guid currentUserId) =>
+            _context.Messages.Where(message => message.ReceiverId == currentUserId && !message.IsRead);
+
+        // userId -> verifica la cuenta activa sin seguimiento -> acceso a las consultas de mensajería
+        private async Task EnsureActiveUserAsync(Guid userId, CancellationToken cancellationToken)
+        {
+            if (!await _context.Users.AsNoTracking().AnyAsync(user => user.Id == userId && user.IsActive, cancellationToken))
+                throw new ArgumentException("El usuario autenticado no existe o está inactivo.");
         }
 
         // currentUserId y otherUserId -> exige dos usuarios activos distintos -> consulta del hilo

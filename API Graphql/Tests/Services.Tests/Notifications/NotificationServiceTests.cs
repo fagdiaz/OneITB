@@ -1,4 +1,5 @@
 using HotChocolate.Subscriptions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
 using OneItb.Entities.Models;
@@ -11,17 +12,27 @@ namespace Services.Tests.Notifications;
 public sealed class NotificationServiceTests
 {
     [Fact]
-    public async Task GetPreferencesAsync_CreatesDefaultPreferencesForEveryNotificationType()
+    public async Task GetPreferencesAsync_CreatesDefaultsOnlyForTypesShownInTheBell()
     {
         await using var context = ServiceTestData.CreateContext();
         await ServiceTestData.SeedNotificationUsersAsync(context);
         NotificationService service = CreateService(context);
+        context.NotificationPreferences.Add(new NotificationPreference
+        {
+            UserId = ServiceTestData.StudentUserId,
+            Type = NotificationType.PrivateMessage,
+            IsEnabled = true
+        });
+        await context.SaveChangesAsync();
 
         IReadOnlyList<NotificationPreference> preferences = await service.GetPreferencesAsync(ServiceTestData.StudentUserId);
 
-        Assert.Equal(Enum.GetValues<NotificationType>().Length, preferences.Count);
+        Assert.Equal(Enum.GetValues<NotificationType>().Length - 1, preferences.Count);
+        Assert.DoesNotContain(preferences, item => item.Type == NotificationType.PrivateMessage);
         Assert.All(preferences, preference => Assert.True(preference.IsEnabled));
-        Assert.Equal(preferences.Count, context.NotificationPreferences.Count());
+        Assert.Equal(preferences.Count + 1, await context.NotificationPreferences.CountAsync());
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.UpdatePreferenceAsync(ServiceTestData.StudentUserId, NotificationType.PrivateMessage, false));
     }
 
     [Fact]
@@ -199,81 +210,34 @@ public sealed class NotificationServiceTests
     }
 
     [Fact]
-    public async Task UpsertUnreadMessageReminderAsync_IsIdempotentUntilNewerMessageExists()
+    public async Task Bell_ExcludesHistoricalPrivateMessagesAndRejectsNewChatNotifications()
     {
         await using var context = ServiceTestData.CreateContext();
         await ServiceTestData.SeedNotificationUsersAsync(context);
-        Mock<ITopicEventSender> sender = CreateSenderMock();
-        NotificationService service = CreateService(context, sender);
-        DateTime firstMessageAt = DateTime.UtcNow.AddHours(-2);
-
-        Notification first = Assert.IsType<Notification>(await service.UpsertUnreadMessageReminderAsync(
-            ServiceTestData.StudentUserId,
-            2,
-            firstMessageAt));
-        Notification second = Assert.IsType<Notification>(await service.UpsertUnreadMessageReminderAsync(
-            ServiceTestData.StudentUserId,
-            2,
-            firstMessageAt));
-
-        Assert.Equal(first.Id, second.Id);
-        Assert.Single(context.Notifications);
-        sender.Verify(service => service.SendAsync(
-            NotificationTopics.ForUser(ServiceTestData.StudentUserId),
-            It.IsAny<Notification>(),
-            It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task UpsertUnreadMessageReminderAsync_UpdatesExistingReminderForNewerUnreadMessage()
-    {
-        await using var context = ServiceTestData.CreateContext();
-        await ServiceTestData.SeedNotificationUsersAsync(context);
-        Mock<ITopicEventSender> sender = CreateSenderMock();
-        NotificationService service = CreateService(context, sender);
-
-        Notification first = Assert.IsType<Notification>(await service.UpsertUnreadMessageReminderAsync(
-            ServiceTestData.StudentUserId,
-            1,
-            DateTime.UtcNow.AddHours(-2)));
-        Notification updated = Assert.IsType<Notification>(await service.UpsertUnreadMessageReminderAsync(
-            ServiceTestData.StudentUserId,
-            3,
-            DateTime.UtcNow.AddMinutes(1)));
-
-        Assert.Equal(first.Id, updated.Id);
-        Assert.Equal(3, updated.AggregateCount);
-        Assert.Contains("3 mensajes", updated.Message, StringComparison.Ordinal);
-        Assert.Single(context.Notifications);
-        sender.Verify(service => service.SendAsync(
-            NotificationTopics.ForUser(ServiceTestData.StudentUserId),
-            It.IsAny<Notification>(),
-            It.IsAny<CancellationToken>()), Times.Exactly(2));
-    }
-
-    [Fact]
-    public async Task UpsertUnreadMessageReminderAsync_RespectsDisabledPrivateMessagePreference()
-    {
-        await using var context = ServiceTestData.CreateContext();
-        await ServiceTestData.SeedNotificationUsersAsync(context);
-        context.NotificationPreferences.Add(new NotificationPreference
-        {
-            Id = Guid.NewGuid(),
-            UserId = ServiceTestData.StudentUserId,
-            Type = NotificationType.PrivateMessage,
-            IsEnabled = false,
-            UpdatedAt = DateTime.UtcNow
-        });
+        Guid recipient = ServiceTestData.StudentUserId;
+        Notification chatReminder = CreateNotification(recipient);
+        chatReminder.Type = NotificationType.PrivateMessage;
+        Notification academic = CreateNotification(recipient);
+        chatReminder.CreatedAt = academic.CreatedAt.AddMinutes(1);
+        context.Notifications.AddRange(chatReminder, academic);
         await context.SaveChangesAsync();
-        NotificationService service = CreateService(context);
+        Mock<ITopicEventSender> sender = CreateSenderMock();
+        NotificationService service = CreateService(context, sender);
 
-        Notification? reminder = await service.UpsertUnreadMessageReminderAsync(
-            ServiceTestData.StudentUserId,
-            1,
-            DateTime.UtcNow.AddHours(-2));
+        // Chat alerts now belong to the Messages badge. Old rows must stay out of the bell too.
+        Assert.Equal(academic.Id, Assert.Single(await service.GetNotificationsAsync(recipient, 1)).Id);
+        Assert.Equal(1, await service.GetUnreadCountAsync(recipient));
+        Assert.Empty(await service.CreateNotificationsAsync(
+            new[] { recipient }, NotificationType.PrivateMessage, "Nuevo mensaje.", "/chat"));
+        Assert.Null(await service.UpsertGroupedNotificationAsync(
+            recipient, NotificationType.PrivateMessage, Guid.NewGuid(), "chat", "Nuevo mensaje.", "{count} mensajes."));
+        await service.PublishCommittedAsync(chatReminder.Id, CancellationToken.None);
 
-        Assert.Null(reminder);
-        Assert.Empty(context.Notifications);
+        Assert.Equal(2, await context.Notifications.CountAsync());
+        Assert.Equal(1, await service.MarkAllReadAsync(recipient));
+        Assert.False(chatReminder.IsRead);
+        Assert.Equal(0, await service.GetUnreadCountAsync(recipient));
+        sender.VerifyNoOtherCalls();
     }
 
     private static NotificationService CreateService(

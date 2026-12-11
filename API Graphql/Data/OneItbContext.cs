@@ -182,6 +182,10 @@ namespace OneItb.Data
                     .IsRequired()
                     .HasDefaultValue(true);
 
+                entity.Property(e => e.IsPhonePublic)
+                    .IsRequired()
+                    .HasDefaultValue(false);
+
                 entity.HasOne(u => u.Account)
                     .WithOne(a => a.User)
                     .HasForeignKey<User>(u => u.Id)

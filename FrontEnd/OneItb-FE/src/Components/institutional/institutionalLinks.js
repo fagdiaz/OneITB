@@ -10,7 +10,7 @@ export const INSTITUTIONAL_SERVICES = Object.freeze([
     id: 'siu',
     name: 'SIU Guaraní',
     description: 'Acceso externo al sistema oficial de gestión académica para estudiantes y docentes.',
-    href: 'https://siuguarani.ibeltran.com.ar/',
+    href: 'https://siuguarani.ibeltran.com.ar/autogestion/',
     icon: 'fa-solid fa-graduation-cap',
   }),
   Object.freeze({

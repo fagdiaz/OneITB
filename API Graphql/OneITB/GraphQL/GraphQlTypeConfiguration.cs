@@ -25,6 +25,13 @@ namespace GraphQL.GraphQL
             return graphQlBuilder
                 .AddType<JobOfferFilter>()
                 .AddType<JobOfferSort>()
+                .AddType(new ObjectType<PublicProfileSummary>(descriptor =>
+                {
+                    descriptor.Field(profile => profile.VisibleLikesReceived).Ignore();
+                    descriptor.Field("participationMetrics")
+                        .Type<ObjectType<ProfileParticipationMetrics>>()
+                        .Resolve(async ctx => await ResolveProfileParticipationMetricsAsync(ctx));
+                }))
                 .AddType(new ObjectType<Account>(descriptor =>
                 {
                     descriptor.BindFieldsExplicitly();
@@ -71,7 +78,7 @@ namespace GraphQL.GraphQL
                 }))
                 .AddType(new ObjectType<JobApplication>(descriptor =>
                 {
-                    // Applicant -> copia Id, nombre, apellido y Role con perfil privado -> User
+                    // Applicant -> copia identidad, avatar y vigencia sin datos privados -> User
                     descriptor.Field(a => a.Applicant).Resolve(ctx =>
                     {
                         var person = ctx.Parent<JobApplication>().Applicant;
@@ -81,6 +88,8 @@ namespace GraphQL.GraphQL
                             FirstName = person.FirstName,
                             LastName = person.LastName,
                             Role = person.Role,
+                            AvatarUrl = person.AvatarUrl,
+                            IsActive = person.IsActive,
                             IsPublicProfile = false
                         };
                     });
@@ -98,6 +107,16 @@ namespace GraphQL.GraphQL
                     descriptor.Field(f => f.LastName).Name("lastName").IsProjected(true);
                     descriptor.Field(f => f.Role).Name("role").IsProjected(true);
                     descriptor.Field(f => f.IsPublicProfile).Name("isPublicProfile").IsProjected(true);
+                    descriptor.Field(f => f.IsPhonePublic)
+                        .Name("isPhonePublic")
+                        .Type<BooleanType>()
+                        .IsProjected(true)
+                        .Use(next => async ctx =>
+                        {
+                            await next(ctx);
+                            if (!CanViewModerationFields(ctx.Parent<User>().Id, await ResolveActiveActorAsync(ctx)))
+                                ctx.Result = null;
+                        });
                     descriptor.Field(f => f.IsActive).Name("isActive");
                     descriptor.Field(f => f.AvatarUrl).Name("avatarUrl");
 
@@ -179,7 +198,16 @@ namespace GraphQL.GraphQL
                     BindProfileScalarField(descriptor.Field(f => f.LinkedIn).Name("linkedIn"));
                     BindProfileScalarField(descriptor.Field(f => f.Facebook).Name("facebook"));
                     BindProfileScalarField(descriptor.Field(f => f.Instagram).Name("instagram"));
-                    BindProfileScalarField(descriptor.Field(f => f.Phone).Name("phone"));
+                    descriptor.Field(f => f.Phone).Name("phone").Use(next => async ctx =>
+                    {
+                        await next(ctx);
+                        User user = ctx.Parent<User>();
+                        if (!(user.IsPublicProfile && user.IsPhonePublic) &&
+                            !CanViewPhone(user, await ResolveActiveActorAsync(ctx)))
+                        {
+                            ctx.Result = null;
+                        }
+                    });
 
                     BindProfileCollectionField<UserCareer>(descriptor.Field(f => f.UserCareers).Name("userCareers"));
                     BindProfileCollectionField<UserCvExperience>(descriptor.Field(f => f.CvExperiences).Name("cvExperiences"));
@@ -383,7 +411,7 @@ namespace GraphQL.GraphQL
                 }));
         }
 
-        // Campo de perfil -> sustituye por null si CanViewProfileFields deniega el acceso -> resultado
+        // Campo de perfil -> aplica su regla de privacidad y enmascara si se deniega -> resultado
         private static void BindProfileScalarField(IObjectFieldDescriptor field)
         {
             field.Use(next => async ctx =>
@@ -407,6 +435,35 @@ namespace GraphQL.GraphQL
                     ctx.Result = Array.Empty<TItem>();
                 }
             });
+        }
+
+        // Perfil visible y actor autenticado -> recupera los contadores del muro -> métricas de insignias
+        private static async Task<ProfileParticipationMetrics?> ResolveProfileParticipationMetricsAsync(IResolverContext ctx)
+        {
+            PublicProfileSummary profile = ctx.Parent<PublicProfileSummary>();
+            if (!profile.CanViewSensitiveProfile ||
+                (await ResolveActiveActorAsync(ctx)) is not (Guid actorId, string actorRole))
+            {
+                return null;
+            }
+            if (actorId != profile.Id && !IsModerationStaff((actorId, actorRole)))
+                return new ProfileParticipationMetrics(profile.TotalPublications, profile.TotalComments,
+                    profile.VisibleLikesReceived);
+
+            Task<int> posts = ctx.DataLoader<UserPostCountDataLoader>().LoadAsync(profile.Id, ctx.RequestAborted);
+            Task<int> comments = ctx.DataLoader<UserCommentCountDataLoader>().LoadAsync(profile.Id, ctx.RequestAborted);
+            Task<int> likes = ctx.DataLoader<UserLikesReceivedCountDataLoader>().LoadAsync(profile.Id, ctx.RequestAborted);
+            return new ProfileParticipationMetrics(await posts, await comments, await likes);
+        }
+
+        // Identidad autenticada -> verifica la cuenta activa y su rol por solicitud -> actor vigente
+        private static async Task<(Guid? ActorId, string? ActorRole)> ResolveActiveActorAsync(IResolverContext ctx)
+        {
+            if (ResolveActor(ctx).ActorId is not Guid actorId)
+                return (null, null);
+
+            string? role = await ctx.DataLoader<ActiveUserRoleDataLoader>().LoadAsync(actorId, ctx.RequestAborted);
+            return role is null ? (null, null) : (actorId, role);
         }
 
         // Contexto -> usa principal autenticado de estado global o HTTP -> ActorId y ActorRole
@@ -459,5 +516,14 @@ namespace GraphQL.GraphQL
         {
             return targetUser.IsPublicProfile || CanViewModerationFields(targetUser.Id, actor);
         }
+
+        // Usuario y actor -> exige ambas visibilidades o acceso de titular o moderación -> acceso al teléfono
+        internal static bool CanViewPhone(User targetUser, (Guid? ActorId, string? ActorRole) actor)
+        {
+            return (targetUser.IsPublicProfile && targetUser.IsPhonePublic) ||
+                   CanViewModerationFields(targetUser.Id, actor);
+        }
     }
+
+    public sealed record ProfileParticipationMetrics(int TotalPosts, int TotalComments, int TotalLikesReceived);
 }

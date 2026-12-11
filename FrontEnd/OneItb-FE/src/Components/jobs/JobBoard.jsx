@@ -12,6 +12,12 @@ const initialForm = {
   location: '',
 };
 
+const offerFilters = [
+  { value: 'all', label: 'Todas' },
+  { value: 'available', label: 'Disponibles' },
+  { value: 'applied', label: 'Mis postulaciones' },
+];
+
 // Rol actual -> comprueba permiso Empleador o Administrador -> booleano
 const canPublishJobOffer = (role) => role === 'Empleador' || role === 'Administrador';
 // Rol actual -> comprueba permiso Estudiante o Egresado -> booleano
@@ -33,7 +39,7 @@ const statusLabel = (status) => {
   const normalized = String(status || '').toUpperCase();
   if (normalized === 'REVIEWED') return 'Revisado';
   if (normalized === 'REJECTED') return 'Rechazado';
-  return 'Postulado';
+  return 'Pendiente';
 };
 
 // Carga inicial -> renderiza placeholder animado de oferta -> tablero laboral
@@ -54,8 +60,12 @@ const JobSkeleton = () => (
 
 // Oferta y permisos -> muestra tarjeta con estado o accion postularse -> lista
 const JobCard = ({ offer, canApply, applyingOfferId, onApply, isTarget, targetRef }) => {
-  const myApplication = offer?.applications?.[0] || null;
+  const myApplication = canApply ? offer.applications?.[0] : null;
   const isApplying = applyingOfferId === offer.id;
+  const cardSurface = myApplication
+    ? 'border-l-4 bg-emerald-50 dark:bg-emerald-950'
+    : 'bg-white hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-500/10 dark:bg-slate-700/65 dark:hover:border-blue-300/30';
+  const cardBorder = myApplication ? 'border-emerald-600 dark:border-emerald-400' : 'border-slate-200 dark:border-white/10';
 
   return (
     <article
@@ -63,17 +73,25 @@ const JobCard = ({ offer, canApply, applyingOfferId, onApply, isTarget, targetRe
       ref={isTarget ? targetRef : undefined}
       tabIndex={isTarget ? -1 : undefined}
       aria-labelledby={`job-offer-title-${offer.id}`}
-      className={`group scroll-mt-24 rounded-3xl border bg-white p-6 shadow-sm outline-none transition duration-700 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-500/10 dark:bg-slate-700/65 dark:hover:border-blue-300/30 dark:hover:shadow-blue-500/10 ${isTarget ? 'border-cyan-400 ring-2 ring-cyan-400/70 shadow-xl shadow-cyan-500/15 dark:border-cyan-300 dark:ring-cyan-300/55' : 'border-slate-200 dark:border-white/10'}`}
+      className={`scroll-mt-24 rounded-3xl border p-6 shadow-sm outline-none transition duration-700 ${cardSurface} ${isTarget ? 'border-cyan-400 ring-2 ring-cyan-400/70 shadow-xl shadow-cyan-500/15 dark:border-cyan-300 dark:ring-cyan-300/55' : cardBorder}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-black uppercase tracking-[0.22em] text-blue-600 dark:text-blue-300">
+          <p className="text-xs font-black uppercase tracking-[0.22em] text-blue-700 dark:text-blue-300">
             {offer.company}
           </p>
-          <h2 id={`job-offer-title-${offer.id}`} className="mt-2 text-2xl font-black tracking-tight text-slate-950 dark:text-slate-100">
-            {offer.title}
-          </h2>
-          <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-500 dark:text-slate-400">
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <h2 id={`job-offer-title-${offer.id}`} className="text-2xl font-black tracking-tight text-slate-950 dark:text-slate-100">
+              {offer.title}
+            </h2>
+            {myApplication && (
+              <span className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-900 dark:bg-emerald-900 dark:text-emerald-100">
+                <i aria-hidden="true" className="fa-solid fa-clipboard-check" />
+                Ya postulado · {statusLabel(myApplication.status)}
+              </span>
+            )}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
             <span className="inline-flex items-center gap-2">
               <i className="fa-solid fa-location-dot text-blue-500" />
               {offer.location}
@@ -94,47 +112,61 @@ const JobCard = ({ offer, canApply, applyingOfferId, onApply, isTarget, targetRe
       </p>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-5 dark:border-white/10">
-        <div className="text-sm text-slate-500 dark:text-slate-400">
+        <div className="text-sm text-slate-600 dark:text-slate-300">
           Publicado por{' '}
           <span className="font-bold text-slate-800 dark:text-slate-100">
             {offer.employer?.fullName || 'OneITB'}
           </span>
         </div>
 
-        {canApply ? (
-          myApplication ? (
-            <span className="inline-flex items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-bold text-emerald-700 dark:border-emerald-300/20 dark:bg-emerald-400/10 dark:text-emerald-200">
-              <i className="fa-solid fa-circle-check text-xs" />
-              {statusLabel(myApplication.status)}
-            </span>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onApply(offer.id)}
-              disabled={isApplying}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-700 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-blue-600 hover:shadow-lg hover:shadow-blue-600/20 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isApplying ? (
-                <>
-                  <i className="fa-solid fa-circle-notch animate-spin text-xs" />
-                  Postulando...
-                </>
-              ) : (
-                <>
-                  <i className="fa-solid fa-paper-plane text-xs" />
-                  Postularse
-                </>
-              )}
-            </button>
-          )
-        ) : (
-          <span className="text-xs font-semibold text-slate-400 dark:text-slate-500">
-            Postulacion disponible para estudiantes y egresados
+        {canApply && !myApplication && (
+          <button
+            type="button"
+            onClick={onApply}
+            disabled={isApplying}
+            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-700 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-blue-600 hover:shadow-lg hover:shadow-blue-600/20 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isApplying ? (
+              <>
+                <i aria-hidden="true" className="fa-solid fa-circle-notch animate-spin text-xs" />
+                Postulando...
+              </>
+            ) : (
+              <>
+                <i aria-hidden="true" className="fa-solid fa-paper-plane text-xs" />
+                Postularse
+              </>
+            )}
+          </button>
+        )}
+        {myApplication && (
+          <span className="inline-flex items-center gap-2 py-2.5 text-sm font-semibold text-emerald-800 dark:text-emerald-200">
+            <i aria-hidden="true" className="fa-solid fa-circle-check text-xs" />
+            Postulación registrada
+          </span>
+        )}
+        {!canApply && (
+          <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+            Postulación disponible para estudiantes y egresados
           </span>
         )}
       </div>
     </article>
   );
+};
+
+// Oferta activa nueva -> inserta una sola vez en la primera página de Apollo -> lista actualizable
+const prependOffer = (current, offer) => {
+  const page = current?.jobOffers;
+  if (!page || offer.isActive === false || page.nodes.some((item) => item.id === offer.id)) return current;
+
+  return {
+    jobOffers: {
+      ...page,
+      nodes: [offer, ...page.nodes].slice(0, 50),
+      totalCount: (page.totalCount ?? page.nodes.length) + 1,
+    },
+  };
 };
 
 // Ruta /empleos -> integra ofertas, suscripcion WS, deep-link y postulacion CV -> tablero
@@ -149,11 +181,11 @@ export const JobBoard = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [form, setForm] = useState(initialForm);
   const [feedback, setFeedback] = useState(null);
-  const [liveOffers, setLiveOffers] = useState([]);
   const [applyingOfferId, setApplyingOfferId] = useState(null);
   const [highlightedOfferId, setHighlightedOfferId] = useState(null);
+  const [offerFilter, setOfferFilter] = useState('all');
 
-  const { data, loading, error } = useQuery(GET_JOB_OFFERS, {
+  const { data, loading, error, updateQuery } = useQuery(GET_JOB_OFFERS, {
     variables: { onlyActive: true, first: 50 },
     fetchPolicy: 'cache-and-network',
   });
@@ -167,24 +199,25 @@ export const JobBoard = () => {
     const offer = subscriptionData?.jobOfferCreated;
     if (!offer) return;
 
-    setLiveOffers((current) => {
-      if (current.some((item) => item.id === offer.id)) return current;
-      return [offer, ...current].slice(0, 20);
-    });
-  }, [subscriptionData]);
+    updateQuery((current) => prependOffer(current, offer));
+  }, [subscriptionData, updateQuery]);
 
-  const offers = useMemo(() => {
-    const byId = new Map();
-    [...liveOffers, ...(data?.jobOffers?.nodes || [])].forEach((offer) => {
-      byId.set(offer.id, offer);
-    });
+  const offers = useMemo(() => (data?.jobOffers?.nodes ?? [])
+    .filter((offer) => offer.isActive !== false)
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)), [data]);
 
-    return [...byId.values()].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  }, [data, liveOffers]);
+  // Ofertas de Apollo y WebSocket -> separa las disponibles de las postuladas -> conteos y lista
+  const offersByFilter = {
+    all: offers,
+    available: offers.filter((offer) => !offer.applications?.length),
+    applied: offers.filter((offer) => offer.applications?.length),
+  };
+  const visibleOffers = canApply ? offersByFilter[offerFilter] : offers;
 
   useEffect(() => {
     if (!targetOfferId || handledTargetRef.current === targetOfferId) return undefined;
     if (!offers.some((offer) => offer.id === targetOfferId)) return undefined;
+    setOfferFilter('all');
     setHighlightedOfferId(targetOfferId);
     return undefined;
   }, [offers, targetOfferId]);
@@ -236,7 +269,7 @@ export const JobBoard = () => {
     };
   }, [isModalOpen, saving]);
 
-  // Confirmacion CV -> envia postulacion y actualiza cache y liveOffers -> feedback
+  // Confirmacion CV -> envia postulacion y actualiza cache -> feedback
   const handleApply = async (jobOfferId, expectedCvVersion) => {
     setFeedback(null);
     setApplyingOfferId(jobOfferId);
@@ -272,9 +305,6 @@ export const JobBoard = () => {
       const summary = result?.applyWithCv;
       const application = summary && { ...summary, __typename: 'JobApplication' };
       if (application) {
-        setLiveOffers((current) => current.map((offer) => (
-          offer.id === jobOfferId ? { ...offer, applications: [application] } : offer
-        )));
         setPreviewOffer(null);
         setFeedback({ type: 'success', message: 'Postulación registrada correctamente.' });
       }
@@ -289,7 +319,7 @@ export const JobBoard = () => {
     setFeedback(null);
 
     try {
-      const { data: result } = await createJobOffer({
+      await createJobOffer({
         variables: {
           title: form.title.trim(),
           company: form.company.trim(),
@@ -302,26 +332,10 @@ export const JobBoard = () => {
 
           cache.updateQuery(
             { query: GET_JOB_OFFERS, variables: { onlyActive: true, first: 50 } },
-            (current) => {
-              const nodes = current?.jobOffers?.nodes || [];
-              if (nodes.some((offer) => offer.id === created.id)) return current;
-
-              return {
-                jobOffers: {
-                  ...current?.jobOffers,
-                  nodes: [created, ...nodes],
-                  totalCount: (current?.jobOffers?.totalCount || 0) + 1,
-                },
-              };
-            }
+            (current) => prependOffer(current, created)
           );
         },
       });
-
-      const created = result?.createJobOffer;
-      if (created) {
-        setLiveOffers((current) => [created, ...current.filter((offer) => offer.id !== created.id)]);
-      }
 
       setFeedback({ type: 'success', message: 'Oferta publicada correctamente.' });
       setForm(initialForm);
@@ -407,7 +421,23 @@ export const JobBoard = () => {
           </div>
         )}
 
-        <div className="mt-8 grid gap-5">
+        {canApply && (!loading || offers.length > 0) && (!error || offers.length > 0) && (
+          <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label="Filtrar ofertas laborales">
+            {offerFilters.map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={offerFilter === value}
+                onClick={() => setOfferFilter(value)}
+                className="min-h-10 rounded-full border border-slate-500 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 aria-pressed:border-blue-700 aria-pressed:bg-blue-700 aria-pressed:text-white dark:border-slate-400 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 dark:focus-visible:outline-blue-300 dark:aria-pressed:border-blue-300 dark:aria-pressed:bg-blue-200 dark:aria-pressed:text-blue-950"
+              >
+                {label} ({offersByFilter[value].length})
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="mt-5 grid gap-5">
           {loading && offers.length === 0 && (
             <>
               <JobSkeleton />
@@ -440,7 +470,15 @@ export const JobBoard = () => {
             </div>
           )}
 
-          {offers.map((offer) => (
+          {offers.length > 0 && visibleOffers.length === 0 && (
+            <p role="status" className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-600 dark:border-white/20 dark:bg-slate-900/60 dark:text-slate-300">
+              {offerFilter === 'applied'
+                ? 'Todavía no te postulaste a ninguna oferta activa.'
+                : 'Ya te postulaste a todas las ofertas activas que se muestran.'}
+            </p>
+          )}
+
+          {visibleOffers.map((offer) => (
             <JobCard
               key={offer.id}
               offer={offer}

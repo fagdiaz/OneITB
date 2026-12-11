@@ -3,7 +3,7 @@ import { ApolloProvider } from '@apollo/client';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { GraphQLProvider } from '../../data/graphql/GraphqlProvider';
-import { GET_CONVERSATION, GET_MESSAGING_CONTACTS } from '../../data/graphql/chat';
+import { GET_CONVERSATION, GET_MESSAGING_CONTACTS, GET_UNREAD_MESSAGES_COUNT } from '../../data/graphql/chat';
 import { clearConversationUnread, MESSAGE_FRAGMENT } from './chatCache';
 import { useChatSubscription } from './useChatSubscription';
 
@@ -43,8 +43,10 @@ vi.mock('graphql-ws', async (importOriginal) => {
 
 const me = '00000000-0000-4000-8000-000000000001';
 const peer = '00000000-0000-4000-8000-000000000002';
+const otherPeer = '00000000-0000-4000-8000-000000000003';
 const thread = { query: GET_CONVERSATION, variables: { otherUserId: peer, first: 100 } };
 const contacts = { query: GET_MESSAGING_CONTACTS, variables: { first: 100 } };
+const unread = { query: GET_UNREAD_MESSAGES_COUNT };
 const pageInfo = { __typename: 'PageInfo', hasNextPage: false, endCursor: null };
 const user = (id) => ({ __typename: 'User', id, firstName: 'Test', lastName: 'Chat', avatarUrl: null });
 const message = (index) => ({
@@ -56,6 +58,7 @@ const message = (index) => ({
 });
 
 let client;
+let markReadCounts;
 function mount(options = {}) {
   const wrapper = ({ children }) => <ApolloProvider client={client}>{children}</ApolloProvider>;
   return renderHook(() => useChatSubscription({ auth: { id: me }, ...options }), { wrapper });
@@ -73,7 +76,7 @@ async function acknowledge(index) {
     id: subscription.id, type: 'next', payload: { data: { messageReceived: item } },
   }) };
 }
-function seed() {
+function seed(otherContacts = []) {
   client.writeQuery({ ...thread, data: { conversation: {
     __typename: 'ConversationConnection', nodes: [], pageInfo,
   } } });
@@ -81,8 +84,9 @@ function seed() {
     __typename: 'MessagingContactsConnection', pageInfo, nodes: [{
       __typename: 'MessagingContact', userId: peer, firstName: 'Test', lastName: 'Peer',
       role: 'Estudiante', avatarUrl: null, lastMessageAt: null, lastMessageContent: '', unreadCount: 0,
-    }],
+    }, ...otherContacts],
   } } });
+  client.writeQuery({ ...unread, data: { unreadMessagesCount: 0 } });
 }
 const nodes = () => client.readQuery(thread).conversation.nodes;
 const contact = () => client.readQuery(contacts).messagingContacts.nodes[0];
@@ -92,11 +96,13 @@ beforeEach(async () => {
   localStorage.setItem('token', 'fixture-A');
   client = new GraphQLProvider().apolloInstance;
   await client.clearStore();
+  markReadCounts = [];
   vi.stubGlobal('fetch', vi.fn(async (_url, options) => {
     const body = JSON.parse(options.body);
     if (body.operationName !== 'MarkConversationRead') throw new Error(body.operationName);
     return new Response(JSON.stringify({ data: { markConversationRead: {
-      __typename: 'MarkConversationReadPayload', otherUserId: peer, markedCount: 0,
+      __typename: 'MarkConversationReadPayload', otherUserId: body.variables.otherUserId,
+      markedCount: markReadCounts.shift() ?? 0,
     } } }), { headers: { 'Content-Type': 'application/json' } });
   }));
 });
@@ -153,11 +159,53 @@ it('RT-03: marking read updates the normalized Message and the thread', async ()
   await act(async () => { deliver(item); });
   expect(nodes()[0].isRead).toBe(false);
   expect(contact().unreadCount).toBe(1);
-  clearConversationUnread(client.cache, peer, me);
+  clearConversationUnread(client.cache, peer, me, 1);
   expect(contact().unreadCount).toBe(0);
   const entity = client.cache.readFragment({ id: client.cache.identify(item), fragment: MESSAGE_FRAGMENT });
   expect(entity.isRead).toBe(true);
   expect(nodes()[0].isRead).toBe(true);
+});
+
+it('keeps each sender unread until that conversation is opened and ignores duplicate and outgoing events', async () => {
+  seed([{
+    __typename: 'MessagingContact', userId: otherPeer, firstName: 'Another', lastName: 'Peer',
+    role: 'Estudiante', avatarUrl: null, lastMessageAt: null, lastMessageContent: '', unreadCount: 0,
+  }]);
+  const options = { auth: { id: me }, selectedContactId: null };
+  const wrapper = ({ children }) => <ApolloProvider client={client}>{children}</ApolloProvider>;
+  const view = renderHook((props) => useChatSubscription(props), { wrapper, initialProps: options });
+  const { deliver } = await acknowledge(0);
+  const secondSender = { ...message(2), senderId: otherPeer, sender: user(otherPeer) };
+  const outgoing = { ...message(3), senderId: me, receiverId: otherPeer, sender: user(me), receiver: user(otherPeer) };
+  const counts = () => client.readQuery(contacts).messagingContacts.nodes.map((entry) => entry.unreadCount);
+  const total = () => client.readQuery(unread).unreadMessagesCount;
+
+  await act(async () => {
+    deliver(message(1));
+    deliver(secondSender);
+    deliver(secondSender);
+    deliver({ ...secondSender, ...message(4), senderId: otherPeer, sender: user(otherPeer) });
+    deliver(outgoing);
+  });
+  expect(fetch).not.toHaveBeenCalled();
+  expect(counts()).toEqual([1, 2]);
+  expect(total()).toBe(3);
+
+  markReadCounts.push(1);
+  view.rerender({ ...options, selectedContactId: peer });
+  await waitFor(() => expect(counts()).toEqual([0, 2]));
+  expect(total()).toBe(2);
+
+  markReadCounts.push(1);
+  await act(async () => { deliver(message(5)); });
+  await waitFor(() => expect(nodes().find((item) => item.id === message(5).id).isRead).toBe(true));
+  expect(counts()).toEqual([0, 2]);
+  expect(total()).toBe(2);
+
+  markReadCounts.push(2);
+  view.rerender({ ...options, selectedContactId: otherPeer });
+  await waitFor(() => expect(counts()).toEqual([0, 0]));
+  expect(total()).toBe(0);
 });
 
 it('RT-04: a burst from one new peer shares the pending active-list refresh', async () => {

@@ -8,7 +8,7 @@ import { CVATSPrintTemplate } from '../resume/CVATSPrintTemplate';
 const actionClass = 'rounded-lg border px-3 py-2 text-sm font-semibold disabled:opacity-50';
 
 // Modal nativo dialog -> gestiona foco/Escape y renderiza contenido -> dialogo CV
-const CvDialog = ({ title, onClose, busy, children }) => {
+export const JobDialog = ({ title, onClose, busy, children }) => {
   const ref = useRef(null);
   const titleId = useId();
   useEffect(() => {
@@ -74,7 +74,7 @@ export const ApplyCvDialog = ({ offer, onClose, onConfirm, busy }) => {
     }
   };
   return (
-    <CvDialog title={`Postularme a ${offer.title}`} busy={busy} onClose={onClose}>
+    <JobDialog title={`Postularme a ${offer.title}`} busy={busy} onClose={onClose}>
       {loading && <p role="status">Cargando tu CV guardado…</p>}
       {error && <p role="alert">No se pudo cargar tu CV. <button className={actionClass} onClick={reload}>Reintentar</button></p>}
       {failure && <p role="alert">{failure}</p>}
@@ -92,7 +92,7 @@ export const ApplyCvDialog = ({ offer, onClose, onConfirm, busy }) => {
               </button>}
         </footer>
       </>}
-    </CvDialog>
+    </JobDialog>
   );
 };
 
@@ -104,9 +104,12 @@ export const CandidateCvDialog = ({ application, onClose, onUpdateStatus, updati
   const [retryError, setRetryError] = useState('');
   const ref = useRef(null);
   const cv = data?.applicationCv;
+  const applicantId = application.applicant?.isActive === false
+    ? null
+    : application.applicant?.id || application.applicantId;
   const { printCv, isPrinting, printError } = useCvAtsPrint({ contentRef: ref, documentTitle: cv?.name });
   return (
-    <CvDialog title={application.applicant?.fullName || 'Candidatura'} onClose={onClose} busy={updatingStatus}>
+    <JobDialog title={application.applicant?.fullName || cv?.name || 'Candidatura'} onClose={onClose} busy={updatingStatus}>
       {loading && <p role="status">Cargando el CV enviado…</p>}
       {error && <p role="alert">{retryError || 'No se pudo acceder al CV.'} <button className={actionClass}
         onClick={() => refetch().catch(() => setRetryError('El CV sigue sin estar disponible.'))}>Reintentar</button></p>}
@@ -116,10 +119,15 @@ export const CandidateCvDialog = ({ application, onClose, onUpdateStatus, updati
         {printError && <p role="alert">{printError}</p>}
         <CVATSPrintTemplate ref={ref} data={toPrintData(cv)} />
       </>}
-      <footer className="mt-4 flex gap-3">
+      <footer className="mt-4 flex flex-wrap gap-3">
+        {applicantId && !updatingStatus && (
+          <Link className={actionClass} to={`/profile/${encodeURIComponent(applicantId)}`}>
+            Ver perfil del postulante
+          </Link>
+        )}
         <button className={actionClass} disabled={updatingStatus} onClick={() => onUpdateStatus(application.id, 'REVIEWED')}>Marcar revisado</button>
         <button className={actionClass} disabled={updatingStatus} onClick={() => onUpdateStatus(application.id, 'REJECTED')}>Rechazar</button>
       </footer>
-    </CvDialog>
+    </JobDialog>
   );
 };

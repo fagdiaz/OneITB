@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@apollo/client';
 import { GET_CAREERS } from '../../data/graphql/queries/careers';
-import { GET_SUBJECTS } from '../../data/graphql/queries/subjects';
+import { GET_ADMIN_SUBJECTS } from '../../data/graphql/queries/subjects';
 import { ADD_SUBJECT, UPDATE_SUBJECT, TOGGLE_SUBJECT_STATUS } from '../../data/graphql/mutations/subjects';
 
 const emptyForm = {
@@ -19,8 +19,7 @@ export const SubjectManagement = () => {
   const [formData, setFormData] = useState(emptyForm);
   const [feedback, setFeedback] = useState(null);
 
-  const { data, loading, error, refetch } = useQuery(GET_SUBJECTS, {
-    variables: { careerId: null },
+  const { data, loading, error, refetch } = useQuery(GET_ADMIN_SUBJECTS, {
     fetchPolicy: 'cache-and-network',
   });
   const {
@@ -43,7 +42,7 @@ export const SubjectManagement = () => {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isModalOpen, isBusy]);
 
-  const subjects = data?.subjects ?? [];
+  const subjects = data?.adminSubjects ?? [];
   const careers = (careersData?.careers ?? []).filter((career) => career.isActive);
   const selectedCareerId = formData.careerId ? Number(formData.careerId) : null;
   const prerequisiteOptions = subjects.filter((subject) =>

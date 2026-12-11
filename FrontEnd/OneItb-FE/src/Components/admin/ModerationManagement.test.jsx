@@ -145,3 +145,37 @@ describe('ModerationManagement (WALL-C)', () => {
     await waitFor(() => expect(updateMock).toHaveBeenCalledOnce());
   });
 });
+
+it('muestra un error recuperable cuando falla el cambio de estado', async () => {
+  const report = {
+    id: '11111111-1111-1111-1111-111111111111',
+    commentId: null,
+    reason: 'Contenido fuera de tema',
+    status: 'Pending',
+    createdAt: '2026-11-08T20:00:00Z',
+    reporter: null,
+    inquiry: { id: '44444444-4444-4444-4444-444444444444', title: 'Consulta reportada' },
+    comment: null,
+  };
+
+  render(
+    <MockedProvider mocks={[
+      {
+        request: { query: GET_COMMUNITY_REPORTS },
+        result: { data: { communityReports: [report] } },
+      },
+      {
+        request: { query: UPDATE_REPORT_STATUS, variables: { reportId: report.id, status: 'Rejected' } },
+        error: new Error('Servicio temporalmente no disponible'),
+      },
+    ]}>
+      <ModerationManagement />
+    </MockedProvider>,
+  );
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Rechazar' }));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo confirmar el cambio de estado');
+  expect(screen.getByText('Consulta reportada')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Rechazar' })).toBeEnabled();
+});

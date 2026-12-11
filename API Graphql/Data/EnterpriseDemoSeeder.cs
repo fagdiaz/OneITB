@@ -16,6 +16,7 @@ namespace OneItb.Data
         public static readonly Guid ProfessorAds1Id = StableGuid("enterprise-user:profesor1.ads@itbeltran.com.ar");
         public static readonly Guid StudentAds1Id = StableGuid("enterprise-user:estudiante1.ads@itbeltran.com.ar");
         public static readonly Guid Employer1Id = StableGuid("enterprise-user:empleador1@itbeltran.com.ar");
+        private static readonly Guid Graduate1Id = StableGuid("enterprise-user:egresado1@itbeltran.com.ar");
 
         private static readonly EnterpriseCareer[] Careers =
         {
@@ -361,7 +362,7 @@ namespace OneItb.Data
             }
         }
 
-        // Users -> crea o actualiza y completa Biography, LinkedIn y Phone nulos -> perfiles demo activos
+        // Usuarios demo -> crea perfiles con teléfono privado o completa datos faltantes -> Users
         private static async Task SeedUsersAsync(OneItbContext context, CancellationToken cancellationToken)
         {
             Guid[] userIds = Users.Select(user => UserId(user.Email)).ToArray();
@@ -385,6 +386,7 @@ namespace OneItb.Data
                         Facebook = string.Empty,
                         Instagram = string.Empty,
                         Phone = BuildPhone(seed.Email),
+                        IsPhonePublic = false,
                         IsActive = true
                     });
                     continue;
@@ -551,7 +553,7 @@ namespace OneItb.Data
             }
         }
 
-        // Estudiantes y egresados -> asigna estado por rol y orden de materia -> registros faltantes
+        // Alumnos y materias -> asigna estado y docente de la carrera -> progreso académico faltante
         private static async Task SeedAcademicProgressAsync(
             OneItbContext context,
             CancellationToken cancellationToken)
@@ -565,20 +567,18 @@ namespace OneItb.Data
             EnterpriseUser[] learners = Users
                 .Where(user => user.Role is "Estudiante" or "Egresado")
                 .ToArray();
-            Guid[] desiredIds = learners
-                .SelectMany(user => user.CareerCodes.SelectMany(careerCode =>
-                    Subjects.Where(subject => subject.CareerCode == careerCode)
-                        .Select(subject => StableGuid(
-                            $"enterprise-academic-progress:{user.Email}:{subject.Code}"))))
-                .ToArray();
-            HashSet<Guid> existingIds = (await context.AcademicProgressRecords
-                    .Where(progress => desiredIds.Contains(progress.Id))
-                    .Select(progress => progress.Id)
-                    .ToListAsync(cancellationToken))
-                .ToHashSet();
+            Guid[] learnerIds = learners.Select(learner => UserId(learner.Email)).ToArray();
+            int[] subjectIds = subjectsByCode.Values.Select(subject => subject.Id).ToArray();
+            var existingProgress = await context.AcademicProgressRecords
+                .AsNoTracking()
+                .Where(progress => learnerIds.Contains(progress.UserId) && subjectIds.Contains(progress.SubjectId))
+                .Select(progress => new { progress.UserId, progress.SubjectId })
+                .ToListAsync(cancellationToken);
+            var existing = existingProgress.Select(progress => (progress.UserId, progress.SubjectId)).ToHashSet();
 
             foreach (EnterpriseUser learner in learners)
             {
+                Guid learnerId = UserId(learner.Email);
                 foreach (string careerCode in learner.CareerCodes)
                 {
                     EnterpriseUser assigner = Users.First(user =>
@@ -591,10 +591,8 @@ namespace OneItb.Data
                     for (int index = 0; index < careerSubjects.Length; index++)
                     {
                         EnterpriseSubject subjectSeed = careerSubjects[index];
-                        Guid progressId = StableGuid(
-                            $"enterprise-academic-progress:{learner.Email}:{subjectSeed.Code}");
-                        if (existingIds.Contains(progressId) ||
-                            !subjectsByCode.TryGetValue(subjectSeed.Code, out Subject? subject))
+                        if (!subjectsByCode.TryGetValue(subjectSeed.Code, out Subject? subject) ||
+                            !existing.Add((learnerId, subject.Id)))
                         {
                             continue;
                         }
@@ -608,8 +606,8 @@ namespace OneItb.Data
 
                         context.AcademicProgressRecords.Add(new AcademicProgress
                         {
-                            Id = progressId,
-                            UserId = UserId(learner.Email),
+                            Id = StableGuid($"enterprise-academic-progress:{learner.Email}:{subjectSeed.Code}"),
+                            UserId = learnerId,
                             SubjectId = subject.Id,
                             AssignedById = UserId(assigner.Email),
                             Score = status == AcademicProgressStatus.InProgress
@@ -828,7 +826,7 @@ namespace OneItb.Data
             }
         }
 
-        // Usuarios elegibles y sus carreras -> agrega publicaciones faltantes por materia registrada -> muro
+        // Usuarios y materias -> agrega publicaciones faltantes con una muestra breve para ADS 1 -> muro
         private static async Task SeedInquiriesAsync(OneItbContext context, CancellationToken cancellationToken)
         {
             string[] subjectCodes = Subjects.Select(seed => seed.Code).ToArray();
@@ -848,6 +846,8 @@ namespace OneItb.Data
             int sequence = 0;
             foreach (EnterpriseUser user in Users.Where(user => user.Role is not ("Administrador" or "Empleador")))
             {
+                Guid userId = UserId(user.Email);
+                int postIndex = 0;
                 foreach (string careerCode in user.CareerCodes)
                 {
                     foreach (EnterpriseSubject subjectSeed in Subjects.Where(subject => subject.CareerCode == careerCode))
@@ -855,20 +855,26 @@ namespace OneItb.Data
                         for (int index = 1; index <= 2; index++)
                         {
                             Guid inquiryId = StableGuid($"enterprise-inquiry:{user.Email}:{subjectSeed.Code}:{index}");
-                            if (existingIds.Contains(inquiryId) || !subjectsByCode.TryGetValue(subjectSeed.Code, out Subject? subject))
+                            DateTime publishDate = SeedStart.AddMinutes(sequence++ * 17);
+                            postIndex++;
+                            if ((userId == StudentAds1Id && postIndex > 3) ||
+                                existingIds.Contains(inquiryId) ||
+                                !subjectsByCode.TryGetValue(subjectSeed.Code, out Subject? subject))
+                            {
                                 continue;
+                            }
 
+                            var (title, content) = BuildInquiryCopy(user.Role, subjectSeed.Code, index);
                             context.Inquiries.Add(new Inquiry
                             {
                                 Id = inquiryId,
-                                UserId = UserId(user.Email),
+                                UserId = userId,
                                 SubjectId = subject.Id,
-                                Title = BuildInquiryTitle(subject.Name, index),
-                                Content = BuildInquiryContent(user, subject.Name, index),
-                                PublishDate = SeedStart.AddMinutes(sequence * 17),
+                                Title = title,
+                                Content = content,
+                                PublishDate = publishDate,
                                 IsActive = true
                             });
-                            sequence++;
                         }
                     }
                 }
@@ -1021,7 +1027,7 @@ namespace OneItb.Data
             }
         }
 
-        // Usuarios y publicaciones demo -> toma hasta dos propias y dos ajenas -> comentarios raíz faltantes
+        // Usuarios y publicaciones demo -> asigna más hilos al docente ADS -> comentarios raíz faltantes
         private static async Task SeedCommentsAsync(OneItbContext context, CancellationToken cancellationToken)
         {
             Guid[] managedInquiryIds = ManagedInquiryIds().ToArray();
@@ -1029,10 +1035,12 @@ namespace OneItb.Data
                 .IgnoreQueryFilters()
                 .Where(inquiry => managedInquiryIds.Contains(inquiry.Id))
                 .OrderBy(inquiry => inquiry.PublishDate)
+                .ThenBy(inquiry => inquiry.Id)
                 .ToListAsync(cancellationToken);
 
             Guid[] desiredCommentIds = Users
-                .SelectMany(user => BuildRootCommentIds(user.Email, inquiries))
+                .SelectMany(user => RootCommentTargets(UserId(user.Email), inquiries)
+                    .Select(target => StableGuid($"enterprise-comment:{target.Scope}:{user.Email}:{target.Inquiry.Id:N}")))
                 .ToArray();
             List<Guid> existingIdList = await context.Comments
                 .IgnoreQueryFilters()
@@ -1043,20 +1051,14 @@ namespace OneItb.Data
 
             foreach (EnterpriseUser user in Users)
             {
-                Guid userId = UserId(user.Email);
-                foreach (Inquiry inquiry in inquiries.Where(inquiry => inquiry.UserId == userId).Take(2))
+                foreach (var (inquiry, scope) in RootCommentTargets(UserId(user.Email), inquiries))
                 {
-                    AddRootCommentIfMissing(context, existingIds, user, inquiry, "own");
-                }
-
-                foreach (Inquiry inquiry in inquiries.Where(inquiry => inquiry.UserId != userId).Take(2))
-                {
-                    AddRootCommentIfMissing(context, existingIds, user, inquiry, "foreign");
+                    AddRootCommentIfMissing(context, existingIds, user, inquiry, scope);
                 }
             }
         }
 
-        // Usuarios y comentarios raíz -> toma hasta dos comentarios ajenos por usuario -> respuestas nuevas
+        // Usuarios y comentarios raíz -> limita las respuestas ajenas por cuenta demo -> respuestas nuevas
         private static async Task SeedRepliesAsync(OneItbContext context, CancellationToken cancellationToken)
         {
             Guid[] managedInquiryIds = ManagedInquiryIds().ToArray();
@@ -1064,12 +1066,13 @@ namespace OneItb.Data
                 .IgnoreQueryFilters()
                 .Where(comment => comment.ParentCommentId == null && managedInquiryIds.Contains(comment.InquiryId))
                 .OrderBy(comment => comment.CreatedAt)
+                .ThenBy(comment => comment.Id)
                 .ToListAsync(cancellationToken);
 
             Guid[] desiredReplyIds = Users
                 .SelectMany(user => rootComments
                     .Where(comment => comment.UserId != UserId(user.Email))
-                    .Take(2)
+                    .Take(UserId(user.Email) == StudentAds1Id ? 1 : 2)
                     .Select(comment => StableGuid($"enterprise-reply:{user.Email}:{comment.Id:N}")))
                 .ToArray();
 
@@ -1082,7 +1085,9 @@ namespace OneItb.Data
 
             foreach (EnterpriseUser user in Users)
             {
-                foreach (Comment parent in rootComments.Where(comment => comment.UserId != UserId(user.Email)).Take(2))
+                Guid userId = UserId(user.Email);
+                int replyLimit = userId == StudentAds1Id ? 1 : 2;
+                foreach (Comment parent in rootComments.Where(comment => comment.UserId != userId).Take(replyLimit))
                 {
                     Guid replyId = StableGuid($"enterprise-reply:{user.Email}:{parent.Id:N}");
                     if (existingIds.Contains(replyId))
@@ -1092,9 +1097,9 @@ namespace OneItb.Data
                     {
                         Id = replyId,
                         InquiryId = parent.InquiryId,
-                        UserId = UserId(user.Email),
+                        UserId = userId,
                         ParentCommentId = parent.Id,
-                        Content = $"Gracias por el aporte. Lo tomo como referencia para avanzar con el tema y compartir resultados.",
+                        Content = "Gracias por la aclaración. La voy a incorporar al apunte compartido antes de la próxima clase.",
                         CreatedAt = parent.CreatedAt.AddMinutes(12),
                         IsActive = true
                     });
@@ -1102,14 +1107,15 @@ namespace OneItb.Data
             }
         }
 
-        // Publicaciones demo -> elige hasta cuatro usuarios distintos del autor -> reacciones nuevas
+        // Publicaciones demo -> distribuye Me gusta de otros usuarios según el autor -> reacciones faltantes
         private static async Task SeedReactionsAsync(OneItbContext context, CancellationToken cancellationToken)
         {
             Guid[] managedInquiryIds = ManagedInquiryIds().ToArray();
+            var inquiryPositions = managedInquiryIds.Select((id, index) => (id, index))
+                .ToDictionary(entry => entry.id, entry => entry.index);
             List<Inquiry> inquiries = await context.Inquiries
                 .IgnoreQueryFilters()
                 .Where(inquiry => managedInquiryIds.Contains(inquiry.Id))
-                .OrderBy(inquiry => inquiry.PublishDate)
                 .ToListAsync(cancellationToken);
             Guid[] userIds = Users.Select(user => UserId(user.Email)).ToArray();
 
@@ -1118,17 +1124,23 @@ namespace OneItb.Data
                 .Where(reaction => managedInquiryIds.Contains(reaction.InquiryId))
                 .Select(reaction => new { reaction.InquiryId, reaction.UserId })
                 .ToListAsync(cancellationToken);
-            HashSet<string> existing = existingReactions
-                .Select(reaction => reaction.InquiryId.ToString() + ":" + reaction.UserId.ToString())
-                .ToHashSet();
+            var existing = existingReactions.Select(reaction => (reaction.InquiryId, reaction.UserId)).ToHashSet();
 
-            for (int inquiryIndex = 0; inquiryIndex < inquiries.Count; inquiryIndex++)
+            foreach (Inquiry inquiry in inquiries)
             {
-                Inquiry inquiry = inquiries[inquiryIndex];
-                foreach (Guid userId in userIds.Where(id => id != inquiry.UserId).Skip(inquiryIndex % 3).Take(4))
+                int inquiryIndex = inquiryPositions[inquiry.Id];
+                int reactionLimit = inquiry.UserId == StudentAds1Id || inquiry.UserId == Graduate1Id ? 1 : 4;
+                IEnumerable<Guid> reactors = userIds.Where(id => id != inquiry.UserId)
+                    .Skip(inquiryIndex % 3)
+                    .Take(reactionLimit);
+                if (inquiry.UserId == ProfessorAds1Id)
                 {
-                    string key = inquiry.Id.ToString() + ":" + userId.ToString();
-                    if (existing.Contains(key))
+                    reactors = reactors.Append(StudentAds1Id);
+                }
+
+                foreach (Guid userId in reactors)
+                {
+                    if (!existing.Add((inquiry.Id, userId)))
                         continue;
 
                     context.Reactions.Add(new Reaction
@@ -1186,7 +1198,6 @@ namespace OneItb.Data
         {
             var notifications = new List<Notification>();
             Guid[] managedInquiryIds = ManagedInquiryIds().ToArray();
-            Guid[] managedMessageIds = ManagedMessageIds(includeModerator).ToArray();
             Guid[] managedJobOfferIds = ManagedJobOfferIds().ToArray();
             Guid[] managedJobApplicationIds = ManagedJobApplicationIds().ToArray();
 
@@ -1231,26 +1242,6 @@ namespace OneItb.Data
                     ActionUrl = "/feed",
                     IsRead = false,
                     CreatedAt = reply.CreatedAt.AddMinutes(2)
-                });
-            }
-
-            List<Message> unreadMessages = await context.Messages
-                .Where(message => managedMessageIds.Contains(message.Id) && !message.IsRead)
-                .OrderBy(message => message.SentAt)
-                .Take(40)
-                .ToListAsync(cancellationToken);
-
-            foreach (Message message in unreadMessages)
-            {
-                notifications.Add(new Notification
-                {
-                    Id = StableGuid($"enterprise-notification:message:{message.Id:N}"),
-                    UserId = message.ReceiverId,
-                    Type = NotificationType.PrivateMessage,
-                    Message = "Tenes un mensaje privado sin leer.",
-                    ActionUrl = "/chat",
-                    IsRead = false,
-                    CreatedAt = message.SentAt.AddMinutes(1)
                 });
             }
 
@@ -1343,26 +1334,22 @@ namespace OneItb.Data
                 InquiryId = inquiry.Id,
                 UserId = UserId(user.Email),
                 Content = scope == "own"
-                    ? "Dejo una aclaracion adicional y material de referencia para quienes esten siguiendo la conversacion."
-                    : "Me sirve este enfoque. Puedo sumar apuntes y coordinar una breve revision con el grupo.",
+                    ? "Si prueban el ejercicio antes de la próxima clase, dejen acá los pasos que les generen dudas."
+                    : $"Para «{inquiry.Title}», propongo llevar dos ejemplos resueltos a la próxima clase y comparar los resultados.",
                 CreatedAt = inquiry.PublishDate.AddMinutes(scope == "own" ? 9 : 18),
                 IsActive = true
             });
         }
 
-        // Correo y publicaciones -> toma hasta dos propias y dos ajenas -> Id de comentarios raíz
-        private static IReadOnlyList<Guid> BuildRootCommentIds(string email, IReadOnlyList<Inquiry> inquiries)
+        // Usuario y publicaciones -> selecciona los hilos propios y ajenos -> destinos de comentarios raíz
+        private static IEnumerable<(Inquiry Inquiry, string Scope)> RootCommentTargets(
+            Guid userId, IReadOnlyList<Inquiry> inquiries)
         {
-            Guid userId = UserId(email);
-            return inquiries
-                .Where(inquiry => inquiry.UserId == userId)
-                .Take(2)
-                .Select(inquiry => StableGuid($"enterprise-comment:own:{email}:{inquiry.Id:N}"))
-                .Concat(inquiries
-                    .Where(inquiry => inquiry.UserId != userId)
-                    .Take(2)
-                    .Select(inquiry => StableGuid($"enterprise-comment:foreign:{email}:{inquiry.Id:N}")))
-                .ToArray();
+            int foreignLimit = userId == ProfessorAds1Id ? 6 : 2;
+            return inquiries.Where(inquiry => inquiry.UserId == userId).Take(2)
+                .Select(inquiry => (inquiry, "own"))
+                .Concat(inquiries.Where(inquiry => inquiry.UserId != userId).Take(foreignLimit)
+                    .Select(inquiry => (inquiry, "foreign")));
         }
 
         // Usuarios y materias -> excluye administradores y empleadores -> Id de publicaciones por materia
@@ -1451,14 +1438,6 @@ namespace OneItb.Data
                 .ToArray();
         }
 
-        // Materia e índice -> elige entre material y consulta -> título de la publicación
-        private static string BuildInquiryTitle(string subjectName, int index)
-        {
-            return index == 1
-                ? $"Material clave para {subjectName}"
-                : $"Consulta aplicada sobre {subjectName}";
-        }
-
         // Código de materia -> elige su enlace o aplica el institucional por defecto -> URL del recurso
         private static string AcademicResourceUrl(string subjectCode)
         {
@@ -1474,12 +1453,63 @@ namespace OneItb.Data
             };
         }
 
-        // Autor, materia e índice -> elige entre guía y consulta -> cuerpo de la publicación
-        private static string BuildInquiryContent(EnterpriseUser user, string subjectName, int index)
+        // Rol y materia -> elige una práctica o consulta de cursada -> título y texto para el muro
+        private static (string Title, string Content) BuildInquiryCopy(string role, string subjectCode, int index)
         {
-            return index == 1
-                ? $"{user.FirstName} comparte una guia breve de {subjectName} con foco en conceptos que suelen aparecer en parciales y trabajos practicos."
-                : $"Abrimos este hilo para resolver dudas de {subjectName}, comparar enfoques y dejar recursos utiles para la cursada.";
+            return (role, subjectCode, index) switch
+            {
+                ("Profesor", "PROG1", 1) => ("Revisión de listas antes del parcial",
+                    "En el laboratorio vamos a revisar el ejercicio de turnos. Traigan una prueba que cubra una lista vacía."),
+                ("Profesor", "PROG1", _) => ("Devolución del práctico de C#",
+                    "El problema más común fue validar la entrada después de modificar la lista. En clase veremos cómo separar las dos tareas."),
+                ("Profesor", "BDD", 1) => ("Correcciones al DER de la biblioteca",
+                    "Ya revisé los primeros modelos. Antes de entregar, comprueben si cada ejemplar conserva su historial de préstamos."),
+                ("Egresado", "PROG1", 1) => ("Cómo preparo ejemplos de código para una entrevista",
+                    "En mi primera entrevista llevé un ejercicio del Beltrán con una prueba que mostraba cómo resolví un caso límite."),
+                ("Egresado", "PROG1", _) => ("Revisión de repositorios de estudiantes",
+                    "El jueves puedo revisar el README de dos proyectos. Compartan el enlace y expliquen qué parte quieren mejorar."),
+                ("Egresado", "BDD", 1) => ("Lo que aprendí al mantener un catálogo en producción",
+                    "Separar el libro del ejemplar físico nos permitió conservar los préstamos aunque hubiera que reemplazar una copia."),
+                ("Egresado", "BDD", _) => ("Cómo explicar un JOIN en una entrevista",
+                    "Me sirvió armar dos tablas de tres filas y dibujar el resultado antes de escribir la consulta."),
+                ("Egresado", "ISOFT", 1) => ("Del proyecto integrador al portafolio",
+                    "Para mi portafolio elegí una historia del proyecto del Beltrán y documenté el problema, la decisión y cómo la verifiqué."),
+                ("Egresado", "ISOFT", _) => ("Qué incluyo en una revisión de código",
+                    "Antes de pedir una revisión, dejo en la descripción cómo reproducir el caso y qué salió al correr las pruebas."),
+                _ => BuildSubjectInquiryCopy(subjectCode, index)
+            };
+        }
+
+        // Materia e índice -> selecciona el ejemplo académico de base -> título y texto de cursada
+        private static (string Title, string Content) BuildSubjectInquiryCopy(string subjectCode, int index)
+        {
+            return (subjectCode, index) switch
+            {
+                ("PROG1", 1) => ("Práctica de C# para el laboratorio",
+                    "Armé un ejercicio de turnos para practicar listas en C#. Probemos qué pasa cuando se cancela el último turno."),
+                ("PROG1", _) => ("Dudas sobre entradas vacías en C#",
+                    "En el práctico del Beltrán, ¿conviene validar la entrada antes de llamar al método o dentro del método?"),
+                ("BDD", 1) => ("Modelo de datos para la biblioteca",
+                    "En el DER de la biblioteca separé ejemplares y préstamos. ¿Revisamos cómo registrar una devolución parcial?"),
+                ("BDD", _) => ("Consultas SQL para el recuperatorio",
+                    "Propongo resolver una consulta con LEFT JOIN para listar libros sin préstamos y comparar el resultado con NOT EXISTS."),
+                ("ISOFT", 1) => ("Criterios de aceptación para la entrega",
+                    "Llevemos a la próxima clase dos criterios verificables por historia del proyecto integrador para revisarlos en grupo."),
+                ("ISOFT", _) => ("Revisión de historias del proyecto integrador",
+                    "La historia de recuperación de cuenta quedó demasiado amplia. ¿Les parece separar el envío del correo y el cambio de contraseña?"),
+                ("ESTAP", 1) => ("Distribución de tiempos de viaje al instituto",
+                    "Con datos anónimos de la comisión, comparemos media y mediana y justifiquemos cuál describe mejor el viaje habitual."),
+                ("ESTAP", _) => ("Interpretación del intervalo de confianza",
+                    "Me cuesta explicar el intervalo del trabajo práctico. ¿Podemos discutir en clase qué cambiaría si duplicamos la muestra?"),
+                ("ML", 1) => ("Separación de datos para validar el modelo",
+                    "Antes de entrenar el clasificador, reservemos un conjunto de evaluación y revisemos si mantiene la proporción de clases."),
+                ("ML", _) => ("Lectura de la matriz de confusión",
+                    "El modelo acierta casi todo, pero pierde la mayoría de los casos minoritarios. ¿Comparamos sensibilidad y precisión en el laboratorio?"),
+                ("NOSQL", 1) => ("Catálogo de equipos con documentos",
+                    "Para el catálogo del laboratorio probemos guardar las características variables de cada equipo como campos del documento."),
+                _ => ("Índices para las consultas del catálogo",
+                    "La búsqueda por tipo y disponibilidad recorre todo el catálogo. Llevemos dos propuestas de índice para comparar sus planes.")
+            };
         }
 
         // Participantes e índice -> selecciona una frase y adjunta los nombres -> texto del mensaje

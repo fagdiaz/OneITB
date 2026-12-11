@@ -323,7 +323,7 @@ function Expand-OneItbSourceArchive {
             }
             if (-not (Test-OneItbProject -Root $root) -or
                 -not [IO.File]::Exists([IO.Path]::Combine($root, 'scripts\setup-workstation.ps1'))) {
-                throw 'El ZIP no contiene el proyecto OneITB23 y su instalador.'
+                throw 'El ZIP no contiene el proyecto OneITB y su instalador.'
             }
         }
         finally { $zip.Dispose() }
@@ -635,7 +635,7 @@ function Export-OneItbSourceSnapshot {
 
     $top = & git -C $RepositoryRoot rev-parse --show-toplevel
     if ($LASTEXITCODE -ne 0 -or [IO.Path]::GetFullPath($top) -ne $RepositoryRoot) {
-        throw 'Para generar el kit, elija la raiz de una copia Git de OneITB23.'
+        throw 'Para generar el kit, elija la raiz de una copia Git de OneITB.'
     }
     $sha = & git -C $RepositoryRoot rev-parse --verify 'HEAD^{commit}'
     if ($LASTEXITCODE -ne 0 -or $sha -notmatch '^[0-9a-f]{40,64}$') { throw 'No se pudo identificar HEAD.' }

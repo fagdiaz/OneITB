@@ -3,6 +3,7 @@ using System.Text.Json;
 using GraphQL.GraphQL;
 using HotChocolate;
 using HotChocolate.Execution;
+using OneITB.GraphQL.Mutations;
 using HotChocolate.Subscriptions;
 using OneITB.GraphQL.Subscriptions;
 using Microsoft.AspNetCore.Http;
@@ -10,6 +11,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OneItb.Data;
 using OneItb.Entities.Models;
+using OneItb.GraphQL.Infrastructure;
 using OneITB.Core.Services.Interfaces;
 using Services.Academic;
 using Services.Auth;
@@ -183,8 +185,230 @@ public sealed class UserGraphQlPrivacyHardeningTests
         Assert.Equal(JsonValueKind.Null, publicAuthor.GetProperty("email").ValueKind);
         Assert.Equal(JsonValueKind.Null, publicAuthor.GetProperty("account").ValueKind);
         Assert.Equal(JsonValueKind.Null, publicAuthor.GetProperty("mutedUntil").ValueKind);
-        Assert.Equal("+54 11 4444-5555", publicAuthor.GetProperty("phone").GetString());
+        Assert.Equal(JsonValueKind.Null, publicAuthor.GetProperty("phone").ValueKind);
         Assert.Equal("Bio publica visible", publicAuthor.GetProperty("biography").GetString());
+    }
+
+    [Fact]
+    public async Task PhonePrivacy_UsesIndependentDefaultAndAuthenticatedOwnerToggle_OnBothTypes()
+    {
+        Assert.False(new User().IsPhonePublic);
+        await using ServiceProvider provider = BuildProvider($"oneitb-phone-{Guid.NewGuid():N}");
+        SeedContext seeded = await SeedGraphAsync(provider);
+        IRequestExecutor executor = await GetExecutorAsync(provider);
+        var variables = new Dictionary<string, object?> { ["id"] = seeded.PublicAuthorId };
+        const string query = """
+            query($id: UUID!) {
+              publicProfile(userId: $id) { phone isPhonePublic isPublicProfile }
+              inquiriesPage(first: 10) { items { user { id phone isPhonePublic } } }
+            }
+            """;
+        const string enablePhone = "mutation { togglePhonePrivacy(isPhonePublic: true) { id phone isPhonePublic } }";
+        var owner = CreatePrincipal(seeded.PublicAuthorId, "Estudiante");
+        var peer = CreatePrincipal(seeded.ViewerStudentId, "Estudiante");
+
+        async Task AssertVisibility(ClaimsPrincipal viewer, string? phone, bool? setting, bool isPublic)
+        {
+            using JsonDocument doc = await ExecuteJsonAsync(provider, executor, query, viewer, variables);
+            AssertNoErrors(doc);
+            JsonElement data = doc.RootElement.GetProperty("data");
+            JsonElement profile = data.GetProperty("publicProfile");
+            Assert.Equal(isPublic, profile.GetProperty("isPublicProfile").GetBoolean());
+            JsonElement user = data.GetProperty("inquiriesPage").GetProperty("items").EnumerateArray()
+                .Select(item => item.GetProperty("user"))
+                .Single(item => item.GetProperty("id").GetGuid() == seeded.PublicAuthorId);
+            foreach (JsonElement result in new[] { profile, user })
+            {
+                Assert.Equal(phone, result.GetProperty("phone").GetString());
+                JsonElement flag = result.GetProperty("isPhonePublic");
+                Assert.Equal(setting, flag.ValueKind == JsonValueKind.Null ? (bool?)null : flag.GetBoolean());
+            }
+        }
+
+        const string number = "+54 11 4444-5555";
+        using JsonDocument denied = await ExecuteJsonAsync(provider, executor, enablePhone);
+        AssertHasErrors(denied);
+        await AssertVisibility(peer, null, null, true);
+        await AssertVisibility(owner, number, false, true);
+        await AssertVisibility(CreatePrincipal(seeded.AdminId, "Administrador"), number, false, true);
+        await AssertVisibility(CreatePrincipal(seeded.ModeratorId, "Moderador"), number, false, true);
+
+        using JsonDocument updated = await ExecuteJsonAsync(provider, executor, enablePhone, owner);
+        AssertNoErrors(updated);
+        JsonElement updatedUser = updated.RootElement.GetProperty("data").GetProperty("togglePhonePrivacy");
+        Assert.Equal(seeded.PublicAuthorId, updatedUser.GetProperty("id").GetGuid());
+        Assert.True(updatedUser.GetProperty("isPhonePublic").GetBoolean());
+        await AssertVisibility(peer, number, null, true);
+
+        using JsonDocument privateProfile = await ExecuteJsonAsync(provider, executor,
+            "mutation { toggleProfilePrivacy(isPublic: false) { success } }", owner);
+        AssertNoErrors(privateProfile);
+        await AssertVisibility(peer, null, null, false);
+        await AssertVisibility(owner, number, true, false);
+
+        await using (AsyncServiceScope scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OneItbContext>();
+            var moderator = await db.Users.SingleAsync(user => user.Id == seeded.ModeratorId);
+            moderator.Role = "Estudiante";
+            await db.SaveChangesAsync();
+        }
+        await AssertVisibility(CreatePrincipal(seeded.ModeratorId, "Moderador"), null, null, false);
+    }
+
+    [Fact]
+    public async Task ProfileParticipationMetrics_MatchFeedAndRespectProfilePrivacy()
+    {
+        await using ServiceProvider provider = BuildProvider($"oneitb-badges-{Guid.NewGuid():N}");
+        SeedContext seeded = await SeedGraphAsync(provider);
+        await using (AsyncServiceScope scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OneItbContext>();
+            Guid inquiryId = await db.Inquiries.Where(inquiry => inquiry.UserId == seeded.PublicAuthorId)
+                .Select(inquiry => inquiry.Id).SingleAsync();
+            db.Reactions.Add(new Reaction { InquiryId = inquiryId, UserId = seeded.ViewerStudentId });
+            await db.SaveChangesAsync();
+        }
+
+        IRequestExecutor executor = await GetExecutorAsync(provider);
+        var variables = new Dictionary<string, object?> { ["id"] = seeded.PublicAuthorId };
+        const string profileQuery = """
+            query($id: UUID!) {
+              publicProfile(userId: $id) { participationMetrics { totalPosts totalComments totalLikesReceived } }
+            }
+            """;
+        var owner = CreatePrincipal(seeded.PublicAuthorId, "Estudiante");
+        var peer = CreatePrincipal(seeded.ViewerStudentId, "Estudiante");
+
+        using JsonDocument publicProfile = await ExecuteJsonAsync(provider, executor, profileQuery, peer, variables);
+        AssertNoErrors(publicProfile);
+        JsonElement metrics = publicProfile.RootElement.GetProperty("data").GetProperty("publicProfile")
+            .GetProperty("participationMetrics");
+        using JsonDocument feed = await ExecuteJsonAsync(provider, executor, """
+            query { inquiriesPage(first: 10) { items { user { id totalPosts totalComments totalLikesReceived } } } }
+            """, peer);
+        AssertNoErrors(feed);
+        JsonElement author = feed.RootElement.GetProperty("data").GetProperty("inquiriesPage").GetProperty("items")
+            .EnumerateArray().Select(item => item.GetProperty("user"))
+            .Single(user => user.GetProperty("id").GetGuid() == seeded.PublicAuthorId);
+        foreach (string field in new[] { "totalPosts", "totalComments", "totalLikesReceived" })
+        {
+            Assert.Equal(author.GetProperty(field).GetInt32(), metrics.GetProperty(field).GetInt32());
+        }
+        Assert.Equal(1, metrics.GetProperty("totalLikesReceived").GetInt32());
+
+        using JsonDocument reactorProfile = await ExecuteJsonAsync(
+            provider, executor, profileQuery, peer, new Dictionary<string, object?> { ["id"] = seeded.ViewerStudentId });
+        AssertNoErrors(reactorProfile);
+        Assert.Equal(0, reactorProfile.RootElement.GetProperty("data").GetProperty("publicProfile")
+            .GetProperty("participationMetrics").GetProperty("totalLikesReceived").GetInt32());
+
+        using JsonDocument anonymous = await ExecuteJsonAsync(provider, executor, profileQuery, variables: variables);
+        AssertNoErrors(anonymous);
+        Assert.Equal(JsonValueKind.Null, anonymous.RootElement.GetProperty("data").GetProperty("publicProfile")
+            .GetProperty("participationMetrics").ValueKind);
+
+        using JsonDocument update = await ExecuteJsonAsync(provider, executor,
+            "mutation { toggleProfilePrivacy(isPublic: false) { success } }", owner);
+        AssertNoErrors(update);
+        using JsonDocument privateProfile = await ExecuteJsonAsync(provider, executor, profileQuery, peer, variables);
+        AssertNoErrors(privateProfile);
+        Assert.Equal(JsonValueKind.Null, privateProfile.RootElement.GetProperty("data").GetProperty("publicProfile")
+            .GetProperty("participationMetrics").ValueKind);
+        using JsonDocument ownProfile = await ExecuteJsonAsync(provider, executor, profileQuery, owner, variables);
+        AssertNoErrors(ownProfile);
+        Assert.Equal(JsonValueKind.Object, ownProfile.RootElement.GetProperty("data").GetProperty("publicProfile")
+            .GetProperty("participationMetrics").ValueKind);
+    }
+
+    [Fact]
+    public async Task ProfileAndChatSearch_RankStudentsBeforeLimit_AndMaskPrivateDirectoryData()
+    {
+        await using ServiceProvider provider = BuildProvider($"oneitb-directory-{Guid.NewGuid():N}");
+        SeedContext seeded = await SeedGraphAsync(provider);
+        Guid peerId = Guid.NewGuid();
+        Guid exactId = Guid.NewGuid();
+        using (IServiceScope scope = provider.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OneItbContext>();
+            db.Careers.Add(new Career { Id = 2, Name = "Inactiva", Code = "INA", IsActive = false });
+            db.UserCareers.Add(new UserCareer { UserId = seeded.ViewerStudentId, CareerId = 2 });
+
+            void AddStudent(Guid id, string firstName, string lastName, string email, bool isPublic, bool isActive = true)
+            {
+                db.Accounts.Add(new Account { Id = id, Email = email, PasswordHash = ValidBcryptHash });
+                db.Users.Add(new User
+                {
+                    Id = id, FirstName = firstName, LastName = lastName, Role = "Estudiante",
+                    IsPublicProfile = isPublic, IsActive = isActive
+                });
+            }
+
+            AddStudent(peerId, "Zara Juan", "Pérez", "priv-prefix@itbeltran.com.ar", false);
+            db.UserCareers.Add(new UserCareer { UserId = peerId, CareerId = 1 });
+            AddStudent(exactId, "Juan", "Pérez", "juan-test@itbeltran.com.ar", true);
+            AddStudent(Guid.NewGuid(), "Ariel", "Pérez", "ariel-test@itbeltran.com.ar", true);
+            Guid inactiveId = Guid.NewGuid();
+            AddStudent(inactiveId, "Juan", "Pérez", "inactive-test@itbeltran.com.ar", true, false);
+            db.Messages.Add(new Message { SenderId = inactiveId, ReceiverId = seeded.ViewerStudentId, Content = "Oculto" });
+            for (int index = 0; index < 52; index++)
+            {
+                Guid otherId = Guid.NewGuid();
+                AddStudent(otherId, "Abel", "Pérez", $"abel-{index}@itbeltran.com.ar", true);
+                db.UserCareers.Add(new UserCareer { UserId = otherId, CareerId = 2 });
+                db.Messages.Add(new Message { SenderId = otherId, ReceiverId = seeded.ViewerStudentId, Content = "Hola" });
+            }
+            await db.SaveChangesAsync();
+        }
+
+        IRequestExecutor executor = await GetExecutorAsync(provider);
+        var viewer = CreatePrincipal(seeded.ViewerStudentId, "Estudiante");
+        const string query = """
+            query($term: String!) {
+              searchPublicProfiles(searchTerm: $term, first: 2) { id careers canViewSensitiveProfile }
+              searchChatContacts(searchTerm: $term, first: 2) { userId firstName lastName unreadCount }
+            }
+            """;
+
+        foreach (var (term, expected) in new[]
+        {
+            ("jUaN   pÉrEz", new[] { exactId, peerId }),
+            ("ju pé", new[] { exactId, peerId }),
+            ("pérez", Array.Empty<Guid>()), // A private career cannot boost the target's rank.
+            ("juan-test", new[] { exactId }),
+            ("priv-prefix", Array.Empty<Guid>())
+        })
+        {
+            using JsonDocument doc = await ExecuteJsonAsync(provider, executor, query, viewer,
+                new Dictionary<string, object?> { ["term"] = term });
+            AssertNoErrors(doc);
+            JsonElement data = doc.RootElement.GetProperty("data");
+            JsonElement[] profiles = data.GetProperty("searchPublicProfiles").EnumerateArray().ToArray();
+            JsonElement[] contacts = data.GetProperty("searchChatContacts").EnumerateArray().ToArray();
+            int count = term == "pérez" ? 2 : expected.Length;
+            Assert.Equal(count, profiles.Length);
+            Assert.Equal(count, contacts.Length);
+            Assert.Equal(expected, profiles.Take(expected.Length).Select(profile => profile.GetProperty("id").GetGuid()));
+            Assert.Equal(expected, contacts.Take(expected.Length).Select(contact => contact.GetProperty("userId").GetGuid()));
+            if (term == "pérez")
+            {
+                Assert.DoesNotContain(profiles, profile => profile.GetProperty("id").GetGuid() == peerId);
+                Assert.DoesNotContain(contacts, contact => contact.GetProperty("userId").GetGuid() == peerId);
+            }
+            foreach (var profile in profiles.Where(profile => profile.GetProperty("id").GetGuid() == peerId))
+            {
+                Assert.False(profile.GetProperty("canViewSensitiveProfile").GetBoolean());
+                Assert.Empty(profile.GetProperty("careers").EnumerateArray());
+            }
+        }
+
+        using JsonDocument countDoc = await ExecuteJsonAsync(provider, executor, "{ unreadMessagesCount }", viewer);
+        AssertNoErrors(countDoc);
+        Assert.Equal(53, countDoc.RootElement.GetProperty("data").GetProperty("unreadMessagesCount").GetInt32());
+
+        using JsonDocument denied = await ExecuteJsonAsync(provider, executor,
+            """{ searchChatContacts(searchTerm: "Pérez", first: 1) { userId } unreadMessagesCount }""");
+        AssertHasErrors(denied);
     }
 
     [Fact]
@@ -524,6 +748,170 @@ public sealed class UserGraphQlPrivacyHardeningTests
     }
 
     [Fact]
+    public async Task CareerAudit_UsesCatalogCodeOnCreationAndPersistedIdOnUpdates()
+    {
+        var options = new DbContextOptionsBuilder<OneItbContext>()
+            .UseInMemoryDatabase($"oneitb-career-audit-{Guid.NewGuid():N}")
+            .AddInterceptors(new AuditSaveChangesInterceptor(new HttpContextAccessor()))
+            .Options;
+        await using var db = new OneItbContext(options);
+        var catalog = new CareerCatalogService(db);
+        Career career = await catalog.SaveAsync(null, "Programación", "prg", default);
+        await catalog.SetStatusAsync(career.Id, false, default);
+
+        var entries = await db.AuditLogs.Where(log => log.EntityName == nameof(Career)).ToArrayAsync();
+        Assert.Equal("Code:PRG", Assert.Single(entries, log => log.Action == "Added").EntityId);
+        Assert.Equal($"Id:{career.Id}", Assert.Single(entries, log => log.Action == "Modified").EntityId);
+    }
+
+    [Fact]
+    public async Task AdminCareers_SupportsCatalogChangesAndPreservesActiveAssociations()
+    {
+        await using ServiceProvider provider = BuildProvider($"oneitb-admin-careers-{Guid.NewGuid():N}");
+        SeedContext seeded = await SeedGraphAsync(provider);
+        IRequestExecutor executor = await GetExecutorAsync(provider);
+        ClaimsPrincipal admin = CreatePrincipal(seeded.AdminId, "Administrador");
+        ClaimsPrincipal moderator = CreatePrincipal(seeded.ModeratorId, "Moderador");
+
+        const string catalog = "query { adminCareers { id name code isActive } }";
+        const string save = """
+            mutation($id: Int, $name: String!, $code: String!) {
+              saveCareer(id: $id, name: $name, code: $code) { id name code isActive }
+            }
+            """;
+        const string status = """
+            mutation($id: Int!, $active: Boolean!) {
+              setCareerStatus(id: $id, isActive: $active) { id isActive }
+            }
+            """;
+        var create = new Dictionary<string, object?> { ["name"] = "  Programación  ", ["code"] = " prg " };
+
+        using JsonDocument deniedCatalog = await ExecuteJsonAsync(provider, executor, catalog, moderator);
+        AssertHasErrors(deniedCatalog);
+        using JsonDocument deniedSave = await ExecuteJsonAsync(provider, executor, save, moderator, create);
+        AssertHasErrors(deniedSave);
+        using JsonDocument deniedStatus = await ExecuteJsonAsync(provider, executor, status, moderator,
+            new Dictionary<string, object?> { ["id"] = 1, ["active"] = false });
+        AssertHasErrors(deniedStatus);
+
+        using JsonDocument created = await ExecuteJsonAsync(provider, executor, save, admin, create);
+        AssertNoErrors(created);
+        JsonElement career = created.RootElement.GetProperty("data").GetProperty("saveCareer");
+        Assert.Equal("Programación", career.GetProperty("name").GetString());
+        Assert.Equal("PRG", career.GetProperty("code").GetString());
+        int careerId = career.GetProperty("id").GetInt32();
+
+        using JsonDocument duplicate = await ExecuteJsonAsync(provider, executor, save, admin,
+            new Dictionary<string, object?> { ["name"] = "Otra carrera", ["code"] = "prg" });
+        AssertHasErrors(duplicate);
+        using JsonDocument edited = await ExecuteJsonAsync(provider, executor, save, admin,
+            new Dictionary<string, object?> { ["id"] = careerId, ["name"] = "Programación Web", ["code"] = "PRG" });
+        AssertNoErrors(edited);
+        Assert.Equal("Programación Web", edited.RootElement.GetProperty("data").GetProperty("saveCareer")
+            .GetProperty("name").GetString());
+
+        var deactivate = new Dictionary<string, object?> { ["id"] = careerId, ["active"] = false };
+        using JsonDocument activeSubject = await ExecuteJsonAsync(provider, executor, status, admin,
+            new Dictionary<string, object?> { ["id"] = 1, ["active"] = false });
+        AssertHasErrors(activeSubject);
+
+        using (IServiceScope scope = provider.CreateScope())
+        {
+            OneItbContext db = scope.ServiceProvider.GetRequiredService<OneItbContext>();
+            db.UserCareers.Add(new UserCareer { UserId = seeded.ViewerStudentId, CareerId = careerId });
+            await db.SaveChangesAsync();
+        }
+
+        using JsonDocument activeEnrollment = await ExecuteJsonAsync(provider, executor, status, admin, deactivate);
+        AssertHasErrors(activeEnrollment);
+
+        using (IServiceScope scope = provider.CreateScope())
+        {
+            OneItbContext db = scope.ServiceProvider.GetRequiredService<OneItbContext>();
+            User viewer = await db.Users.SingleAsync(user => user.Id == seeded.ViewerStudentId);
+            viewer.IsActive = false;
+            await db.SaveChangesAsync();
+        }
+
+        using JsonDocument deactivated = await ExecuteJsonAsync(provider, executor, status, admin, deactivate);
+        AssertNoErrors(deactivated);
+        Assert.False(deactivated.RootElement.GetProperty("data").GetProperty("setCareerStatus")
+            .GetProperty("isActive").GetBoolean());
+
+        using JsonDocument reactivateUser = await ExecuteJsonAsync(provider, executor,
+            "mutation($id: UUID!) { updateUserStatus(userId: $id, isActive: true) { success } }", admin,
+            new Dictionary<string, object?> { ["id"] = seeded.ViewerStudentId });
+        AssertHasErrors(reactivateUser);
+
+        using JsonDocument adminCatalog = await ExecuteJsonAsync(provider, executor, catalog, admin);
+        AssertNoErrors(adminCatalog);
+        Assert.Contains(adminCatalog.RootElement.GetProperty("data").GetProperty("adminCareers").EnumerateArray(),
+            item => item.GetProperty("id").GetInt32() == careerId && !item.GetProperty("isActive").GetBoolean());
+        using JsonDocument publicCatalog = await ExecuteJsonAsync(provider, executor, "query { careers { id } }");
+        AssertNoErrors(publicCatalog);
+        Assert.DoesNotContain(publicCatalog.RootElement.GetProperty("data").GetProperty("careers").EnumerateArray(),
+            item => item.GetProperty("id").GetInt32() == careerId);
+
+        deactivate["active"] = true;
+        using JsonDocument reactivated = await ExecuteJsonAsync(provider, executor, status, admin, deactivate);
+        AssertNoErrors(reactivated);
+        using IServiceScope finalScope = provider.CreateScope();
+        OneItbContext finalDb = finalScope.ServiceProvider.GetRequiredService<OneItbContext>();
+        Assert.True(await finalDb.UserCareers.AnyAsync(link =>
+            link.CareerId == careerId && link.UserId == seeded.ViewerStudentId));
+    }
+
+    [Fact]
+    public async Task AdminSubjects_PreservesInactiveRowsForReactivationAndRequiresAdministrator()
+    {
+        await using ServiceProvider provider = BuildProvider($"oneitb-admin-subjects-{Guid.NewGuid():N}");
+        SeedContext seeded = await SeedGraphAsync(provider);
+        IRequestExecutor executor = await GetExecutorAsync(provider);
+        ClaimsPrincipal admin = CreatePrincipal(seeded.AdminId, "Administrador");
+
+        const string catalog = "query { adminSubjects { id isActive career { id } } }";
+        const string toggle = "mutation { toggleSubjectStatus(id: 10) { id isActive } }";
+        using JsonDocument inactive = await ExecuteJsonAsync(provider, executor, toggle, admin);
+        AssertNoErrors(inactive);
+        Assert.False(inactive.RootElement.GetProperty("data").GetProperty("toggleSubjectStatus")
+            .GetProperty("isActive").GetBoolean());
+
+        using JsonDocument adminResult = await ExecuteJsonAsync(provider, executor, catalog, admin);
+        AssertNoErrors(adminResult);
+        JsonElement inactiveRow = Assert.Single(adminResult.RootElement.GetProperty("data")
+            .GetProperty("adminSubjects").EnumerateArray());
+        Assert.Equal(10, inactiveRow.GetProperty("id").GetInt32());
+        Assert.False(inactiveRow.GetProperty("isActive").GetBoolean());
+        Assert.Equal(1, inactiveRow.GetProperty("career").GetProperty("id").GetInt32());
+
+        using JsonDocument publicResult = await ExecuteJsonAsync(provider, executor, "query { subjects { id } }");
+        AssertNoErrors(publicResult);
+        Assert.Empty(publicResult.RootElement.GetProperty("data").GetProperty("subjects").EnumerateArray());
+
+        using JsonDocument moderatorResult = await ExecuteJsonAsync(provider, executor, catalog,
+            CreatePrincipal(seeded.ModeratorId, "Moderador"));
+        AssertHasErrors(moderatorResult);
+        using JsonDocument anonymousResult = await ExecuteJsonAsync(provider, executor, catalog);
+        AssertHasErrors(anonymousResult);
+
+        using IServiceScope careerScope = provider.CreateScope();
+        var db = careerScope.ServiceProvider.GetRequiredService<OneItbContext>();
+        Career parentCareer = await db.Careers.SingleAsync(item => item.Id == 1);
+        parentCareer.IsActive = false;
+        await db.SaveChangesAsync();
+        using JsonDocument deniedReactivation = await ExecuteJsonAsync(provider, executor, toggle, admin);
+        AssertHasErrors(deniedReactivation);
+        Assert.False((await db.Subjects.AsNoTracking().SingleAsync(item => item.Id == 10)).IsActive);
+
+        parentCareer.IsActive = true;
+        await db.SaveChangesAsync();
+        using JsonDocument reactivated = await ExecuteJsonAsync(provider, executor, toggle, admin);
+        AssertNoErrors(reactivated);
+        Assert.True(reactivated.RootElement.GetProperty("data").GetProperty("toggleSubjectStatus")
+            .GetProperty("isActive").GetBoolean());
+    }
+
+    [Fact]
     public async Task SubjectSchema_ExcludesAcademicResourcesNavigation_FromPublicCatalog()
     {
         await using ServiceProvider provider = BuildProvider($"oneitb-subject-schema-{Guid.NewGuid():N}");
@@ -737,6 +1125,93 @@ public sealed class UserGraphQlPrivacyHardeningTests
         }
     }
 
+    [Fact]
+    public async Task ChatQueries_ReturnNewestPageAndPreviewWithRecipientUnreadCount()
+    {
+        await using var provider = BuildProvider($"oneitb-chat-page-{Guid.NewGuid():N}");
+        var seed = await SeedGraphAsync(provider);
+        Guid sender = seed.PrivateAuthorId;
+        Guid recipient = seed.ViewerStudentId;
+        var sentAt = DateTime.UtcNow.AddDays(-1);
+        Guid recentId;
+
+        using (var scope = provider.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OneItbContext>();
+            db.Messages.RemoveRange(db.Messages);
+            db.Messages.AddRange(Enumerable.Range(0, 55).Select(index => new Message
+            {
+                Id = Guid.NewGuid(), SenderId = recipient, ReceiverId = sender,
+                Content = $"History {index}", SentAt = sentAt.AddMinutes(index), IsRead = true
+            }));
+            db.Messages.Add(new Message
+            {
+                Id = Guid.NewGuid(), SenderId = seed.PublicAuthorId, ReceiverId = recipient,
+                Content = "Another thread", SentAt = sentAt, IsRead = true
+            });
+            await db.SaveChangesAsync();
+            var messaging = scope.ServiceProvider.GetRequiredService<IMessagingService>();
+            var sent = await messaging.SendPrivateMessageAsync(sender, recipient, Guid.NewGuid(),
+                "Newest", Array.Empty<Guid>());
+            Assert.False(sent.IsRead);
+            recentId = sent.Id;
+            Assert.Equal(recentId, (await messaging.GetConversation(recipient, sender).FirstAsync()).Id);
+        }
+
+        var executor = await GetExecutorAsync(provider);
+        var viewer = CreatePrincipal(recipient, "Estudiante");
+        const string chatQuery = """
+            query Chat($peer: UUID!, $after: String) {
+              conversation(otherUserId: $peer, first: 50, after: $after) {
+                nodes { id content sentAt isRead }
+                pageInfo { hasNextPage endCursor }
+              }
+              activeConversations(first: 1) { nodes { contact { id } lastMessage lastMessageAt unreadCount } }
+              messagingContacts(first: 50) { nodes { userId lastMessageContent unreadCount } }
+              unreadMessagesCount
+            }
+            """;
+        var variables = new Dictionary<string, object?> { ["peer"] = sender };
+        using var firstPage = await ExecuteJsonAsync(provider, executor, chatQuery, viewer, variables);
+        AssertNoErrors(firstPage);
+        var data = firstPage.RootElement.GetProperty("data");
+        var conversation = data.GetProperty("conversation");
+        var nodes = conversation.GetProperty("nodes");
+        Assert.Equal(50, nodes.GetArrayLength());
+        Assert.True(recentId == nodes[0].GetProperty("id").GetGuid(), nodes[0].ToString());
+        Assert.False(nodes[0].GetProperty("isRead").GetBoolean());
+        Assert.Equal("History 6", nodes[49].GetProperty("content").GetString());
+        Assert.True(conversation.GetProperty("pageInfo").GetProperty("hasNextPage").GetBoolean());
+        var active = Assert.Single(data.GetProperty("activeConversations").GetProperty("nodes").EnumerateArray());
+        Assert.Equal(sender, active.GetProperty("contact").GetProperty("id").GetGuid());
+        Assert.Equal("Newest", active.GetProperty("lastMessage").GetString());
+        Assert.Equal(1, active.GetProperty("unreadCount").GetInt32());
+        var contact = Assert.Single(data.GetProperty("messagingContacts").GetProperty("nodes").EnumerateArray(),
+            node => node.GetProperty("userId").GetGuid() == sender);
+        Assert.Equal("Newest", contact.GetProperty("lastMessageContent").GetString());
+        Assert.Equal(1, contact.GetProperty("unreadCount").GetInt32());
+        Assert.Equal(1, data.GetProperty("unreadMessagesCount").GetInt32());
+
+        variables["after"] = conversation.GetProperty("pageInfo").GetProperty("endCursor").GetString();
+        using var olderPage = await ExecuteJsonAsync(provider, executor, chatQuery, viewer, variables);
+        AssertNoErrors(olderPage);
+        var older = olderPage.RootElement.GetProperty("data").GetProperty("conversation");
+        Assert.Equal(Enumerable.Range(0, 6).Reverse().Select(index => $"History {index}"),
+            older.GetProperty("nodes").EnumerateArray().Select(node => node.GetProperty("content").GetString()));
+        Assert.False(older.GetProperty("pageInfo").GetProperty("hasNextPage").GetBoolean());
+
+        variables.Remove("after");
+        using var unrelatedActor = await ExecuteJsonAsync(provider, executor, chatQuery,
+            CreatePrincipal(seed.PublicAuthorId, "Estudiante"), variables);
+        AssertNoErrors(unrelatedActor);
+        var unrelatedData = unrelatedActor.RootElement.GetProperty("data");
+        Assert.Empty(unrelatedData.GetProperty("conversation").GetProperty("nodes").EnumerateArray());
+        Assert.Equal(0, unrelatedData.GetProperty("unreadMessagesCount").GetInt32());
+
+        using var anonymous = await ExecuteJsonAsync(provider, executor, chatQuery, variables: variables);
+        AssertHasErrors(anonymous);
+    }
+
     private static ServiceProvider BuildProvider(string databaseName)
     {
         var services = new ServiceCollection();
@@ -748,6 +1223,7 @@ public sealed class UserGraphQlPrivacyHardeningTests
         services.AddSingleton(new PasswordHashingOptions(10));
         services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
         services.AddScoped<IUserCareerAssignmentService, UserCareerAssignmentService>();
+        services.AddScoped<CareerCatalogService>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IUsersService, UsersService>();
         services.AddScoped<INotificationService, NotificationService>();
@@ -771,6 +1247,7 @@ public sealed class UserGraphQlPrivacyHardeningTests
             })
             .ModifyRequestOptions(o => o.IncludeExceptionDetails = true)
             .AddQueryType<Query>()
+            .AddMutationType<Mutation>()
             .AddSubscriptionType<Subscription>();
         GraphQlTypeConfiguration.ConfigureTypes(builder);
 

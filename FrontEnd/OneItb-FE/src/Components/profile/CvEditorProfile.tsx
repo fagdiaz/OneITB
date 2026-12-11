@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useApolloClient, useMutation, useQuery } from '@apollo/client';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
-import { TOGGLE_PROFILE_PRIVACY, UPDATE_PROFILE } from '../../data/graphql/mutations/updateProfile';
+import { UPDATE_PROFILE } from '../../data/graphql/mutations/updateProfile';
 import { GET_USER_PROFILE } from '../../data/graphql/queries/getUserProfile';
 import { GET_CAREERS } from '../../data/graphql/queries/careers';
 import {
@@ -36,20 +36,6 @@ import {
   ProfileFormState,
 } from './profileEditorState';
 import { synchronizeAcademicEnrollmentCache } from '../onboarding/academicEnrollmentCache';
-
-// Estado de privacidad -> dispara evento global oneitb:toast -> notificacion visual
-const emitProfilePrivacyToast = (isPublic: boolean) => {
-  window.dispatchEvent(
-    new CustomEvent('oneitb:toast', {
-      detail: {
-        type: 'PROFILE_PRIVACY',
-        message: isPublic
-          ? 'Tu perfil vuelve a estar publico para la comunidad.'
-          : 'Tu perfil ahora protege CV, contacto y trayectoria sensible.',
-      },
-    }),
-  );
-};
 
 // Lista de campos -> comprueba si existe algun texto no vacio -> boolean
 const hasAnyValue = (values: Array<string | undefined>): boolean =>
@@ -196,7 +182,6 @@ export const CvEditorProfile = () => {
     context: { sessionVersion },
   });
   const [updateProfile, { loading: savingProfile }] = useMutation(UPDATE_PROFILE);
-  const [toggleProfilePrivacy, { loading: savingPrivacy }] = useMutation(TOGGLE_PROFILE_PRIVACY);
 
   const sessionKey = buildProfileSessionKey(auth?.id, sessionVersion);
   const sessionProfile = getMatchingProfile(auth?.id, gqlData?.me);
@@ -292,48 +277,6 @@ export const CvEditorProfile = () => {
     const { name, value } = event.target;
     markDirty();
     setProfileForm((current) => ({ ...current, [name]: value }));
-  };
-
-  // Switch privacidad -> alterna toggle optimista, muta GraphQL y revierte en error -> cache
-  const handlePrivacyChange = async () => {
-    if (savingPrivacy || savingProfile) return;
-    const nextPrivacy = !profileForm.isPublicProfile;
-    setProfileForm((current) => ({
-      ...current,
-      isPublicProfile: nextPrivacy,
-    }));
-
-    try {
-      const response = await toggleProfilePrivacy({
-        variables: { isPublic: nextPrivacy },
-      });
-
-      if (!response.data?.toggleProfilePrivacy?.success) {
-        throw new Error('PROFILE_PRIVACY_REJECTED');
-      }
-
-      const cached = apolloClient.readQuery<{ me: any }>({ query: GET_USER_PROFILE });
-      if (cached?.me) {
-        apolloClient.writeQuery({
-          query: GET_USER_PROFILE,
-          data: {
-            me: {
-              ...cached.me,
-              isPublicProfile: nextPrivacy,
-            },
-          },
-        });
-      }
-
-      emitProfilePrivacyToast(nextPrivacy);
-    } catch {
-      setProfileForm((current) => ({
-        ...current,
-        isPublicProfile: !nextPrivacy,
-      }));
-      setSaveStatus('error');
-      setEditorError('No se pudo actualizar la privacidad del perfil.');
-    }
   };
 
   // Input archivo -> valida imagen y la lee como DataURL -> abre AvatarEditorModal
@@ -497,19 +440,6 @@ export const CvEditorProfile = () => {
 
       if (!response.data?.updateProfile?.success) {
         throw new Error('PROFILE_UPDATE_REJECTED');
-      }
-
-      const currentPrivacy = currentProfile.isPublicProfile ?? true;
-      if (currentPrivacy !== profileForm.isPublicProfile) {
-        const privacyResponse = await toggleProfilePrivacy({
-          variables: { isPublic: profileForm.isPublicProfile },
-        });
-
-        if (!privacyResponse.data?.toggleProfilePrivacy?.success) {
-          throw new Error('PROFILE_PRIVACY_REJECTED');
-        }
-
-        emitProfilePrivacyToast(profileForm.isPublicProfile);
       }
 
       const refreshed = await refetchProfile();
@@ -762,7 +692,7 @@ export const CvEditorProfile = () => {
                   variant="secondary"
                   size="sm"
                   onClick={handleCancel}
-                  disabled={savingProfile || savingPrivacy}
+                  disabled={savingProfile}
                   className="!border-slate-200 !bg-white !text-slate-700 hover:!bg-slate-50 disabled:!cursor-not-allowed disabled:!opacity-60 dark:!border-white/10 dark:!bg-slate-900 dark:!text-slate-200 dark:hover:!bg-slate-800"
                 >
                   Cancelar
@@ -771,10 +701,10 @@ export const CvEditorProfile = () => {
                   type="button"
                   size="sm"
                   onClick={handleSaveProfile}
-                  disabled={savingProfile || savingPrivacy || profileLoading || uploadStatus === 'uploading' || editorPhase === 'saving-profile'}
+                  disabled={savingProfile || profileLoading || uploadStatus === 'uploading' || editorPhase === 'saving-profile'}
                   className="!bg-blue-700 !text-white hover:!bg-blue-800 disabled:!cursor-not-allowed disabled:!opacity-60"
                 >
-                  {savingProfile || savingPrivacy ? 'Guardando...' : 'Guardar perfil y CV'}
+                  {savingProfile ? 'Guardando...' : 'Guardar perfil y CV'}
                 </Button>
               </div>
             </div>
@@ -792,40 +722,6 @@ export const CvEditorProfile = () => {
 
             <div className="mt-5 grid gap-4">
               <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4 dark:border-white/10 dark:bg-slate-950/60">
-                <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-blue-100 bg-white p-4 shadow-sm dark:border-blue-300/20 dark:bg-slate-900/80 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      Privacidad del perfil
-                    </p>
-                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                      {profileForm.isPublicProfile
-                        ? 'Tu CV, contacto y trayectoria son visibles para la comunidad.'
-                        : 'Solo vos, tus seguidores y el equipo de moderacion pueden ver tu CV y contacto.'}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handlePrivacyChange}
-                    disabled={savingPrivacy || savingProfile}
-                    className={[
-                      'relative inline-flex h-8 w-16 shrink-0 items-center rounded-full border p-1 transition',
-                      profileForm.isPublicProfile
-                        ? 'border-emerald-300 bg-emerald-500 shadow-[0_0_18px_rgba(16,185,129,0.24)]'
-                        : 'border-slate-300 bg-slate-300 dark:border-white/10 dark:bg-slate-700',
-                    ].join(' ')}
-                    aria-pressed={profileForm.isPublicProfile}
-                    aria-label="Cambiar privacidad del perfil"
-                  >
-                    <span
-                      className={[
-                        'flex h-6 w-6 items-center justify-center rounded-full bg-white text-[11px] text-slate-700 shadow-sm transition-transform',
-                        profileForm.isPublicProfile ? 'translate-x-8' : 'translate-x-0',
-                      ].join(' ')}
-                    >
-                      <i className={profileForm.isPublicProfile ? 'fa-solid fa-globe' : 'fa-solid fa-lock'} />
-                    </span>
-                  </button>
-                </div>
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
@@ -882,7 +778,14 @@ export const CvEditorProfile = () => {
               </label>
               <div className="grid gap-4 md:grid-cols-2">
                 <label className="grid gap-1.5">
-                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Telefono</span>
+                  <span className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <span className="uppercase tracking-wide">Teléfono</span>
+                    {(sessionProfile?.isPhonePublic === false || currentProfile.isPublicProfile === false) && (
+                      <span className="rounded-full bg-slate-200 px-2 py-0.5 text-slate-800 dark:bg-slate-700 dark:text-slate-100">
+                        Privado
+                      </span>
+                    )}
+                  </span>
                   <input
                     name="phone"
                     value={profileForm.phone}

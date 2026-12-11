@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AuthContext, AuthProvider } from '../../context/AuthContext';
 import { GraphQLProvider } from '../../data/graphql/GraphqlProvider';
 import { GET_CONVERSATION, GET_MESSAGING_CONTACTS } from '../../data/graphql/chat';
+import { Nav } from '../layout/private/Nav';
 import { MiniChatWidget } from './MiniChatWidget';
 import { PrivateChat } from './PrivateChat';
 
@@ -15,6 +16,10 @@ const wire = vi.hoisted(() => ({
 vi.mock('../../auth/microsoftEntra', () => ({
   clearMicrosoftIdentitySession: vi.fn().mockResolvedValue(undefined),
 }));
+vi.mock('../../context/ThemeContext', () => ({
+  useTheme: () => ({ theme: 'light', toggleTheme: vi.fn() }),
+}));
+vi.mock('../notifications/NotificationBell', () => ({ NotificationBell: () => null }));
 vi.mock('graphql-ws', async (importOriginal) => {
   const actual = await importOriginal();
   class ControlledSocket {
@@ -97,7 +102,8 @@ function SessionSurface({ surface }) {
   return <>
     <output data-testid="identity">{session.auth.id || 'signed-out'}</output>
     {!session.isLoading && session.auth.id && (
-      surface === 'widget' ? <MiniChatWidget /> : <PrivateChat />
+      surface === 'badges' ? <><Nav /><MiniChatWidget /></>
+        : surface === 'widget' ? <MiniChatWidget /> : <PrivateChat />
     )}
   </>;
 }
@@ -114,9 +120,9 @@ async function mount(surface = 'page') {
     fireEvent.click(await screen.findByRole('button', { name: /Abrir chat/ }));
     fireEvent.click(await screen.findByRole('button', { name: /Peer Contact/ }));
   }
-  await screen.findByPlaceholderText('Escribí un mensaje...');
+  if (surface !== 'badges' && surface !== 'list') await screen.findByPlaceholderText('Escribí un mensaje...');
 }
-async function acknowledge(index, identity = a) {
+async function acknowledge(index, identity = a, subscriptionCount = 1) {
   if (wire.sockets.length <= index && wire.retries.length > 0) {
     await act(async () => { wire.retries.shift()(); });
   }
@@ -127,8 +133,8 @@ async function acknowledge(index, identity = a) {
     type: 'connection_init', payload: { authorization: `Bearer fixture-${identity}` },
   }]);
   await act(async () => { socket.receive({ type: 'connection_ack' }); });
-  await waitFor(() => expect(socket.frames.filter((frame) => frame.type === 'subscribe')).toHaveLength(1));
-  const subscription = socket.frames.find((frame) => frame.type === 'subscribe');
+  await waitFor(() => expect(socket.frames.filter((frame) => frame.type === 'subscribe')).toHaveLength(subscriptionCount));
+  const subscription = socket.frames.find((frame) => frame.payload?.operationName === 'MessageReceived');
   expect(subscription.payload.operationName).toBe('MessageReceived');
   return {
     socket,
@@ -188,6 +194,11 @@ beforeEach(async () => {
     const auth = options.headers.authorization;
     const identity = auth === `Bearer fixture-${a}` ? a : auth === `Bearer fixture-${b}` ? b : null;
     if (!identity) throw new Error('GOB12 unexpected unauthenticated HTTP operation');
+    const incoming = stored.filter((message) => message.receiverId === identity && !message.isRead);
+    const dialog = stored.filter((message) => (
+      message.senderId === identity && message.receiverId === peer
+    ) || (message.senderId === peer && message.receiverId === identity))
+      .sort((left, right) => Date.parse(right.sentAt) - Date.parse(left.sentAt));
     if (operation.operationName === 'SendPrivateMessage') {
       return new Promise((resolve) => pending.push({ resolve, input: operation.variables.input }));
     }
@@ -195,9 +206,7 @@ beforeEach(async () => {
       expect(operation.variables.otherUserId).toBe(peer);
       return response({ conversation: {
         __typename: 'ConversationConnection', pageInfo,
-        nodes: stored.filter((message) => (
-          message.senderId === identity && message.receiverId === peer
-        ) || (message.senderId === peer && message.receiverId === identity)),
+        nodes: dialog,
       } });
     }
     if (operation.operationName === 'MessagingContacts') return response({ messagingContacts: {
@@ -208,14 +217,57 @@ beforeEach(async () => {
     } });
     if (operation.operationName === 'ActiveConversations') return response({ activeConversations: {
       __typename: 'ActiveConversationsConnection', pageInfo,
-      nodes: [{ __typename: 'ActiveConversationDto', contact: person(peer), lastMessage: '' }],
+      nodes: [{
+        __typename: 'ActiveConversationDto', contact: person(peer), lastMessage: dialog[0]?.content ?? '',
+        lastMessageAt: dialog[0]?.sentAt ?? null, unreadCount: incoming.filter((message) => message.senderId === peer).length,
+      }],
     } });
     if (operation.operationName === 'MessagingPeer') return response({ messagingPeer: person(peer) });
+    if (operation.operationName === 'GetUserProfile') return response({ me: null });
+    if (operation.operationName === 'UnreadMessagesCount') return response({ unreadMessagesCount: incoming.length });
     if (operation.operationName === 'MarkConversationRead') return response({ markConversationRead: {
       __typename: 'MarkConversationReadPayload', otherUserId: peer, markedCount: 0,
     } });
     throw new Error(`Unexpected GOB12 operation ${operation.operationName}`);
   }));
+});
+
+it('loads both badges on entry and keeps the latest preview and badges current over WebSocket', async () => {
+  const persisted = item('first-unread', 'Mensaje recibido al entrar', peer, a);
+  stored.push(persisted);
+  await mount('badges');
+  const nav = await screen.findByRole('link', { name: 'Mensajes', description: '1 mensajes sin leer' });
+  expect(await screen.findByRole('button', { name: 'Abrir chat, 1 mensajes sin leer' })).toHaveTextContent('1');
+  const { deliver } = await acknowledge(0, a, 2);
+
+  const next = { ...item('live-closed', 'Mensaje en vivo', peer, a), sentAt: '2026-11-09T12:01:00Z' };
+  stored.push(next);
+  await act(async () => { deliver(next); });
+  await waitFor(() => expect(nav).toHaveAccessibleDescription('2 mensajes sin leer'));
+  fireEvent.click(screen.getByRole('button', { name: 'Abrir chat, 2 mensajes sin leer' }));
+  expect(await screen.findByText('"Mensaje en vivo"')).toBeInTheDocument();
+  expect(screen.getByLabelText('2 sin leer')).toBeInTheDocument();
+
+  const latest = { ...item('live-open', 'Vista previa actualizada', peer, a), sentAt: '2026-11-09T12:02:00Z' };
+  stored.push(latest);
+  await act(async () => { deliver(latest); });
+  await waitFor(() => expect(nav).toHaveAccessibleDescription('3 mensajes sin leer'));
+  expect(screen.getByText('"Vista previa actualizada"')).toBeInTheDocument();
+  expect(screen.getByLabelText('3 sin leer')).toBeInTheDocument();
+  expect(requests).not.toContain('MarkConversationRead');
+
+  fireEvent.click(screen.getByRole('button', { name: /Peer Contact/ }));
+  expect(await screen.findByText('Vista previa actualizada')).toBeInTheDocument();
+  await waitFor(() => expect(requests.filter((operation) => operation === 'MarkConversationRead')).toHaveLength(1));
+});
+
+it('leaves messages unread when the full chat opens without a selected contact', async () => {
+  stored.push(item('pending', 'Mensaje pendiente', peer, a));
+  await mount('list');
+  await acknowledge(0);
+  expect(await screen.findByLabelText('1 sin leer')).toBeInTheDocument();
+  expect(requests).not.toContain('Conversation');
+  expect(requests).not.toContain('MarkConversationRead');
 });
 afterEach(async () => {
   cleanup();

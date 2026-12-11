@@ -177,6 +177,7 @@ namespace OneITB.Core.Services.Interfaces
         string? Phone,
         string? AvatarUrl,
         bool IsPublicProfile,
+        bool? IsPhonePublic,
         bool CanViewSensitiveProfile,
         IReadOnlyList<CvExperienceDto> CvExperiences,
         IReadOnlyList<CvEducationDto> CvEducations,
@@ -186,7 +187,10 @@ namespace OneITB.Core.Services.Interfaces
         IReadOnlyList<string> Careers,
         int TotalPublications,
         int TotalComments
-    );
+    )
+    {
+        public int VisibleLikesReceived { get; init; }
+    }
 
     public record PublicProfileSearchResult(
         Guid Id,

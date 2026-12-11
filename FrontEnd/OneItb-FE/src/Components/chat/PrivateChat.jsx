@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useMutation, useQuery } from '@apollo/client';
 import useAuth from '../../hooks/useAuth';
 import { useForm } from '../../hooks/useForm';
@@ -17,45 +17,13 @@ import { PrivateAttachmentView } from './PrivateAttachmentView';
 import { PrivateAttachmentDraft, PrivateAttachmentPreviewList } from './PrivateAttachmentDraft';
 import {
   appendMessageToConversation,
+  createClientMessageId,
   formatTime,
   updateContactCache,
 } from './chatCache';
 import { useChatSubscription } from './useChatSubscription';
-import { apiBaseUrl } from '../../utils/uploadFile';
-
-// URL avatar -> antepone apiBaseUrl si es relativa o devuelve literal -> src imagen
-const resolveAssetUrl = (value) => {
-  if (!value) return null;
-  if (/^https?:\/\//i.test(value) || value.startsWith('data:')) return value;
-  if (value.startsWith('/')) return `${apiBaseUrl}${value}`;
-  return value;
-};
-
-// Nombre y apellido -> extrae iniciales en mayúscula o 'U' -> fallback de avatar
-const getInitials = (firstName = '', lastName = '') =>
-  `${firstName?.[0] || ''}${lastName?.[0] || ''}`.toUpperCase() || 'U';
-
-// Datos persona -> muestra avatar remoto o badge de iniciales -> elemento JSX
-const AvatarBadge = ({ person, className = 'h-10 w-10', fallbackClassName = '' }) => {
-  const avatarUrl = resolveAssetUrl(person?.avatarUrl);
-  const label = `${person?.firstName || ''} ${person?.lastName || ''}`.trim() || 'Usuario';
-
-  if (avatarUrl) {
-    return (
-      <img
-        src={avatarUrl}
-        alt={`Avatar de ${label}`}
-        className={`${className} shrink-0 rounded-full object-cover ring-1 ring-white/15`}
-      />
-    );
-  }
-
-  return (
-    <span className={`${className} flex shrink-0 items-center justify-center rounded-full font-bold ring-1 ${fallbackClassName || 'bg-slate-100 text-blue-700 ring-slate-200 dark:bg-white/5 dark:text-blue-200 dark:ring-white/10'}`}>
-      {getInitials(person?.firstName, person?.lastName)}
-    </span>
-  );
-};
+import { groupChatContacts, useChatContactSearch } from './useChatContactSearch';
+import { ChatAvatar } from './ChatAvatar';
 
 // Auth + URL peerId -> gestiona página completa de mensajería privada -> vista JSX
 export const PrivateChat = () => {
@@ -63,6 +31,7 @@ export const PrivateChat = () => {
   const location = useLocation();
   const { form, changed, setForm } = useForm({ content: '' });
   const [selectedContactId, setSelectedContactId] = useState(null);
+  const [selectedSearchContact, setSelectedSearchContact] = useState(null);
   const [draftFiles, setDraftFiles] = useState([]);
   const [attachmentError, setAttachmentError] = useState('');
   const [feedback, setFeedback] = useState('');
@@ -78,7 +47,10 @@ export const PrivateChat = () => {
   const messageEndRef = useRef(null);
 
   const [searchTerm, setSearchTerm] = useState('');
-  const searchInput = searchTerm.trim().toLowerCase();
+  const {
+    searchInput, debouncedInput, contacts: searchContacts,
+    loading: searchContactsLoading, error: searchContactsError,
+  } = useChatContactSearch(searchTerm, Boolean(auth?.id));
 
   const {
     data: contactsData,
@@ -101,8 +73,8 @@ export const PrivateChat = () => {
   });
 
   const { data: searchMessagesData, loading: searchMessagesLoading } = useQuery(SEARCH_MY_MESSAGES, {
-    variables: { searchTerm: searchInput, first: 20 },
-    skip: searchInput.length < 2,
+    variables: { searchTerm: debouncedInput, first: 20 },
+    skip: searchInput.length < 2 || searchInput !== debouncedInput,
     fetchPolicy: 'network-only',
   });
 
@@ -133,22 +105,20 @@ export const PrivateChat = () => {
     [activeData],
   );
   
-  // Merge unreadCount from GET_MESSAGING_CONTACTS into activeUsers
   const activeContacts = useMemo(() => activeUsers.map(dto => {
       const user = dto.contact;
-      const contactInfo = allContacts.find(c => c.userId === user.id);
       return {
         userId: user.id,
         firstName: user.firstName,
         lastName: user.lastName,
         role: user.role,
-        avatarUrl: contactInfo?.avatarUrl || user.avatarUrl,
-        unreadCount: contactInfo?.unreadCount || 0,
-        lastMessageAt: contactInfo?.lastMessageAt || null,
-        lastMessageContent: dto.lastMessage || contactInfo?.lastMessageContent || null,
+        avatarUrl: user.avatarUrl,
+        unreadCount: dto.unreadCount,
+        lastMessageAt: dto.lastMessageAt,
+        lastMessageContent: dto.lastMessage,
       };
     }),
-    [activeUsers, allContacts],
+    [activeUsers],
   );
 
   const searchedMessages = useMemo(
@@ -164,12 +134,10 @@ export const PrivateChat = () => {
     avatarUrl: peerData.messagingPeer.avatarUrl,
   } : null;
 
-  const selectedContact = useMemo(
-    () => allContacts.find((contact) => contact.userId === selectedContactId)
-      || activeContacts.find((contact) => contact.userId === selectedContactId)
-      || peerContact,
-    [allContacts, activeContacts, selectedContactId, peerContact],
-  );
+  const selectedContact = allContacts.find((contact) => contact.userId === selectedContactId)
+    || activeContacts.find((contact) => contact.userId === selectedContactId)
+    || (selectedSearchContact?.userId === selectedContactId ? selectedSearchContact : null)
+    || (peerContact?.userId === selectedContactId ? peerContact : null);
 
   const messages = useMemo(
     () => [...(conversationData?.conversation?.nodes || [])].reverse(),
@@ -180,6 +148,7 @@ export const PrivateChat = () => {
     auth,
     selectedContactId,
     isOpen: true,
+    conversationReady: Boolean(selectedContact && conversationData?.conversation),
     activeData,
     refetchContacts,
     refetchActive,
@@ -193,6 +162,7 @@ export const PrivateChat = () => {
 
   // ID contacto -> abre conversación y limpia borrador, búsqueda y alerta -> estado
   const handleSelectContact = (contactId) => {
+    setSelectedSearchContact(searchContacts.find((contact) => contact.userId === contactId) || null);
     setSelectedContactId(contactId);
     setFeedback('');
     setForm({ content: '' });
@@ -212,7 +182,7 @@ export const PrivateChat = () => {
     setFeedback('');
     setAttachmentError('');
 
-    const clientMessageId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : '00000000-0000-4000-8000-000000000001';
+    const clientMessageId = createClientMessageId();
     const optimisticId = `optimistic-${clientMessageId}`;
     const optimisticMessage = {
       __typename: 'Message',
@@ -329,26 +299,7 @@ export const PrivateChat = () => {
     });
   };
 
-  const { displayActive, displayNew } = useMemo(() => {
-    if (!searchInput) {
-      return {
-        displayActive: [...activeContacts].sort((a, b) => new Date(b.lastMessageAt || 0) - new Date(a.lastMessageAt || 0)),
-        displayNew: [],
-      };
-    }
-
-    return {
-      displayActive: activeContacts.filter(c =>
-        `${c.firstName} ${c.lastName}`.toLowerCase().includes(searchInput) ||
-        c.role?.toLowerCase().includes(searchInput)
-      ).sort((a, b) => new Date(b.lastMessageAt || 0) - new Date(a.lastMessageAt || 0)),
-      displayNew: allContacts.filter(c =>
-        !activeContacts.some(ac => ac.userId === c.userId) &&
-        (`${c.firstName} ${c.lastName}`.toLowerCase().includes(searchInput) ||
-        c.role?.toLowerCase().includes(searchInput))
-      ),
-    };
-  }, [activeContacts, allContacts, searchInput]);
+  const { displayActive, displayNew } = groupChatContacts(activeContacts, searchInput, searchContacts);
 
   // Contacto + flag nuevo -> renderiza fila con preview y badge no leídos -> botón JSX
   const renderContactItem = (contact, isNew = false) => {
@@ -362,21 +313,20 @@ export const PrivateChat = () => {
         onClick={() => handleSelectContact(contact.userId)}
         className={`group flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-all duration-150 ${active ? 'border-blue-200 bg-blue-50 text-slate-950 shadow-[0_10px_30px_rgba(37,99,235,0.10)] dark:border-blue-300/20 dark:bg-blue-500/15 dark:text-white dark:shadow-[0_10px_30px_rgba(37,99,235,0.16)]' : unread ? 'border-blue-200 bg-blue-50/80 text-slate-950 shadow-sm dark:border-blue-300/20 dark:bg-blue-500/10 dark:text-white' : 'border-transparent text-slate-600 hover:-translate-y-0.5 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-950 dark:text-slate-300 dark:hover:border-white/10 dark:hover:bg-white/[0.05] dark:hover:text-white'}`}
       >
-        <AvatarBadge
+        <ChatAvatar
           person={contact}
           className="h-11 w-11"
-          fallbackClassName={active || unread ? 'bg-blue-100 text-blue-700 ring-blue-200 dark:bg-blue-400/20 dark:text-blue-100 dark:ring-blue-300/20' : 'bg-slate-100 text-blue-700 ring-slate-200 group-hover:ring-blue-200 dark:bg-white/5 dark:text-blue-200 dark:ring-white/10 dark:group-hover:ring-blue-300/20'}
         />
         <div className="min-w-0 flex-1">
           <p className={`truncate ${unread ? 'font-black' : 'font-semibold'}`}>
-            {contact.firstName} {contact.lastName} {isNew && <span className="ml-1 text-[10px] uppercase tracking-wider text-emerald-500 font-bold">(Nuevo)</span>}
+            {contact.firstName} {contact.lastName} {isNew && <span className="ml-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">(Nuevo)</span>}
           </p>
-          <p className={`truncate text-xs ${active ? 'text-blue-700 dark:text-blue-100' : 'text-slate-500 dark:group-hover:text-slate-400'}`}>
+          <p className={`truncate text-xs ${active ? 'text-blue-700 dark:text-blue-100' : 'text-slate-600 dark:text-slate-400'}`}>
             {preview ? `"${preview}"` : contact.role}
           </p>
         </div>
         {unread && (
-          <span className={`min-w-6 rounded-full px-2 py-1 text-center text-xs font-bold ${active ? 'bg-blue-100 text-blue-700' : 'bg-blue-500 text-white'}`}>
+          <span aria-label={`${contact.unreadCount} sin leer`} className="min-w-6 rounded-full bg-blue-700 px-2 py-1 text-center text-xs font-bold text-white dark:bg-blue-200 dark:text-blue-950">
             {contact.unreadCount}
           </span>
         )}
@@ -398,6 +348,7 @@ export const PrivateChat = () => {
               <input 
                 type="text" 
                 placeholder="Buscar usuarios o mensajes..." 
+                aria-label="Buscar usuarios o mensajes"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full rounded-2xl border border-slate-200 bg-white py-2 pl-10 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-100 dark:border-white/10 dark:bg-slate-900/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-300/30 dark:focus:bg-slate-900 dark:focus:ring-blue-500/15"
@@ -419,10 +370,15 @@ export const PrivateChat = () => {
             )}
 
             <div className="space-y-4">
+              {searchContactsLoading && <p role="status" className="px-2 text-sm text-slate-600 dark:text-slate-300">Buscando usuarios...</p>}
+              {searchContactsError && <p role="alert" className="px-2 text-sm text-red-700 dark:text-red-300">No se pudo buscar usuarios.</p>}
+              {searchInput && !searchContactsLoading && !searchContactsError && !searchContacts.length && (
+                <p className="px-2 text-sm text-slate-600 dark:text-slate-300">No se encontraron usuarios.</p>
+              )}
               {/* Prioridad 1: Conversaciones Activas */}
               {displayActive.length > 0 && (
                 <div>
-                  {searchInput && <h3 className="px-2 pb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Conversaciones Activas</h3>}
+                  {searchInput && <h3 className="px-2 pb-2 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Conversaciones activas</h3>}
                   <div className="space-y-1">
                     {displayActive.map(c => renderContactItem(c))}
                   </div>
@@ -432,7 +388,7 @@ export const PrivateChat = () => {
               {/* Prioridad 2: Nuevos Usuarios */}
               {searchInput && displayNew.length > 0 && (
                 <div>
-                  <h3 className="px-2 pb-2 pt-2 text-xs font-bold uppercase tracking-wider text-slate-400">Nuevos Usuarios</h3>
+                  <h3 className="px-2 pb-2 pt-2 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Nuevos usuarios</h3>
                   <div className="space-y-1">
                     {displayNew.map(c => renderContactItem(c, true))}
                   </div>
@@ -442,8 +398,8 @@ export const PrivateChat = () => {
               {/* Prioridad 3: Mensajes */}
               {searchInput && searchInput.length >= 2 && (
                 <div>
-                  <h3 className="px-2 pb-2 pt-2 text-xs font-bold uppercase tracking-wider text-slate-400">Mensajes</h3>
-                  {searchMessagesLoading ? (
+                  <h3 className="px-2 pb-2 pt-2 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Mensajes</h3>
+                  {searchInput !== debouncedInput || searchMessagesLoading ? (
                     <p className="px-2 text-xs text-slate-500">Buscando mensajes...</p>
                   ) : searchedMessages.length > 0 ? (
                     <div className="space-y-2">
@@ -501,16 +457,21 @@ export const PrivateChat = () => {
                 <button type="button" onClick={() => setSelectedContactId(null)} className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white md:hidden" aria-label="Volver a contactos">
                   <i className="fa-solid fa-arrow-left" />
                 </button>
-                <AvatarBadge
-                  person={selectedContact}
-                  className="h-10 w-10"
-                  fallbackClassName="bg-blue-500/15 text-blue-100 ring-blue-300/20"
-                />
-                <div className="min-w-0 flex-1">
-                  <h2 className="truncate font-bold text-slate-950 dark:text-white">{selectedContact.firstName} {selectedContact.lastName}</h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{selectedContact.role}</p>
-                </div>
-                <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${socketStatus === 'connected' ? 'border-blue-300/20 bg-blue-500/10 text-blue-200' : 'border-amber-300/20 bg-amber-500/10 text-amber-200'}`}>
+                <Link
+                  to={`/profile/${selectedContact.userId}`}
+                  aria-label={`Ver perfil de ${selectedContact.firstName} ${selectedContact.lastName}`}
+                  className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-300"
+                >
+                  <ChatAvatar
+                    person={selectedContact}
+                    className="h-10 w-10 text-sm"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate font-bold text-slate-950 group-hover:underline dark:text-white">{selectedContact.firstName} {selectedContact.lastName}</h2>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">{selectedContact.role}</p>
+                  </div>
+                </Link>
+                <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${socketStatus === 'connected' ? 'border-blue-600/30 bg-blue-50 text-blue-800 dark:border-blue-300/20 dark:bg-blue-500/10 dark:text-blue-200' : 'border-amber-600/30 bg-amber-50 text-amber-800 dark:border-amber-300/20 dark:bg-amber-500/10 dark:text-amber-200'}`}>
                   {socketStatus === 'connected' ? 'Tiempo real activo' : 'Reconectando...'}
                 </span>
               </header>
@@ -539,10 +500,9 @@ export const PrivateChat = () => {
                     return (
                       <div key={message.id} className={`flex items-end gap-2 ${isOwn ? 'justify-end' : 'justify-start'}`}>
                         {!isOwn && (
-                          <AvatarBadge
+                          <ChatAvatar
                             person={message.sender || selectedContact}
-                            className="h-8 w-8"
-                            fallbackClassName="bg-slate-200 text-slate-700 ring-slate-300 dark:bg-white/10 dark:text-slate-200 dark:ring-white/10"
+                            className="h-8 w-8 text-xs"
                           />
                         )}
                         <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 shadow-lg sm:max-w-[70%] ${isOwn ? 'rounded-br-md bg-blue-600 text-white shadow-blue-950/20' : 'rounded-bl-md border border-slate-200 bg-white text-slate-800 backdrop-blur dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-100'} ${isOptimistic ? 'opacity-70' : ''}`}>

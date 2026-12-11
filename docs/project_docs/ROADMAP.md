@@ -12,6 +12,7 @@
 | Backend automatizado | **417/417** | xUnit Release aprobadas en PASS (0 omitidas; `0` cambios en modelo EF Core / `39` entidades / `67` FKs / `38` migraciones respecto a `37ed360`, más endurecimiento quirúrgico GraphQL + cierre `OBS-02` y auditoría modular `A1–A3` con `+21` pruebas). Las categorías opt-in `GOB12SqlConcurrency` (11 casos, PASS mismo SHA), `GOB15BcryptBenchmark` (1 caso) y `VendorAdvisoryGHSA` (1 caso canario) se informan por separado |
 | Frontend automatizado | **420/420** | Vitest aprobadas en PASS sobre 72 suites en verde (limpieza de `employer.email` y `totalReportsReceived` no renderizados; `420` desde auditoría Estudiante; `407` en `6cd5295` con Spec 228; `389` en `70` suites en corte histórico `v1.0.0-rc`) |
 | Línea base core certificada | **837/837** | `417` xUnit Release y `420` Vitest en `72` suites, recertificadas en `c629460` (`PREFLIGHT_CERTIFIED_SPEC243_2026-12-08.json`). La suite `GOB12SqlConcurrency` dio **11/11** por separado en ese SHA (`SQL_CONCURRENCY_SPEC243_2026-12-08.md`). |
+| Regresión predefensa Pass 2 | **904/904 en árbol de trabajo pre-commit sobre `f5acf56`** | `427` xUnit Release y `477` Vitest en `80` suites. Builds Release y Vite aprobados. EF sin cambios pendientes con la migración `20261211022706_AddUserPhoneVisibility`. La revisión visual en navegador, SQL Server y la certificación del nuevo SHA siguen pendientes. [Minuta del 11/12/2026](../audit/DEVELOPMENT_LOG.md). |
 | Estado de entrega | **Release Candidate académico** | Core Feature Complete y Code Freeze operativo local con hardening GraphQL ratificado; tag histórico `v1.0.0-rc` preservado en `d806822` (objeto `9faddd9` en `origin`, ratificado en `RATIFICACION_TAG_ORIGIN_RC_2026-11-18.md`); la mesa del 07/08 no se realizó |
 
 El **100%** expresa que el alcance funcional comprometido y las ocho remediaciones de
@@ -690,11 +691,11 @@ Se ejecutaron trabajos de organización, tooling y presentación agrupados bajo 
 |---|---|---|
 | `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.docx` | Memoria `v3.7`, 86 páginas y 31 figuras APA 7 | `203C25E8A9A9978CA6F284764084B95B5CC4B6732B368AE48C4C363846677555` |
 | `OneITB23_Memoria_Tecnica_PP3_2026_v3_OFICIAL.pdf` | Memoria `v3.7`, 86 páginas A4 y 0 en blanco | `DA4282C93A7D2F28CFD1D4A5FD45C493D5CA73C27F7AD7C9913EC92B5DA4A730` |
-| `OneITB-Defensa.pptx` | 18 diapositivas, 16:9 | `C02B3E2896782DBEFA38B10DDC2733248AB19125588010AAACCA2CD41F56A0E9` |
-| `OneITB-Defensa.ppt` | 18 diapositivas | `8B540D9C6C4B35E0FAA56D3759BAAFC6E56D2110DCC7A125E30386FAB106234C` |
-| `OneITB-Diapositivas.pdf` | 18 páginas, 960 × 540 pt | `4377FE6F400A23FA59C90583D3997E6699252EF4DD4B19401A0DE5EF421BE0F5` |
-| `OneITB-Paquete-maestro.pdf` | 18 páginas A4 | `F3F4F03D426479340479A8D40046B4D3D87EDF2232B957EDD809E8300D02780F` |
-| `defense-content.json` | 18 diapositivas, 18 bloques, 24 min y 20 preguntas con sus respuestas | `5EEE25F0B5B28291F13734ED24ABE5111BD031EB2AED28984AE8E6E0CE7139BC` |
+| `OneITB-Defensa.pptx` | 18 diapositivas, 16:9 | `47247F2FD31A375313951C1BDFDEB7E992C93E979C68623C04A3907D42DF8632` |
+| `OneITB-Defensa.ppt` | 18 diapositivas | `402F87328336C86F0081F4795DED5BDE8B1EA04B8C839ECB34F0000720DC99C2` |
+| `OneITB-Diapositivas.pdf` | 18 páginas, 960 × 540 pt | `A4B46400A158128CB58031D3C672C7FC1B1E6FCB39B68775DDDD321B3C2AE651` |
+| `OneITB-Paquete-maestro.pdf` | 18 páginas A4 | `AF6091D52066F221BA1CF83FB90E2060A6D7B6D3AFD341E5F249C9FD30511370` |
+| `defense-content.json` | 18 diapositivas, 18 bloques, 24 min y 20 preguntas con sus respuestas | `D86B0ABD9DE016A73A9BDBE66B364D922547A4FDE173E898B225B281FFA79E12` |
 
 El inventario USB y el recibo de procedencia de la memoria figuran en la [lista de exportación](../entrega_final/EXPORT_CHECKLIST.md).
 
@@ -727,6 +728,9 @@ objetivo interno de ensayo de **22–25 minutos**.
 | `LG-03` | Crear y verificar pendrive de contingencia (incluyendo kit offline vía `scripts/Preparar-Kit-Offline.cmd`) | `[ ] [P]` | 45-60 min | Sistema, repositorio, memoria DOCX/PDF y presentación PPTX/PPT/PDF y Paquete Maestro de 18 páginas; el pendrive no se entrega |
 | `LG-04` | Confirmar repositorio remoto actualizado y conservar un snapshot offline | `[ ] [P]` | 30-45 min | Corte candidato identificable y recuperable sin Internet |
 | `LG-05` | Confirmar aula y equipamiento in situ para la mesa oficial del 11/12/2026 (18:00–22:00) | `[ ] [P]` | 15-30 min in situ | Horario oficial confirmado (18:00–22:00, ISFT N.º 197 Sede Avellaneda); verificar aula y proyector/HDMI al llegar |
+
+Para `LG-03`, el kit de instalación requiere un árbol limpio. Copiar al pendrive los
+binarios académicos junto al kit y cotejar las huellas de §6.3.
 
 Las estimaciones `LG-01` a `LG-04` se solapan con `DF-05` a `DF-08` y no deben sumarse
 por segunda vez al subtotal documental. No se requiere un Manual de Usuario separado:

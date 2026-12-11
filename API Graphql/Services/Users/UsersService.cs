@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -189,6 +190,22 @@ namespace Services.Users
             return new UserPayload(user.Id, true, $"Perfil configurado como {visibility}.");
         }
 
+        // Usuario activo e isPhonePublic -> guarda la visibilidad del teléfono -> User actualizado
+        public async Task<User> TogglePhonePrivacyAsync(
+            Guid userId,
+            bool isPhonePublic,
+            CancellationToken cancellationToken = default)
+        {
+            User user = await _context.Users.SingleOrDefaultAsync(
+                item => item.Id == userId && item.IsActive,
+                cancellationToken)
+                ?? throw new InvalidOperationException("Usuario no encontrado.");
+
+            user.IsPhonePublic = isPhonePublic;
+            await _uow.CompleteAsync(cancellationToken);
+            return user;
+        }
+
         // Destino no administrador -> exige rol válido y clave del admin activo para promover -> rol guardado
         public async Task<UserPayload> UpdateUserRoleAsync(
             Guid operatorUserId,
@@ -229,19 +246,29 @@ namespace Services.Users
             return new UserPayload(user.Id, true, "Rol actualizado exitosamente.");
         }
 
-        // userId e isActive -> cambia IsActive si el usuario existe y no es Administrador -> estado guardado
+        // Cuenta y carreras vinculadas -> valida la reactivación -> estado guardado de forma atómica
         public async Task<UserPayload> UpdateUserStatusAsync(
             Guid userId,
             bool isActive,
             CancellationToken cancellationToken = default)
         {
+            await using var transaction = _context.Database.IsRelational()
+                ? await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
+                : null;
             var user = await _uow.Users.GetByIdAsync(userId, cancellationToken);
             if (user == null)
                 throw new InvalidOperationException("Usuario no encontrado.");
             if (IsAdministrator(user))
                 throw new InvalidOperationException("No se puede desactivar la cuenta de un Administrador.");
+
+            if (isActive && !user.IsActive && await _context.UserCareers.AsNoTracking().AnyAsync(
+                link => link.UserId == userId && !link.Career.IsActive, cancellationToken))
+                throw new InvalidOperationException("Activá las carreras vinculadas antes de reactivar la cuenta.");
+
             user.IsActive = isActive;
             await _uow.CompleteAsync(cancellationToken);
+            if (transaction is not null)
+                await transaction.CommitAsync(cancellationToken);
             return new UserPayload(user.Id, true, "Estado actualizado exitosamente.");
         }
 

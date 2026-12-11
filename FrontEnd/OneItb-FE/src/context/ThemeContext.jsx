@@ -17,18 +17,14 @@ const isBrowser = typeof window !== 'undefined' && typeof document !== 'undefine
 // value -> admite solo 'dark' o 'light' -> tema válido o null
 const normalizeTheme = (value) => (value === 'dark' || value === 'light' ? value : null);
 
-// Navegador -> exige token y user presentes en localStorage -> indicador de sesión
-const hasStoredSession = () => {
-  if (!isBrowser) return false;
-  return Boolean(window.localStorage.getItem('token') && window.localStorage.getItem('user'));
-};
-
-// Arranque -> usa el tema guardado si es válido y hay sesión, o usa 'light' -> estado inicial
+// Arranque -> recupera el tema guardado o usa 'light' -> estado inicial
 const getInitialTheme = () => {
   if (!isBrowser) return 'light';
-  if (!hasStoredSession()) return 'light';
-  const savedTheme = normalizeTheme(window.localStorage.getItem(STORAGE_KEY));
-  return savedTheme ?? 'light';
+  try {
+    return normalizeTheme(window.localStorage.getItem(STORAGE_KEY)) ?? 'light';
+  } catch {
+    return 'light';
+  }
 };
 
 // theme -> ajusta la clase 'dark' y colorScheme en navegador -> documentElement
@@ -38,7 +34,8 @@ const applyTheme = (theme) => {
   document.documentElement.style.colorScheme = theme;
 };
 
-const TRANSITION_DURATION_MS = 1300;
+// Conserva la clase durante la transición CSS de 260 ms y un fotograma de margen.
+const TRANSITION_DURATION_MS = 280;
 
 // Tema base y tema temporal -> prioriza themeOverride cuando existe -> ThemeContext.Provider
 export const ThemeProvider = ({ children }) => {
@@ -46,43 +43,48 @@ export const ThemeProvider = ({ children }) => {
   const [themeOverride, setThemeOverride] = useState(null);
   const overrideStackRef = useRef([]);
   const transitionTimerRef = useRef(null);
+  const requestedThemeRef = useRef(theme);
   const effectiveTheme = themeOverride ?? theme;
 
   // Cambio de tema -> renueva la transición si el navegador permite movimiento -> documentElement
   const beginThemeTransition = useCallback(() => {
-    if (!isBrowser || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    if (transitionTimerRef.current) window.clearTimeout(transitionTimerRef.current);
-    document.documentElement.classList.add('theme-transitioning');
+    if (!isBrowser) return;
+    const root = document.documentElement;
+    if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      root.classList.remove('theme-transitioning');
+      transitionTimerRef.current = null;
+      return;
+    }
+    root.classList.add('theme-transitioning');
     // Temporizador vencido -> quita 'theme-transitioning' y libera su ref -> documentElement
     transitionTimerRef.current = window.setTimeout(() => {
-      document.documentElement.classList.remove('theme-transitioning');
+      root.classList.remove('theme-transitioning');
       transitionTimerRef.current = null;
     }, TRANSITION_DURATION_MS);
   }, []);
 
   // nextTheme -> valida, pide transición si cambia y guarda en navegador -> estado y localStorage
   const setTheme = useCallback((nextTheme) => {
-    const resolvedTheme = normalizeTheme(typeof nextTheme === 'function' ? nextTheme(theme) : nextTheme);
+    const currentTheme = requestedThemeRef.current;
+    const resolvedTheme = normalizeTheme(typeof nextTheme === 'function' ? nextTheme(currentTheme) : nextTheme);
     if (!resolvedTheme) return;
-    if (resolvedTheme !== theme) beginThemeTransition();
+    if (resolvedTheme !== currentTheme && overrideStackRef.current.length === 0) beginThemeTransition();
+    requestedThemeRef.current = resolvedTheme;
     setThemeState(resolvedTheme);
     if (isBrowser) {
-      window.localStorage.setItem(STORAGE_KEY, resolvedTheme);
+      try {
+        window.localStorage.setItem(STORAGE_KEY, resolvedTheme);
+      } catch {
+        // La preferencia sigue activa en memoria si el navegador bloquea el almacenamiento.
+      }
     }
-  }, [beginThemeTransition, theme]);
+  }, [beginThemeTransition]);
 
   // Alternancia solicitada -> solicita la transición y cambia entre 'dark' y 'light' -> tema base
   const toggleTheme = useCallback(() => {
-    beginThemeTransition();
-    // current -> invierte el tema base y lo guarda si hay navegador -> estado y localStorage
-    setThemeState((current) => {
-      const nextTheme = current === 'dark' ? 'light' : 'dark';
-      if (isBrowser) {
-        window.localStorage.setItem(STORAGE_KEY, nextTheme);
-      }
-      return nextTheme;
-    });
-  }, [beginThemeTransition]);
+    setTheme((current) => current === 'dark' ? 'light' : 'dark');
+  }, [setTheme]);
 
   // requestedTheme -> valida y apila el tema temporal si es válido -> themeOverride
   const registerThemeOverride = useCallback((requestedTheme) => {
@@ -110,7 +112,9 @@ export const ThemeProvider = ({ children }) => {
 
   // Desmontaje -> cancela el temporizador si existe y retira 'theme-transitioning' -> documentElement
   useEffect(() => () => {
-    if (transitionTimerRef.current) window.clearTimeout(transitionTimerRef.current);
+    if (!isBrowser) return;
+    if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
+    transitionTimerRef.current = null;
     document.documentElement.classList.remove('theme-transitioning');
   }, []);
 

@@ -46,7 +46,7 @@
       8,
       "Seguimiento y constancias",
       "Ritmo 09:35–10:50 min. Señalar los selectores y la pestaña Progreso y notas. Distinguir nota y constancia.",
-      "Esta captura abre el módulo académico en Recursos. Los selectores de carrera y materia dan contexto y al lado está la pestaña Progreso y notas. Allí se reúnen las comisiones y calificaciones de la cursada. Para que un profesor actúe, el servicio comprueba su asignación a la comisión y el vínculo con la carrera en UserCareer. Para emitir una constancia de alumno regular, el servicio evalúa la vigencia institucional registrada para ese estudiante y esa carrera, incluida una eventual revocación. Una calificación describe una materia y un período. La constancia responde una pregunta distinta: si la persona reúne las condiciones de regularidad al momento de emitirla."
+      "Esta captura muestra el módulo académico y el acceso a Progreso y notas. Para registrar una nota, el servidor comprueba que el docente está autorizado para la comisión y vinculado a la carrera en UserCareer. En el progreso de cada materia, «Validado por» identifica al responsable registrado en assignedBy cuando ese dato está disponible. La constancia de alumno regular se emite tras comprobar la vigencia institucional para el estudiante y la carrera, incluida una eventual revocación. La sincronización con SIU Guaraní opera hoy con un adaptador de demostración; la vinculación institucional real queda como evolución futura."
     ],
     [
       9,
@@ -176,9 +176,9 @@
     [
       "Seguimiento académico · Comisiones, notas y constancias",
       "La calificación de una materia y la vigencia institucional se comprueban por separado",
-      "Alcance docente por carrera|Comisiones y notas|Constancias con vigencia",
+      "Docentes autorizados por comisión|Notas con responsable visible|Constancias con vigencia",
       "Captura ampliada del módulo académico con selectores y pestaña de progreso y notas.",
-      "Ubicar la pestaña de progreso y distinguir una nota de una constancia de alumno regular.",
+      "Ubicar Progreso y notas, explicar «Validado por» y distinguir una nota de la constancia. La sincronización con SIU Guaraní opera hoy con un adaptador de demostración; la vinculación institucional real queda como evolución futura.",
       "Memoria técnica · gestión académica. API Graphql/Services/Academic/AcademicService.cs",
       ""
     ],
@@ -258,7 +258,7 @@
       "Balance integral y hoja de ruta de la demo",
       "Seis bloques funcionales y cuatro recorridos para verificar el sistema en vivo",
       "Memoria técnica · 86 págs. y 31 figuras|Demo local · Docker, .NET 8 y React 18",
-      "Balance de 117/117 ítems acordados, seis tarjetas de alcance y cuatro pasos concretos de la demo.",
+      "Balance de 117/117 ítems, seis bloques de alcance, cuatro pasos de la demo y seis cuentas locales.",
       "Anticipar los cuatro recorridos y dejar el cambio de ventana para después del cierre.",
       "Memoria técnica · balance y manual de usuario. docs/project_docs/ROADMAP.md",
       "Muro y perfil: abrir una consulta y confirmar el CV de una candidatura.|Bolsa B2B: abrir una oferta propia y revisar un postulante.|Chat: intercambiar un mensaje entre dos sesiones y abrir un adjunto privado.|Gobierno y notas: ubicar una denuncia y mostrar un conflicto de edición."
@@ -273,6 +273,17 @@
       ""
     ]
   ],
+  "demoAccounts": {
+    "heading": "Cuentas demo locales (6 roles) · Clave única: Test1234!",
+    "accounts": [
+      ["Estudiante", "estudiante1.ads@itbeltran.com.ar"],
+      ["Egresado", "egresado1@itbeltran.com.ar"],
+      ["Empleador", "empleador1@itbeltran.com.ar"],
+      ["Profesor", "profesor1.ads@itbeltran.com.ar"],
+      ["Moderador", "moderador1@itbeltran.com.ar"],
+      ["Administrador", "admin1@itbeltran.com.ar"]
+    ]
+  },
   "qa": [
     [
       "¿Qué pasa si el socket se corta justo después de enviar?",

@@ -7,7 +7,10 @@ public sealed class ApplicationCvException(string message, string code = "USER_E
     public string Code { get; } = code;
 }
 
-public sealed record ApplicationSummary(Guid Id, Guid JobOfferId, JobApplicationStatus Status, DateTime AppliedAt);
+public sealed record ApplicationSummary(Guid Id, Guid JobOfferId, JobApplicationStatus Status, DateTime AppliedAt)
+{
+    public Guid? ApplicantId { get; init; }
+}
 public sealed record ApplicationCvPreview(string Version, ApplicationCv Cv, bool CanSubmit);
 public sealed record ApplicationExperience(string Company, string Role, string? StartDate, string? EndDate, string? Location, string? Description);
 public sealed record ApplicationEducation(string Institution, string Degree, string? StartDate, string? EndDate, string? Location, string? Description);

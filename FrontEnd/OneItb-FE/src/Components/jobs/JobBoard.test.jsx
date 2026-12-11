@@ -1,12 +1,32 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { Link, MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { JobBoard } from './JobBoard';
 
 const offerId = '10000000-0000-0000-0000-000000000001';
+const availableOffer = {
+  id: offerId,
+  title: 'Desarrollador Junior',
+  company: 'Beltran Tech',
+  description: 'Primera experiencia profesional.',
+  location: 'Avellaneda',
+  createdAt: '2026-07-12T12:00:00Z',
+  applications: [],
+  employer: { fullName: 'Empleador Demo' },
+};
 
-let currentAuth = { id: 'user-1', role: 'Estudiante' };
+let currentAuth;
+let currentOffers;
+let subscribedOffer;
+const mutate = vi.fn();
+
+beforeEach(() => {
+  currentAuth = { id: 'user-1', role: 'Estudiante' };
+  currentOffers = { jobOffers: { nodes: [availableOffer] } };
+  subscribedOffer = undefined;
+  mutate.mockReset();
+});
 
 vi.mock('../../hooks/useAuth', () => ({
   default: () => ({ auth: currentAuth }),
@@ -16,34 +36,26 @@ vi.mock('@apollo/client', async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
-    useQuery: () => ({
-      data: {
-        jobOffers: {
-          nodes: [{
-            id: offerId,
-            title: 'Desarrollador Junior',
-            company: 'Beltran Tech',
-            description: 'Primera experiencia profesional.',
-            location: 'Avellaneda',
-            createdAt: '2026-07-12T12:00:00Z',
-            applications: [],
-            employer: { fullName: 'Empleador Demo' },
-          }],
-        },
-      },
-      loading: false,
-      error: null,
-    }),
-    useSubscription: () => ({ data: undefined }),
-    useMutation: () => [vi.fn(), { loading: false }],
+    useQuery: () => {
+      const [, refresh] = React.useReducer((version) => version + 1, 0);
+      const updateQuery = React.useCallback((change) => {
+        currentOffers = change(currentOffers);
+        refresh();
+      }, []);
+      return { data: currentOffers, loading: false, error: null, updateQuery };
+    },
+    useSubscription: () => ({ data: subscribedOffer }),
+    useMutation: () => [mutate, { loading: false }],
   };
 });
 
-describe('JobBoard notification target', () => {
-  beforeEach(() => {
-    currentAuth = { id: 'user-1', role: 'Estudiante' };
-  });
+vi.mock('./ApplicationCvDialog', () => ({
+  ApplyCvDialog: ({ offer, onConfirm }) => (
+    <button onClick={() => onConfirm(offer.id, 'cv-1')}>Confirmar postulación</button>
+  ),
+}));
 
+describe('JobBoard notification target', () => {
   it('focuses and highlights the exact offer from the action URL', async () => {
     HTMLElement.prototype.scrollIntoView = vi.fn();
     render(
@@ -56,6 +68,79 @@ describe('JobBoard notification target', () => {
     await waitFor(() => expect(card).toHaveFocus());
     expect(card).toHaveClass('ring-2');
     expect(card.scrollIntoView).toHaveBeenCalled();
+  });
+
+  it('reveals an offer hidden by the active filter before focusing it', async () => {
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+    render(
+      <MemoryRouter>
+        <Link to={`/empleos?jobOfferId=${offerId}`}>Ir a la oferta</Link>
+        <JobBoard />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Mis postulaciones (0)' }));
+    expect(screen.queryByRole('article')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'Ir a la oferta' }));
+
+    await waitFor(() => expect(screen.getByRole('article', { name: availableOffer.title })).toHaveFocus());
+    expect(screen.getByRole('button', { name: 'Todas (1)' })).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+describe('JobBoard applicant filters', () => {
+  it.each(['Estudiante', 'Egresado'])('shows personalized badges, counts and filters for %s', (role) => {
+    currentAuth = { ...currentAuth, role };
+    currentOffers.jobOffers.nodes = [availableOffer, ...['PENDING', 'REVIEWED', 'REJECTED'].map((status) => ({
+      ...availableOffer, id: `offer-${status}`, title: `Oferta ${status}`, applications: [{ id: status, status }],
+    }))];
+    render(<MemoryRouter><JobBoard /></MemoryRouter>);
+
+    expect(screen.getByRole('button', { name: 'Todas (4)' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Disponibles (1)' }));
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Postularse' })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mis postulaciones (3)' }));
+    expect(screen.getAllByRole('article')).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: 'Postularse' })).not.toBeInTheDocument();
+    for (const [status, label] of [['PENDING', 'Pendiente'], ['REVIEWED', 'Revisado'], ['REJECTED', 'Rechazado']]) {
+      const card = screen.getByRole('article', { name: `Oferta ${status}` });
+      expect(card).toHaveClass('bg-emerald-50', 'dark:bg-emerald-950');
+      expect(within(card).getByText(`Ya postulado · ${label}`)).not.toHaveAttribute('tabindex');
+      expect(within(card).getByText('Postulación registrada').tagName).toBe('SPAN');
+    }
+  });
+
+  it('moves an offer out of Disponibles as soon as the application is recorded', async () => {
+    mutate.mockImplementation(async ({ update }) => {
+      const response = { data: { applyWithCv: { id: 'application-1', status: 'PENDING', jobOfferId: offerId } } };
+      update({ updateQuery: (_, change) => { currentOffers = change(currentOffers); } }, response);
+      return response;
+    });
+    render(<MemoryRouter><JobBoard /></MemoryRouter>);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Disponibles (1)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Postularse' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar postulación' }));
+    expect(await screen.findByRole('button', { name: 'Disponibles (0)' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('status')).toHaveTextContent('Ya te postulaste');
+    fireEvent.click(screen.getByRole('button', { name: 'Mis postulaciones (1)' }));
+    expect(screen.getByText('Ya postulado · Pendiente')).toBeInTheDocument();
+  });
+
+  it('counts a new offer received over the subscription while a filter is selected', () => {
+    const view = render(<MemoryRouter><JobBoard /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: 'Mis postulaciones (0)' }));
+    subscribedOffer = { jobOfferCreated: { ...availableOffer, id: 'new-offer', title: 'Nueva oferta' } };
+    view.rerender(<MemoryRouter><JobBoard /></MemoryRouter>);
+
+    expect(screen.getByRole('button', { name: 'Todas (2)' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Disponibles (2)' }));
+    expect(screen.getByRole('article', { name: 'Nueva oferta' })).toBeInTheDocument();
+
+    currentOffers = { jobOffers: { nodes: [availableOffer] } };
+    view.rerender(<MemoryRouter><JobBoard /></MemoryRouter>);
+    expect(screen.queryByRole('article', { name: 'Nueva oferta' })).not.toBeInTheDocument();
   });
 });
 
@@ -72,6 +157,7 @@ describe('JobBoard publication modal ergonomics', () => {
     );
 
     const openBtn = screen.getByRole('button', { name: /publicar oferta/i });
+    expect(screen.queryByRole('group', { name: 'Filtrar ofertas laborales' })).not.toBeInTheDocument();
     fireEvent.click(openBtn);
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();

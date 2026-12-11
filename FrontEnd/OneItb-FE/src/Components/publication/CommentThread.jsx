@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import MediaComponent from './MediaComponent';
 import { AttachmentDraftPicker } from './AttachmentDraftPicker';
 import { MentionText } from './MentionText';
+import { ParticipationBadges } from './UserAvatar';
 
 // Comentarios planos -> agrupa respuestas bajo padre raíz y ordena por fecha -> árbol
 const buildCommentTree = (comments = []) => {
@@ -43,25 +44,6 @@ const getRoleStyle = (role) => roleStyles[role] ?? {
   name: 'text-slate-700 dark:text-slate-300',
   badge: 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-300',
   label: role || 'usuario',
-};
-
-// Métricas usuario -> evalúa umbrales de actividad y muestra insignias -> span JSX
-const ParticipationBadges = ({ user }) => {
-  const badges = [];
-  if ((user?.totalPosts ?? 0) >= 10) badges.push({ icon: 'fa-pen-nib', label: 'Publicador' });
-  if ((user?.totalComments ?? 0) >= 20) badges.push({ icon: 'fa-comments', label: 'Conversador' });
-  if ((user?.totalLikesReceived ?? 0) >= 25) badges.push({ icon: 'fa-star', label: 'Valorado' });
-  if (badges.length === 0) return null;
-
-  return (
-    <span className="ml-2 inline-flex items-center gap-1 align-middle">
-      {badges.map((badge) => (
-        <span key={badge.label} title={badge.label} className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-yellow-50 text-[9px] text-yellow-600 dark:bg-yellow-500/10 dark:text-yellow-300">
-          <i className={`fa-solid ${badge.icon}`} />
-        </span>
-      ))}
-    </span>
-  );
 };
 
 // Nodo comentario -> renderiza hilo recursivo, edición, respuestas y reportes -> li
@@ -170,7 +152,7 @@ const CommentNode = ({
             <span className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${roleStyle.badge}`}>
               {roleStyle.label}
             </span>
-            <ParticipationBadges user={comment.user} />
+            <ParticipationBadges user={comment.user} compact />
           </span>
           <div className="flex items-center gap-3">
             {isModerator && (
