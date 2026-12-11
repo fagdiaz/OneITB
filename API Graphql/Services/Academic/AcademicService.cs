@@ -216,6 +216,121 @@ namespace Services.Academic
                 .ToListAsync(cancellationToken);
         }
 
+        // Administrador activo y término -> pagina estudiantes por actividad -> historial de cada estudiante
+        public async Task<AcademicStudentProgressPage> GetAcademicStudentProgressAsync(
+            Guid actorUserId,
+            string? actorRole,
+            string? searchTerm,
+            string? after,
+            CancellationToken cancellationToken = default)
+        {
+            if (actorRole != "Administrador")
+                throw new UnauthorizedAccessException("Solo Administración puede consultar este historial.");
+            await EnsureActiveUserAsync(actorUserId, cancellationToken);
+
+            const int pageSize = 10;
+            string? term = OptionalText(searchTerm, 200, "La búsqueda")?.ToUpperInvariant();
+            IQueryable<User> students = _context.Users.AsNoTracking()
+                .Where(user => user.IsActive && user.Role == "Estudiante");
+
+            if (term is not null)
+            {
+                if (Guid.TryParse(term, out Guid userId))
+                {
+                    students = students.Where(user => user.Id == userId);
+                }
+                else
+                {
+                    string compactTerm = term.Replace("-", "");
+                    bool searchById = compactTerm.Length > 0 && compactTerm.All(Uri.IsHexDigit);
+                    bool useSqlCollation = _context.Database.IsSqlServer();
+                    foreach (string token in term.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        students = students.Where(user =>
+                            (searchById && user.Id.ToString().Replace("-", "").ToUpper().Contains(compactTerm)) ||
+                            user.Account.Email.ToUpper().Contains(token) ||
+                            (useSqlCollation
+                                ? EF.Functions.Collate(user.FirstName + " " + user.LastName, "Latin1_General_100_CI_AI")
+                                : (user.FirstName + " " + user.LastName).ToUpper()).Contains(token));
+                    }
+                }
+            }
+
+            int offset = OffsetCursor.Decode(after);
+            var page = await students
+                .OrderByDescending(user => user.AcademicProgressRecords.Max(progress => (DateTime?)progress.UpdatedAt))
+                .ThenBy(user => user.LastName)
+                .ThenBy(user => user.FirstName)
+                .ThenBy(user => user.Id)
+                .Skip(offset)
+                .Take(pageSize + 1)
+                .Select(user => new { user.Id, user.FirstName, user.LastName })
+                .ToListAsync(cancellationToken);
+            bool hasNextPage = page.Count > pageSize;
+            if (hasNextPage) page.RemoveAt(pageSize);
+            if (page.Count == 0) return new AcademicStudentProgressPage(Array.Empty<AcademicStudentProgress>(), null, false);
+
+            Guid[] studentIds = page.Select(student => student.Id).ToArray();
+            List<AcademicProgress> progressRecords = await ProgressGraph()
+                .Where(progress => studentIds.Contains(progress.UserId))
+                .OrderByDescending(progress => progress.UpdatedAt)
+                .ThenBy(progress => progress.Id)
+                .ToListAsync(cancellationToken);
+            var progressByStudent = progressRecords.ToLookup(progress => progress.UserId);
+            var items = page.Select(student => new AcademicStudentProgress(student.Id, student.FirstName,
+                student.LastName, progressByStudent[student.Id].ToArray())).ToArray();
+            return new AcademicStudentProgressPage(items,
+                hasNextPage ? OffsetCursor.Encode(offset + items.Length) : null, hasNextPage);
+        }
+
+        // Materia y comisión opcional -> valida alcance y filtra la nómina -> notas paginadas
+        public async Task<AcademicProgressPage> GetRecordedAcademicProgressAsync(
+            Guid actorUserId,
+            string? actorRole,
+            int subjectId,
+            Guid? sectionId,
+            int first,
+            string? after,
+            CancellationToken cancellationToken = default)
+        {
+            await EnsureActiveUserAsync(actorUserId, cancellationToken);
+            Subject subject = await LoadActiveSubjectAsync(subjectId, cancellationToken);
+            await EnsureCanManageSubjectAsync(actorUserId, actorRole, subject.CareerId, cancellationToken);
+
+            IQueryable<AcademicProgress> query = ProgressGraph().Where(progress =>
+                progress.SubjectId == subjectId &&
+                progress.User.IsActive &&
+                progress.User.Role == "Estudiante" &&
+                _context.UserCareers.Any(link => link.UserId == progress.UserId && link.CareerId == subject.CareerId));
+
+            if (sectionId is Guid selectedSectionId)
+            {
+                bool canReadSection = await _context.CourseSections.AsNoTracking().AnyAsync(section =>
+                    section.Id == selectedSectionId && section.SubjectId == subjectId &&
+                    (actorRole == "Administrador" || section.Instructors.Any(instructor =>
+                        instructor.ProfessorId == actorUserId)), cancellationToken);
+                if (!canReadSection)
+                    throw new UnauthorizedAccessException("No tienes permisos para consultar las notas de esta comisión.");
+
+                query = query.Where(progress => _context.SectionEnrollments.Any(enrollment =>
+                    enrollment.SectionId == selectedSectionId && enrollment.StudentId == progress.UserId));
+            }
+
+            int pageSize = Math.Clamp(first, 1, 50);
+            int offset = OffsetCursor.Decode(after);
+            List<AcademicProgress> items = await query
+                .OrderByDescending(progress => progress.UpdatedAt)
+                .ThenBy(progress => progress.Id)
+                .Skip(offset)
+                .Take(pageSize + 1)
+                .ToListAsync(cancellationToken);
+            bool hasNextPage = items.Count > pageSize;
+            if (hasNextPage)
+                items.RemoveAt(pageSize);
+
+            return new AcademicProgressPage(items, hasNextPage ? OffsetCursor.Encode(offset + items.Count) : null, hasNextPage);
+        }
+
         // Materia activa -> valida alcance y pagina estudiantes activos de su carrera -> página y total
         public async Task<AcademicStudentPage> GetAcademicStudentsPageAsync(
             Guid actorUserId,

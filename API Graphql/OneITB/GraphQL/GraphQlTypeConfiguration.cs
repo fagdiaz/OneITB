@@ -14,6 +14,7 @@ using OneITB.GraphQL.Mutations;
 using Services.Academic;
 using Services.Messaging;
 using Services.Social;
+using Services.Support;
 
 namespace GraphQL.GraphQL
 {
@@ -25,6 +26,10 @@ namespace GraphQL.GraphQL
             return graphQlBuilder
                 .AddType<JobOfferFilter>()
                 .AddType<JobOfferSort>()
+                .AddType(new ObjectType<JobOfferCareer>(descriptor =>
+                {
+                    descriptor.Field(target => target.JobOffer).Ignore();
+                }))
                 .AddType(new ObjectType<PublicProfileSummary>(descriptor =>
                 {
                     descriptor.Field(profile => profile.VisibleLikesReceived).Ignore();
@@ -240,19 +245,19 @@ namespace GraphQL.GraphQL
                             return ctx.DataLoader<UserLikesReceivedCountDataLoader>()
                                 .LoadAsync(user.Id, ctx.RequestAborted);
                         });
-                    // Actor -> devuelve 0 salvo a Administrador o Moderador -> totalReportsReceived
-                    descriptor.Field("totalReportsReceived")
-                        .Type<NonNullType<IntType>>()
-                        .Resolve(ctx =>
+                    descriptor.Field("totalReportsReceived").Type<NonNullType<IntType>>()
+                        .Resolve(ctx => ResolveReceivedReportsCount(ctx));
+                    descriptor.Field("receivedReportsCount").Type<NonNullType<IntType>>()
+                        .Resolve(ctx => ResolveReceivedReportsCount(ctx));
+                    descriptor.Field("receivedReportIds")
+                        .Type<NonNullType<ListType<NonNullType<ObjectType<ReceivedReportSummary>>>>>()
+                        .Resolve(async ctx =>
                         {
-                            User user = ctx.Parent<User>();
-                            if (!IsModerationStaff(ResolveActor(ctx)))
-                            {
-                                return Task.FromResult(0);
-                            }
+                            if (!await CanReadReceivedReportsAsync(ctx))
+                                return Array.Empty<ReceivedReportSummary>();
 
-                            return ctx.DataLoader<UserReportsReceivedCountDataLoader>()
-                                .LoadAsync(user.Id, ctx.RequestAborted);
+                            return await ctx.DataLoader<UserReceivedReportIdsDataLoader>()
+                                .LoadAsync(ctx.Parent<User>().Id, ctx.RequestAborted);
                         });
                 }))
                 .AddType(new ObjectType<UserCvExperience>(descriptor =>
@@ -283,6 +288,12 @@ namespace GraphQL.GraphQL
                 .AddType(new ObjectType<Inquiry>(descriptor =>
                 {
                     descriptor.Field(i => i.Reports).Ignore();
+                    descriptor.Field(i => i.UserId).IsProjected(true);
+                    BindAppealField<Inquiry>(descriptor.Field(i => i.AppealStatus), null, inquiry => inquiry.UserId);
+                    BindAppealField<Inquiry>(descriptor.Field(i => i.AppealReason), null, inquiry => inquiry.UserId);
+                    BindAppealField<Inquiry>(descriptor.Field(i => i.ModeratorAppealMessage), null, inquiry => inquiry.UserId);
+                    BindAppealField<Inquiry>(descriptor.Field(i => i.AppealCount), 0, inquiry => inquiry.UserId);
+                    BindAppealField<Inquiry>(descriptor.Field(i => i.CanAuthorEdit), false, inquiry => inquiry.UserId);
                     // Inquiry y actor -> devuelve 0 salvo a Administrador o Moderador -> reportCount
                     descriptor.Field("reportCount")
                         .Type<NonNullType<IntType>>()
@@ -301,6 +312,12 @@ namespace GraphQL.GraphQL
                 .AddType(new ObjectType<Comment>(descriptor =>
                 {
                     descriptor.Field(c => c.Reports).Ignore();
+                    descriptor.Field(c => c.UserId).IsProjected(true);
+                    BindAppealField<Comment>(descriptor.Field(c => c.AppealStatus), null, comment => comment.UserId);
+                    BindAppealField<Comment>(descriptor.Field(c => c.AppealReason), null, comment => comment.UserId);
+                    BindAppealField<Comment>(descriptor.Field(c => c.ModeratorAppealMessage), null, comment => comment.UserId);
+                    BindAppealField<Comment>(descriptor.Field(c => c.AppealCount), 0, comment => comment.UserId);
+                    BindAppealField<Comment>(descriptor.Field(c => c.CanAuthorEdit), false, comment => comment.UserId);
                     // Comment y actor -> devuelve 0 salvo a Administrador o Moderador -> reportCount
                     descriptor.Field("reportCount")
                         .Type<NonNullType<IntType>>()
@@ -315,6 +332,35 @@ namespace GraphQL.GraphQL
                             return ctx.DataLoader<CommentReportCountDataLoader>()
                                 .LoadAsync(comment.Id, ctx.RequestAborted);
                         });
+                }))
+                .AddType(new ObjectType<SupportTicket>(descriptor =>
+                {
+                    descriptor.Field(ticket => ticket.Comments).Ignore();
+                    descriptor.Field(ticket => ticket.Status)
+                        .Resolve(ctx => SupportTicketService.NormalizeStatus(ctx.Parent<SupportTicket>().Status));
+                    descriptor.Field("adminResponse").Type<StringType>()
+                        .Resolve(ctx => ctx.Parent<SupportTicket>().ResolutionNote);
+                    descriptor.Field("canSendFollowUp").Type<NonNullType<BooleanType>>()
+                        .Resolve(ctx => SupportTicketService.CanSendFollowUp(ctx.Parent<SupportTicket>(), DateTime.UtcNow));
+
+                    // Nota de derivación -> autoriza al administrador o profesor asignado activo -> valor
+                    descriptor.Field(ticket => ticket.DerivationNote).Use(next => async ctx =>
+                    {
+                        var ticket = ctx.Parent<SupportTicket>();
+                        var claims = ResolveActor(ctx);
+                        if (claims.ActorRole == "Administrador" ||
+                            (claims.ActorRole == "Profesor" && claims.ActorId == ticket.AssignedProfessorId))
+                        {
+                            var actor = await ResolveActiveActorAsync(ctx);
+                            if (actor.ActorRole == "Administrador" ||
+                                (actor.ActorRole == "Profesor" && actor.ActorId == ticket.AssignedProfessorId))
+                            {
+                                await next(ctx);
+                                return;
+                            }
+                        }
+                        ctx.Result = null;
+                    });
                 }))
                 .AddType(new ObjectType<Subject>(descriptor =>
                 {
@@ -411,6 +457,21 @@ namespace GraphQL.GraphQL
                 }));
         }
 
+        // Campo de apelación -> limita su lectura al autor y al personal de moderación activo -> valor
+        private static void BindAppealField<T>(
+            IObjectFieldDescriptor field, object? redactedValue, Func<T, Guid> getUserId)
+        {
+            field.Use(next => async ctx =>
+            {
+                await next(ctx);
+                var actor = ResolveActor(ctx);
+                if (actor.ActorId == getUserId(ctx.Parent<T>()))
+                    return;
+                if (!IsModerationStaff(actor) || !IsModerationStaff(await ResolveActiveActorAsync(ctx)))
+                    ctx.Result = redactedValue;
+            });
+        }
+
         // Campo de perfil -> aplica su regla de privacidad y enmascara si se deniega -> resultado
         private static void BindProfileScalarField(IObjectFieldDescriptor field)
         {
@@ -465,6 +526,16 @@ namespace GraphQL.GraphQL
             string? role = await ctx.DataLoader<ActiveUserRoleDataLoader>().LoadAsync(actorId, ctx.RequestAborted);
             return role is null ? (null, null) : (actorId, role);
         }
+
+        // Actor de moderación -> solicita el total en lote o enmascara el dato -> conteo visible
+        private static async Task<int> ResolveReceivedReportsCount(IResolverContext ctx) =>
+            await CanReadReceivedReportsAsync(ctx)
+                ? await ctx.DataLoader<UserReportsReceivedCountDataLoader>().LoadAsync(ctx.Parent<User>().Id, ctx.RequestAborted)
+                : 0;
+
+        // Acceso al reporte recibido -> exige rol de moderación en sesión y base -> permiso de lectura
+        private static async Task<bool> CanReadReceivedReportsAsync(IResolverContext ctx) =>
+            IsModerationStaff(ResolveActor(ctx)) && IsModerationStaff(await ResolveActiveActorAsync(ctx));
 
         // Contexto -> usa principal autenticado de estado global o HTTP -> ActorId y ActorRole
         internal static (Guid? ActorId, string? ActorRole) ResolveActor(IResolverContext ctx)

@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { NetworkStatus, useMutation, useQuery } from '@apollo/client';
+import { gql, NetworkStatus, useMutation, useQuery } from '@apollo/client';
 import useAuth from '../../hooks/useAuth';
 import { useForm } from '../../hooks/useForm';
 import { GET_CAREERS, GET_MY_CAREERS } from '../../data/graphql/queries/careers';
@@ -8,9 +8,11 @@ import { GET_SUBJECTS } from '../../data/graphql/queries/subjects';
 import {
   GET_ACADEMIC_PROGRESS_FOR_USER,
   GET_ACADEMIC_RESOURCES,
+  GET_ACADEMIC_STUDENT_PROGRESS,
   GET_ACADEMIC_STUDENTS,
   GET_ACADEMIC_TARGET,
   GET_MY_ACADEMIC_PROGRESS,
+  GET_RECORDED_ACADEMIC_PROGRESS,
 } from '../../data/graphql/queries/academic';
 import {
   DELETE_RESOURCE,
@@ -30,6 +32,35 @@ const progressStatuses = [
 ];
 
 const emptyProgressForm = { userId: '', score: '', status: 'IN_PROGRESS', notes: '' };
+
+const GET_PROFESSOR_SECTIONS = gql`
+  query GetProfessorSections($subjectId: Int!) {
+    myCourseSections(subjectId: $subjectId, term: "") {
+      id
+      subjectId
+      code
+      term
+    }
+  }
+`;
+
+const GET_SECTION_STUDENTS = gql`
+  query GetSectionStudents($sectionId: UUID!, $first: Int!, $after: String) {
+    academicStudents: sectionRoster(sectionId: $sectionId, first: $first, after: $after) {
+      items {
+        id: userId
+        fullName
+      }
+      hasNextPage
+      nextCursor
+    }
+  }
+`;
+
+const academicSelectClass = 'mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 dark:border-white/10 dark:bg-slate-950/70 dark:text-slate-200 dark:focus:ring-blue-500/20';
+
+// Año de la materia -> conserva un valor explícito cuando falta el dato -> opción del filtro
+const subjectYear = (subject) => String(subject.year ?? 'unassigned');
 
 const statusLabels = {
   IN_PROGRESS: 'En curso',
@@ -64,6 +95,9 @@ const isAcademicManagerRole = (role) => role === 'Administrador' || role === 'Pr
 
 // assignedBy -> une los nombres disponibles -> nombre del responsable de la materia
 const getValidatorName = (person) => [person?.firstName?.trim(), person?.lastName?.trim()].filter(Boolean).join(' ');
+
+// Texto del historial -> normaliza tildes y mayúsculas -> término comparable
+const normalizeGradeSearch = (value) => value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es-AR');
 
 // URL de recurso -> normaliza ruta relativa con apiBaseUrl -> href descargable
 const resolveFileHref = (fileUrl) => {
@@ -174,14 +208,26 @@ export const AcademicDashboard = () => {
   const { auth, token, sessionVersion = 0 } = useAuth();
   const isManager = isAcademicManagerRole(auth.role);
   const isAdmin = auth.role === 'Administrador';
-
-  const [selectedCareerId, setSelectedCareerId] = useState('');
-  const [selectedSubjectId, setSelectedSubjectId] = useState('');
-  const [activeTab, setActiveTab] = useState('resources');
-  const [feedback, setFeedback] = useState(null);
+  const isProfessor = auth.role === 'Profesor';
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const urlSubjectId = searchParams.get('subjectId');
+
+  const gradeScopeKey = isProfessor && auth.id ? `academic-grade-scope:${auth.id}` : null;
+  const [initialGradeScope] = useState(() => {
+    if (!gradeScopeKey || urlSubjectId) return null;
+    try {
+      return JSON.parse(sessionStorage.getItem(gradeScopeKey));
+    } catch {
+      return null;
+    }
+  });
+  const [selectedCareerId, setSelectedCareerId] = useState(initialGradeScope?.careerId ?? '');
+  const [selectedYear, setSelectedYear] = useState(initialGradeScope?.year ?? '');
+  const [selectedSubjectId, setSelectedSubjectId] = useState(initialGradeScope?.subjectId ?? '');
+  const [selectedSectionId, setSelectedSectionId] = useState(initialGradeScope?.sectionId ?? '');
+  const [activeTab, setActiveTab] = useState(initialGradeScope?.subjectId ? 'progress' : 'resources');
+  const [feedback, setFeedback] = useState(null);
   const urlResourceId = searchParams.get('resourceId');
   const urlProgressId = searchParams.get('progressId');
   const hasUrlTarget = Boolean(urlSubjectId);
@@ -211,6 +257,11 @@ export const AcademicDashboard = () => {
     reset: resetResourceFormState,
   } = useForm(emptyResourceForm);
   const [progressForm, setProgressForm] = useState(emptyProgressForm);
+  const [gradeEdit, setGradeEdit] = useState(null);
+  const [gradeSearch, setGradeSearch] = useState('');
+  const [adminSearch, setAdminSearch] = useState('');
+  const [adminSearchTerm, setAdminSearchTerm] = useState('');
+  const [adminCursor, setAdminCursor] = useState(null);
 
   const { data: allCareersData, loading: allCareersLoading } = useQuery(GET_CAREERS, {
     skip: !isAdmin,
@@ -223,14 +274,37 @@ export const AcademicDashboard = () => {
     [allCareersData, isAdmin, myCareersData],
   );
   const careersLoading = isAdmin ? allCareersLoading : myCareersLoading;
+  const hasCareerScope = careers.some((career) => String(career.id) === selectedCareerId);
 
   const { data: subjectsData, loading: subjectsLoading } = useQuery(GET_SUBJECTS, {
     variables: { careerId: selectedCareerId ? Number(selectedCareerId) : null },
-    skip: !selectedCareerId,
+    skip: !selectedCareerId || (isProfessor && !hasCareerScope),
   });
-  const subjects = subjectsData?.subjects ?? [];
+  const catalogSubjects = subjectsData?.subjects ?? [];
+  const subjects = isProfessor
+    ? catalogSubjects.filter((subject) => hasCareerScope && subject.career?.id === Number(selectedCareerId))
+    : catalogSubjects;
+  const selectedSubject = subjects.find((subject) => String(subject.id) === selectedSubjectId);
+  const years = isProfessor ? [...new Set(subjects.map(subjectYear))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true })) : [];
+  const currentYear = selectedYear || (selectedSubject && subjectYear(selectedSubject)) || '';
+  const visibleSubjects = isProfessor ? subjects.filter((subject) => subjectYear(subject) === currentYear) : subjects;
 
-  const selectedSubjectNumericId = selectedSubjectId ? Number(selectedSubjectId) : null;
+  const selectedSubjectNumericId = isProfessor
+    ? selectedSubject?.id ?? null
+    : selectedSubjectId ? Number(selectedSubjectId) : null;
+
+  const { data: sectionsData, loading: sectionsLoading, error: sectionsError, refetch: refetchSections } = useQuery(GET_PROFESSOR_SECTIONS, {
+    variables: { subjectId: selectedSubjectNumericId },
+    skip: !isProfessor || activeTab !== 'progress' || !selectedSubjectNumericId,
+    fetchPolicy: 'cache-and-network',
+  });
+  const sections = sectionsData?.myCourseSections?.filter((section) => section.subjectId === selectedSubjectNumericId);
+  const activeSection = sections?.find((section) => section.id === selectedSectionId);
+  const sectionLabel = activeSection ? `${activeSection.code} · ${activeSection.term}` : 'Sin comisión';
+  const studentScopeReady = Boolean(selectedSubjectNumericId) && (!isProfessor || (
+    activeTab === 'progress' && !sectionsLoading && !sectionsError && (sections?.length === 0 || Boolean(activeSection))
+  ));
+  const studentScope = activeSection ? { sectionId: activeSection.id } : { subjectId: selectedSubjectNumericId };
   const normalizedResourceSearch = resourceSearch.trim();
   const resourceQueryVariables = useMemo(
     () => ({
@@ -263,14 +337,73 @@ export const AcademicDashboard = () => {
     error: studentsError,
     fetchMore: fetchMoreStudents,
     networkStatus: studentsNetworkStatus,
-  } = useQuery(GET_ACADEMIC_STUDENTS, {
-    variables: { subjectId: selectedSubjectNumericId, first: 25, after: null },
-    skip: !isManager || !selectedSubjectNumericId,
+  } = useQuery(activeSection ? GET_SECTION_STUDENTS : GET_ACADEMIC_STUDENTS, {
+    variables: { ...studentScope, first: 25, after: null },
+    skip: !isManager || !studentScopeReady,
     notifyOnNetworkStatusChange: true,
   });
-  const studentPage = studentsData?.academicStudents;
+  const studentPage = studentScopeReady ? studentsData?.academicStudents : null;
   const students = studentPage?.items ?? [];
   const studentsLoadingMore = studentsNetworkStatus === NetworkStatus.fetchMore;
+  const canEditProgress = studentScopeReady && !studentsError
+    && students.some((student) => student.id === progressForm.userId);
+
+  const recordedGradeVariables = { subjectId: selectedSubjectNumericId, sectionId: activeSection?.id ?? null, first: 25, after: null };
+  const {
+    data: recordedGradesData,
+    loading: recordedGradesLoading,
+    error: recordedGradesError,
+    networkStatus: recordedGradesNetworkStatus,
+    fetchMore: fetchMoreRecordedGrades,
+    refetch: refetchRecordedGrades,
+  } = useQuery(GET_RECORDED_ACADEMIC_PROGRESS, {
+    variables: recordedGradeVariables,
+    skip: !isProfessor || !studentScopeReady,
+    fetchPolicy: 'cache-and-network',
+    notifyOnNetworkStatusChange: true,
+    refetchWritePolicy: 'overwrite',
+  });
+  const recordedGrades = studentScopeReady ? recordedGradesData?.recordedAcademicProgress : null;
+  const gradeQueryScope = isProfessor && studentScopeReady
+    ? `${selectedSubjectNumericId}:${activeSection?.id ?? ''}`
+    : null;
+  const gradeQueryScopeRef = useRef(gradeQueryScope);
+  const gradeSearchTokens = normalizeGradeSearch(gradeSearch).trim().split(/\s+/u).filter(Boolean);
+  const visibleRecordedGrades = recordedGrades?.items.filter((item) => {
+    const fields = normalizeGradeSearch([
+      getValidatorName(item.user), item.user.id, selectedSubject?.name, selectedSubject?.code,
+      sectionLabel, activeSection?.id, statusLabels[item.status], item.status,
+    ].join(' '));
+    return (gradeEdit?.scope === gradeQueryScope && gradeEdit.id === item.id)
+      || gradeSearchTokens.every((token) => fields.includes(token));
+  }) ?? [];
+
+  useEffect(() => {
+    gradeQueryScopeRef.current = gradeQueryScope;
+    setGradeEdit(null);
+    return () => { gradeQueryScopeRef.current = null; };
+  }, [gradeQueryScope]);
+
+  // Búsqueda administrativa -> espera una pausa de escritura y vuelve al inicio -> nueva consulta
+  useEffect(() => {
+    const term = adminSearch.trim();
+    if (term === adminSearchTerm) return undefined;
+    const timeout = window.setTimeout(() => {
+      setAdminCursor(null);
+      setAdminSearchTerm(term);
+    }, term ? 250 : 0);
+    return () => window.clearTimeout(timeout);
+  }, [adminSearch, adminSearchTerm]);
+
+  const { data: adminLogData, loading: adminLogLoading, error: adminLogError, refetch: refetchAdminLog } = useQuery(
+    GET_ACADEMIC_STUDENT_PROGRESS, {
+      variables: { searchTerm: adminSearchTerm || null, after: adminCursor },
+      skip: !isAdmin || activeTab !== 'progress',
+      fetchPolicy: 'cache-and-network',
+      notifyOnNetworkStatusChange: true,
+    },
+  );
+  const adminLog = adminLogData?.academicStudentProgress;
 
   // Selector paginado -> consulta siguiente cursor y deduplica -> lista de estudiantes
   const loadMoreStudents = async () => {
@@ -278,7 +411,7 @@ export const AcademicDashboard = () => {
 
     await fetchMoreStudents({
       variables: {
-        subjectId: selectedSubjectNumericId,
+        ...studentScope,
         first: 25,
         after: studentPage.nextCursor,
       },
@@ -312,7 +445,22 @@ export const AcademicDashboard = () => {
   const [uploadAcademicResource, { loading: addingResource }] = useMutation(UPLOAD_ACADEMIC_RESOURCE);
   const [deleteResource, { loading: deletingResource }] = useMutation(DELETE_RESOURCE);
   const [upsertAcademicProgress, { loading: savingProgress }] = useMutation(UPSERT_ACADEMIC_PROGRESS);
+  const progressFieldsDisabled = isProfessor && (!canEditProgress || savingProgress);
   const [syncSiuGrades, { loading: syncingSiu }] = useMutation(SYNC_SIU_GRADES);
+
+  useEffect(() => {
+    if (!gradeScopeKey || activeTab !== 'progress') return;
+    try {
+      sessionStorage.setItem(gradeScopeKey, JSON.stringify({
+        careerId: selectedCareerId,
+        year: selectedYear,
+        subjectId: selectedSubjectId,
+        sectionId: selectedSectionId,
+      }));
+    } catch {
+      // El formulario sigue disponible si el navegador bloquea el almacenamiento.
+    }
+  }, [gradeScopeKey, activeTab, selectedCareerId, selectedYear, selectedSubjectId, selectedSectionId]);
 
   useEffect(() => {
     if (!selectedCareerId && careers.length === 1) {
@@ -333,7 +481,10 @@ export const AcademicDashboard = () => {
 
     targetAppliedRef.current = targetKey;
     setSelectedCareerId(String(academicTarget.careerId));
+    setSelectedYear('');
     setSelectedSubjectId(String(academicTarget.subjectId));
+    setSelectedSectionId('');
+    setProgressForm(emptyProgressForm);
     if (academicTarget.progressId) setActiveTab('progress');
     else if (academicTarget.resourceId) setActiveTab('resources');
   }, [academicTarget, targetKey, urlProgressId, urlResourceId, urlSubjectId]);
@@ -345,10 +496,51 @@ export const AcademicDashboard = () => {
     setResourceCategory('');
   }, [selectedSubjectId]);
 
-  const selectedSubject = useMemo(
-    () => subjects.find((subject) => String(subject.id) === String(selectedSubjectId)),
-    [selectedSubjectId, subjects],
-  );
+  // Cambio de materia -> descarta comisión y borrador anteriores -> selección para la nueva materia
+  const changeSubject = (subjectId) => {
+    setSelectedSubjectId(subjectId);
+    setSelectedSectionId('');
+    setProgressForm(emptyProgressForm);
+    setFeedback(null);
+  };
+
+  // Cambio de estudiante -> descarta nota y observaciones anteriores -> nuevo borrador
+  const changeStudent = (event) => {
+    setProgressForm({ ...emptyProgressForm, userId: event.target.value });
+    setFeedback(null);
+  };
+
+  // Fila persistida -> copia valores editables al borrador de la fila -> edición en línea
+  const editRecordedGrade = (item) => {
+    setGradeEdit({
+      id: item.id,
+      scope: gradeQueryScope,
+      userId: item.user.id,
+      score: item.score ?? '',
+      status: item.status,
+      notes: item.notes ?? '',
+    });
+    setFeedback(null);
+  };
+
+  // Historial docente -> pide la siguiente página y deduplica notas -> lista ampliada
+  const loadMoreRecordedGrades = async () => {
+    try {
+      await fetchMoreRecordedGrades({
+        variables: { ...recordedGradeVariables, after: recordedGrades.nextCursor },
+        updateQuery: (previous, { fetchMoreResult }) => {
+          const nextPage = fetchMoreResult?.recordedAcademicProgress;
+          if (!nextPage) return previous;
+          const items = new Map(previous.recordedAcademicProgress.items.map((item) => [item.id, item]));
+          nextPage.items.forEach((item) => items.set(item.id, item));
+          return { recordedAcademicProgress: { ...nextPage, items: [...items.values()] } };
+        },
+      });
+    } catch {
+      if (gradeQueryScopeRef.current === gradeQueryScope)
+        setFeedback({ type: 'error', message: 'No se pudieron cargar más notas.' });
+    }
+  };
 
   const filteredMyProgress = useMemo(() => {
     if (!selectedSubjectId) return myProgress;
@@ -474,28 +666,23 @@ export const AcademicDashboard = () => {
     }
   };
 
-  // Formulario docente -> valida nota 0-10 y guarda progreso -> refetch de notas
-  const submitProgress = async (event) => {
-    event.preventDefault();
-    if (!selectedSubjectNumericId || !progressForm.userId) {
-      setFeedback({ type: 'error', message: 'Selecciona una materia y un estudiante.' });
-      return;
-    }
-
-    const score = progressForm.score === '' ? null : Number(progressForm.score);
-    if (score !== null && (Number.isNaN(score) || score < 0 || score > 10)) {
+  // Borrador de progreso -> valida y guarda campos del estudiante -> historial actualizado
+  const saveProgress = async (draft, onSaved) => {
+    const score = draft.score === '' ? null : Number(draft.score);
+    if (score !== null && (!Number.isFinite(score) || score < 0 || score > 10)) {
       setFeedback({ type: 'error', message: 'La nota debe estar entre 0 y 10.' });
       return;
     }
 
+    setFeedback(null);
     try {
       await upsertAcademicProgress({
         variables: {
-          userId: progressForm.userId,
+          userId: draft.userId,
           subjectId: selectedSubjectNumericId,
           score,
-          status: progressForm.status,
-          notes: progressForm.notes.trim() || null,
+          status: draft.status,
+          notes: draft.notes.trim() || null,
         },
       });
     } catch (error) {
@@ -503,14 +690,30 @@ export const AcademicDashboard = () => {
       return;
     }
 
-    setFeedback({ type: 'success', message: 'Progreso académico guardado.' });
-    if (isAdmin) {
-      try {
-        await refetchSelectedStudentProgress();
-      } catch {
-        setFeedback({ type: 'error', message: 'Se guardó el progreso, pero no se pudo actualizar el historial.' });
-      }
+    onSaved();
+    try {
+      if (isAdmin) await Promise.all([refetchSelectedStudentProgress(), refetchAdminLog()]);
+      if (isProfessor && gradeQueryScopeRef.current === gradeQueryScope)
+        await refetchRecordedGrades(recordedGradeVariables);
+      setFeedback({ type: 'success', message: 'Progreso académico guardado.' });
+    } catch {
+      setFeedback({ type: 'error', message: 'Se guardó el progreso, pero no se pudo actualizar el historial.' });
     }
+  };
+
+  // Formulario superior -> guarda y limpia el borrador docente -> contexto de cursada conservado
+  const submitProgress = (event) => {
+    event.preventDefault();
+    if (!canEditProgress || savingProgress) return;
+    void saveProgress(progressForm, () => {
+      if (isProfessor) setProgressForm((current) => current === progressForm ? emptyProgressForm : current);
+    });
+  };
+
+  // Edición en línea -> guarda la fila del alcance actual -> vuelve a la vista de lectura
+  const submitGradeEdit = () => {
+    if (!gradeEdit || !gradeQueryScope || gradeEdit.scope !== gradeQueryScope || savingProgress) return;
+    void saveProgress(gradeEdit, () => setGradeEdit((current) => current === gradeEdit ? null : current));
   };
 
   // Boton admin SIU -> ejecuta adaptador por materia y recarga -> resumen de sync
@@ -528,9 +731,8 @@ export const AcademicDashboard = () => {
       const result = data?.syncSiuGrades;
       setSiuSyncResult(result ?? null);
       await refetchMyProgress();
-      if (isAdmin && progressForm.userId) {
-        await refetchSelectedStudentProgress();
-      }
+      if (isAdmin) await refetchAdminLog();
+      if (isAdmin && progressForm.userId) await refetchSelectedStudentProgress();
       setFeedback({ type: 'success', message: result?.message ?? 'Sincronizacion SIU finalizada.' });
     } catch (error) {
       setFeedback({ type: 'error', message: error.message || 'No se pudo sincronizar SIU.' });
@@ -576,17 +778,18 @@ export const AcademicDashboard = () => {
         </div>
       )}
 
-      <section className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/70 md:grid-cols-2">
+      <section className={`grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/70 ${isProfessor ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
         <label className="block">
           <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Carrera</span>
           <select
-            value={selectedCareerId}
+            value={isProfessor && !hasCareerScope ? '' : selectedCareerId}
             onChange={(event) => {
               setSelectedCareerId(event.target.value);
-              setSelectedSubjectId('');
+              setSelectedYear('');
+              changeSubject('');
             }}
             disabled={careersLoading}
-            className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 dark:border-white/10 dark:bg-slate-950/70 dark:text-slate-200 dark:focus:ring-blue-500/20"
+            className={academicSelectClass}
           >
             <option value="">{careersLoading ? 'Cargando carreras...' : 'Selecciona una carrera'}</option>
             {careers.map((career) => (
@@ -597,16 +800,36 @@ export const AcademicDashboard = () => {
           </select>
         </label>
 
+        {isProfessor && (
+          <label className="block">
+            <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Año</span>
+            <select
+              className={academicSelectClass}
+              value={currentYear}
+              disabled={!hasCareerScope || subjectsLoading || years.length === 0}
+              onChange={(event) => {
+                setSelectedYear(event.target.value);
+                changeSubject('');
+              }}
+            >
+              <option value="">{subjectsLoading ? 'Cargando años...' : 'Seleccioná un año'}</option>
+              {years.map((year) => (
+                <option key={year} value={year}>{year === 'unassigned' ? 'Sin año asignado' : `${year}.º año`}</option>
+              ))}
+            </select>
+          </label>
+        )}
+
         <label className="block">
           <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Materia</span>
           <select
-            value={selectedSubjectId}
-            onChange={(event) => setSelectedSubjectId(event.target.value)}
-            disabled={!selectedCareerId || subjectsLoading}
-            className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 dark:border-white/10 dark:bg-slate-950/70 dark:text-slate-200 dark:focus:ring-blue-500/20"
+            value={isProfessor && !selectedSubject ? '' : selectedSubjectId}
+            onChange={(event) => changeSubject(event.target.value)}
+            disabled={!selectedCareerId || subjectsLoading || (isProfessor && !currentYear)}
+            className={academicSelectClass}
           >
             <option value="">{subjectsLoading ? 'Cargando materias...' : 'Selecciona una materia'}</option>
-            {subjects.map((subject) => (
+            {visibleSubjects.map((subject) => (
               <option key={subject.id} value={subject.id}>
                 {subject.name} ({subject.code}){subject.year ? ` - ${subject.year}° año` : ''}
               </option>
@@ -684,14 +907,16 @@ export const AcademicDashboard = () => {
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/70">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">Materias</p>
               <div className="mt-3 max-h-80 space-y-2 overflow-y-auto pr-1">
-                {subjects.length === 0 ? (
-                  <p className="text-sm text-slate-500 dark:text-slate-400">Selecciona una carrera.</p>
+                {visibleSubjects.length === 0 ? (
+                  <p className="text-sm text-slate-500 dark:text-slate-400">
+                    {isProfessor && hasCareerScope && !currentYear ? 'Seleccioná un año.' : 'No hay materias para mostrar.'}
+                  </p>
                 ) : (
-                  subjects.map((subject) => (
+                  visibleSubjects.map((subject) => (
                     <button
                       key={subject.id}
                       type="button"
-                      onClick={() => setSelectedSubjectId(String(subject.id))}
+                      onClick={() => changeSubject(String(subject.id))}
                       className={`w-full rounded-xl border px-3 py-2 text-left text-sm transition ${
                         String(subject.id) === String(selectedSubjectId)
                           ? 'border-blue-300 bg-blue-50 text-blue-800 shadow-sm dark:border-blue-400/40 dark:bg-blue-500/15 dark:text-blue-100'
@@ -812,8 +1037,158 @@ export const AcademicDashboard = () => {
           </div>
         </section>
       ) : (
-        <section className="grid gap-6 lg:grid-cols-[1fr_380px]">
-          <div className="space-y-4">
+        <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+          {isProfessor && (
+            <div className="min-w-0 space-y-4">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white">Notas registradas</h2>
+              <label className="block">
+                <span className="text-sm font-semibold">Buscar en el historial docente</span>
+                <input type="search" value={gradeSearch} onChange={(event) => setGradeSearch(event.target.value)}
+                  placeholder="Estudiante, ID, materia, comisión o estado" className={academicSelectClass} />
+              </label>
+              {!studentScopeReady && <p className="text-sm">Seleccioná una materia y, si corresponde, una comisión.</p>}
+              {studentScopeReady && recordedGradesError && (
+                <p role="alert" className="text-sm">No se pudo cargar el historial de notas.</p>
+              )}
+              {studentScopeReady && !recordedGradesError && !recordedGrades?.items.length && (
+                recordedGradesLoading
+                  ? <p role="status" className="text-sm">Cargando notas...</p>
+                  : <p className="text-sm">Todavía no hay notas registradas.</p>
+              )}
+              {!recordedGradesError && Boolean(recordedGrades?.items.length) && (
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-slate-900/70">
+                    <table aria-label="Notas registradas" className="w-full text-left text-sm">
+                      <thead className="bg-slate-50 dark:bg-slate-950/50">
+                        <tr>
+                          {['Estudiante', 'Comisión', 'Estado', 'Nota', 'Observaciones', 'Validado por', 'Última actualización', 'Acciones'].map((label) => (
+                            <th key={label} scope="col" className="p-3">{label}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {visibleRecordedGrades.length === 0 && (
+                          <tr><td colSpan={8} className="p-3">No hay coincidencias entre las notas cargadas.</td></tr>
+                        )}
+                        {visibleRecordedGrades.map((item) => {
+                          const editing = gradeEdit?.id === item.id && gradeEdit.scope === gradeQueryScope;
+                          const studentName = getValidatorName(item.user);
+                          return (
+                            <tr key={item.id} className="border-t border-slate-200 align-top dark:border-white/10">
+                              <th scope="row" className="p-3 font-semibold">{studentName}</th>
+                              <td className="p-3">{sectionLabel}</td>
+                              <td className="p-3">
+                                {editing ? (
+                                  <select aria-label="Estado de la nota" className={academicSelectClass} value={gradeEdit.status}
+                                    disabled={savingProgress} autoFocus
+                                    onChange={(event) => setGradeEdit({ ...gradeEdit, status: event.target.value })}>
+                                    {progressStatuses.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                                  </select>
+                                ) : statusLabels[item.status] ?? item.status}
+                              </td>
+                              <td className="p-3">
+                                {editing ? (
+                                  <input aria-label="Nota del registro" type="number" min="0" max="10" step="0.01"
+                                    className={`${academicSelectClass} min-w-20`} value={gradeEdit.score} disabled={savingProgress}
+                                    onChange={(event) => setGradeEdit({ ...gradeEdit, score: event.target.value })} />
+                                ) : formatScore(item.score)}
+                              </td>
+                              <td className="p-3 whitespace-pre-wrap break-words">
+                                {editing ? (
+                                  <textarea aria-label="Observaciones de la nota" rows={3} maxLength={1000}
+                                    className={`${academicSelectClass} min-w-36`} value={gradeEdit.notes} disabled={savingProgress}
+                                    onChange={(event) => setGradeEdit({ ...gradeEdit, notes: event.target.value })} />
+                                ) : item.notes || '—'}
+                              </td>
+                              <td className="p-3">{getValidatorName(item.assignedBy) || '—'}</td>
+                              <td className="p-3"><time dateTime={item.updatedAt}>{formatDate(item.updatedAt)}</time></td>
+                              <td className="p-3">
+                                {editing ? (
+                                  <div className="flex flex-wrap gap-2">
+                                    <button type="button" onClick={submitGradeEdit} disabled={savingProgress}
+                                      className="rounded-lg bg-blue-600 px-3 py-1 font-semibold text-white disabled:opacity-50">
+                                      Guardar
+                                    </button>
+                                    <button type="button" onClick={() => setGradeEdit(null)} disabled={savingProgress}
+                                      className="rounded-lg border border-slate-300 px-3 py-1 font-semibold dark:border-slate-600">
+                                      Cancelar
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <button type="button" onClick={() => editRecordedGrade(item)} disabled={savingProgress || Boolean(gradeEdit)}
+                                    aria-label={`Editar nota de ${studentName}`}
+                                    className="rounded-lg border border-slate-300 px-3 py-1 font-semibold disabled:opacity-50 dark:border-slate-600">
+                                    Editar
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+              )}
+              {recordedGrades?.hasNextPage && !recordedGradesError && (
+                <button type="button" onClick={loadMoreRecordedGrades}
+                  disabled={recordedGradesLoading || savingProgress}
+                  className="rounded-lg border border-slate-300 px-3 py-1 text-sm dark:border-slate-600">
+                  {recordedGradesNetworkStatus === NetworkStatus.fetchMore ? 'Cargando...' : 'Cargar más notas'}
+                </button>
+              )}
+            </div>
+          )}
+          {isAdmin && (
+            <div className="min-w-0 space-y-4">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white">Historial de estudiantes</h2>
+              <label className="block">
+                <span className="text-sm font-semibold">Buscar estudiantes</span>
+                <input type="search" value={adminSearch} maxLength={200} onChange={(event) => setAdminSearch(event.target.value)}
+                  placeholder="ID, nombre, apellido o correo electrónico" className={academicSelectClass} />
+              </label>
+              {adminSearch.trim() !== adminSearchTerm || adminLogLoading ? (
+                <p role="status" className="text-sm">Buscando estudiantes…</p>
+              ) : adminLogError ? (
+                <p role="alert" className="text-sm">No se pudo cargar el historial de estudiantes.</p>
+              ) : (
+                <>
+                  {!adminLog?.items.length && <p className="text-sm">No se encontraron estudiantes.</p>}
+                  {adminLog?.items.map((student) => (
+                    <article key={student.id} className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-slate-900/70">
+                      <h3 className="font-semibold">{getValidatorName(student)}</h3>
+                      <p className="break-all text-xs text-slate-600 dark:text-slate-400">ID: {student.id}</p>
+                      {student.progress.length ? (
+                        <ul className="mt-3 divide-y divide-slate-200 text-sm dark:divide-white/10">
+                          {student.progress.map((item) => (
+                            <li key={item.id} className="py-2">
+                              <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
+                                <span className="font-medium">{item.subject.name} ({item.subject.code})</span>
+                                <span>{statusLabels[item.status] ?? item.status} · {formatScore(item.score)}</span>
+                              </div>
+                              <p className="text-xs text-slate-600 dark:text-slate-400">
+                                <time dateTime={item.updatedAt}>{formatDate(item.updatedAt)}</time>
+                                {getValidatorName(item.assignedBy) && ` · ${getValidatorName(item.assignedBy)}`}
+                              </p>
+                              {item.notes && <p className="mt-1 whitespace-pre-wrap break-words">{item.notes}</p>}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Sin progreso registrado.</p>}
+                    </article>
+                  ))}
+                  {(adminCursor || adminLog?.hasNextPage) && (
+                    <div className="flex flex-wrap gap-2">
+                      {adminCursor && <button type="button" onClick={() => setAdminCursor(null)}
+                        className="rounded-lg border border-slate-300 px-3 py-1 text-sm dark:border-slate-600">Volver al inicio</button>}
+                      {adminLog?.hasNextPage && <button type="button" onClick={() => setAdminCursor(adminLog.nextCursor)}
+                        className="rounded-lg border border-slate-300 px-3 py-1 text-sm dark:border-slate-600">Siguientes estudiantes</button>}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+          {!isManager && (
+            <div className="space-y-4">
             <div>
               <h2 className="text-lg font-bold text-slate-900 dark:text-white">Mi progreso academico</h2>
               <p className="text-sm text-slate-500 dark:text-slate-400">Solo vos y los administradores pueden consultar tus notas.</p>
@@ -866,7 +1241,8 @@ export const AcademicDashboard = () => {
                 );
               })
             )}
-          </div>
+            </div>
+          )}
 
           {isManager && (
             <aside className="space-y-4">
@@ -927,22 +1303,89 @@ export const AcademicDashboard = () => {
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-900/70">
                 <h2 className="text-base font-bold text-slate-900 dark:text-white">Cargar progreso</h2>
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                  Selecciona una materia y un estudiante de esa carrera.
+                  {isProfessor
+                    ? 'Elegí la carrera, el año y la materia. Si tenés una comisión asignada, seleccionála para ver su nómina.'
+                    : 'Selecciona una materia y un estudiante de esa carrera.'}
                 </p>
 
-                <form onSubmit={submitProgress} className="mt-4 space-y-4">
-                  <AcademicStudentSelector
-                    value={progressForm.userId}
-                    onChange={(event) => setProgressForm({ ...emptyProgressForm, userId: event.target.value })}
-                    students={students}
-                    totalCount={studentPage?.totalCount ?? 0}
-                    subjectSelected={Boolean(selectedSubjectId)}
-                    loading={studentsLoading}
-                    loadingMore={studentsLoadingMore}
-                    hasNextPage={Boolean(studentPage?.hasNextPage)}
-                    error={studentsError}
-                    onLoadMore={loadMoreStudents}
-                  />
+                <form aria-label="Cargar progreso" onSubmit={submitProgress} className="mt-4 space-y-4">
+                  {isProfessor && selectedSubjectNumericId && (
+                    <>
+                      {sectionsLoading && <p role="status" className="text-sm">Cargando comisiones...</p>}
+                      {sectionsError && <p role="alert" className="text-sm">
+                        No se pudieron cargar las comisiones.{' '}
+                        <button type="button" className="underline" onClick={() => refetchSections().catch(() => {})}>Reintentar</button>
+                      </p>}
+                      <label className="block">
+                        <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Comisión</span>
+                        <select
+                          className={academicSelectClass}
+                          value={activeSection?.id ?? ''}
+                          disabled={Boolean(sectionsError) || !sections?.length}
+                          onChange={(event) => {
+                            setSelectedSectionId(event.target.value);
+                            setProgressForm(emptyProgressForm);
+                            setFeedback(null);
+                          }}
+                        >
+                          <option value="">{sections?.length ? 'Seleccioná una comisión' : 'Sin comisiones disponibles'}</option>
+                          {sections?.map((section) => (
+                            <option key={section.id} value={section.id}>{section.code} · {section.term}</option>
+                          ))}
+                        </select>
+                      </label>
+                      {!sectionsLoading && !sectionsError && sections?.length === 0 && (
+                        <p className="text-sm text-slate-500 dark:text-slate-400">
+                          No tenés comisiones asignadas para esta materia. Se muestran estudiantes de la carrera.
+                        </p>
+                      )}
+                    </>
+                  )}
+                  {activeSection ? (
+                    <div>
+                      <label className="block">
+                        <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Estudiante</span>
+                        <select
+                          className={academicSelectClass}
+                          value={progressForm.userId}
+                          onChange={changeStudent}
+                          disabled={!studentScopeReady || !students.length || Boolean(studentsError) || savingProgress}
+                        >
+                          <option value="">{studentsLoading && !students.length ? 'Cargando estudiantes...' : 'Seleccioná un estudiante'}</option>
+                          {students.map((student) => (
+                            <option key={student.id} value={student.id}>{student.fullName}</option>
+                          ))}
+                        </select>
+                      </label>
+                      {studentsError && <p role="alert" className="mt-2 text-sm">No se pudo cargar la nómina de la comisión.</p>}
+                      {!studentsError && !studentsLoading && !students.length && (
+                        <p className="mt-2 text-sm">No hay estudiantes en esta comisión.</p>
+                      )}
+                      {studentPage?.hasNextPage && (
+                        <button
+                          type="button"
+                          onClick={loadMoreStudents}
+                          disabled={studentsLoadingMore}
+                          className="mt-2 rounded-lg border border-slate-300 px-3 py-1 text-sm dark:border-slate-600"
+                        >
+                          {studentsLoadingMore ? 'Cargando...' : 'Cargar más estudiantes'}
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <AcademicStudentSelector
+                      value={progressForm.userId}
+                      onChange={changeStudent}
+                      students={students}
+                      totalCount={studentPage?.totalCount ?? 0}
+                      subjectSelected={studentScopeReady}
+                      loading={studentsLoading}
+                      loadingMore={studentsLoadingMore}
+                      hasNextPage={Boolean(studentPage?.hasNextPage)}
+                      error={studentScopeReady ? studentsError : undefined}
+                      onLoadMore={loadMoreStudents}
+                    />
+                  )}
 
                   <div className="grid grid-cols-2 gap-3">
                     <label className="block">
@@ -952,6 +1395,7 @@ export const AcademicDashboard = () => {
                         min="0"
                         max="10"
                         step="0.01"
+                        disabled={progressFieldsDisabled}
                         value={progressForm.score}
                         onChange={(event) => setProgressForm((current) => ({ ...current, score: event.target.value }))}
                         className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 dark:border-white/10 dark:bg-slate-950/70 dark:text-slate-100"
@@ -962,6 +1406,7 @@ export const AcademicDashboard = () => {
                     <label className="block">
                       <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Estado</span>
                       <select
+                        disabled={progressFieldsDisabled}
                         value={progressForm.status}
                         onChange={(event) => setProgressForm((current) => ({ ...current, status: event.target.value }))}
                         className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 dark:border-white/10 dark:bg-slate-950/70 dark:text-slate-100"
@@ -979,6 +1424,8 @@ export const AcademicDashboard = () => {
                     <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Observaciones</span>
                     <textarea
                       rows={3}
+                      maxLength={1000}
+                      disabled={progressFieldsDisabled}
                       value={progressForm.notes}
                       onChange={(event) => setProgressForm((current) => ({ ...current, notes: event.target.value }))}
                       className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 dark:border-white/10 dark:bg-slate-950/70 dark:text-slate-100 dark:placeholder:text-slate-500"
@@ -988,7 +1435,7 @@ export const AcademicDashboard = () => {
 
                   <button
                     type="submit"
-                    disabled={!selectedSubjectId || !progressForm.userId || savingProgress}
+                    disabled={!canEditProgress || savingProgress}
                     className="w-full rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {savingProgress ? 'Guardando...' : 'Guardar progreso'}

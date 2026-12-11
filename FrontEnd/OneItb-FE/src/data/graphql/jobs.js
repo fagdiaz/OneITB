@@ -8,6 +8,8 @@ const JOB_OFFER_FIELDS = gql`
     description
     location
     isActive
+    isHighPriority
+    targetCareers { career { id name code } }
     createdAt
     employer {
       id
@@ -65,12 +67,14 @@ export const CREATE_JOB_OFFER = gql`
     $company: String!
     $description: String!
     $location: String!
+    $careerIds: [Int!]!
   ) {
     createJobOffer(
       title: $title
       company: $company
       description: $description
       location: $location
+      careerIds: $careerIds
     ) {
       ...JobOfferFields
     }
@@ -85,6 +89,7 @@ export const UPDATE_JOB_OFFER = gql`
     $company: String!
     $description: String!
     $location: String!
+    $careerIds: [Int!]!
   ) {
     updateJobOffer(
       jobOfferId: $jobOfferId
@@ -92,12 +97,15 @@ export const UPDATE_JOB_OFFER = gql`
       company: $company
       description: $description
       location: $location
+      careerIds: $careerIds
     ) {
       id
       title
       company
       description
       location
+      targetCareers { career { id name code } }
+      isHighPriority
     }
   }
 `;
@@ -208,6 +216,44 @@ export const GET_EMPLOYMENT_APPLICATION = gql`
       applicantId
       status
       appliedAt
+    }
+  }
+`;
+
+// Solicitud aprobada -> consulta ofertas activas e inactivas por empleador -> página administrativa
+export const GET_EMPLOYER_JOB_OFFERS = gql`
+  query EmployerJobOffers($employerId: UUID!, $first: Int!, $after: String) {
+    jobOffers(onlyActive: false, where: { employerId: { eq: $employerId } }, first: $first, after: $after) {
+      nodes { id title isActive isHighPriority }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+`;
+
+// Panel de gestión -> busca ofertas con filtros del servidor -> página para moderación
+export const GET_MANAGED_JOB_OFFERS = gql`
+  query ManagedJobOffers($where: JobOfferFilterInput, $first: Int!, $after: String) {
+    jobOffers(onlyActive: false, where: $where, first: $first, after: $after) {
+      nodes { id title company location isActive isHighPriority }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+`;
+
+// Carreras del muro -> consulta ofertas activas por prioridad -> resumen de la cartelera
+export const GET_CAREER_JOB_OFFERS = gql`
+  query CareerJobOffers($careerIds: [Int!]!) {
+    jobOffers(onlyActive: true, careerIds: $careerIds, first: 3) {
+      nodes { id title company location isActive isHighPriority }
+    }
+  }
+`;
+
+// Personal de moderación -> cambia la vigencia o delega acciones de administración -> oferta actualizada
+export const SET_JOB_OFFER_ADMIN_STATUS = gql`
+  mutation SetJobOfferAdminStatus($offerId: UUID!, $isActive: Boolean, $isHighPriority: Boolean, $reviewNote: String) {
+    setJobOfferAdminStatus(offerId: $offerId, isActive: $isActive, isHighPriority: $isHighPriority, reviewNote: $reviewNote) {
+      id isActive isHighPriority
     }
   }
 `;

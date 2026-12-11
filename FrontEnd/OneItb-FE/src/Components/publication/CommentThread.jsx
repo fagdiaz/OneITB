@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import MediaComponent from './MediaComponent';
 import { AttachmentDraftPicker } from './AttachmentDraftPicker';
 import { MentionText } from './MentionText';
+import { CommentAppeal } from './CommentAppeal';
 import { ParticipationBadges } from './UserAvatar';
 
 // Comentarios planos -> agrupa respuestas bajo padre raíz y ordena por fecha -> árbol
@@ -149,10 +150,10 @@ const CommentNode = ({
             <Link to={`/profile/${comment.user?.id}`} className="hover:underline">
               {comment.user?.firstName} {comment.user?.lastName}
             </Link>
+            <ParticipationBadges user={comment.user} compact />
             <span className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${roleStyle.badge}`}>
               {roleStyle.label}
             </span>
-            <ParticipationBadges user={comment.user} compact />
           </span>
           <div className="flex items-center gap-3">
             {isModerator && (
@@ -253,6 +254,22 @@ const CommentNode = ({
         </ul>
       )}
     </li>
+  );
+};
+
+// Comentarios privados del autor -> muestra los estados de apelación -> sección del hilo
+export const DeactivatedComments = ({ comments, error, targetCommentId }) => {
+  const deactivated = comments?.filter((comment) => !comment.isActive || comment.isHiddenByModerator) ?? [];
+  if (error) return <p role="alert">No se pudieron cargar tus comentarios desactivados.</p>;
+  if (deactivated.length === 0) return null;
+
+  return (
+    <section className="space-y-3">
+      <h2 className="font-semibold">Mis comentarios desactivados</h2>
+      {deactivated.map((comment) => (
+        <CommentAppeal key={comment.id} comment={comment} focused={comment.id === targetCommentId} />
+      ))}
+    </section>
   );
 };
 

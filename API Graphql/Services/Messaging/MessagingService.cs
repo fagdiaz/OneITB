@@ -31,14 +31,11 @@ namespace Services.Messaging
             _logger = logger;
         }
 
-        // currentUserId -> lista contactos activos y cuenta no leídos entrantes -> MessagingContact
+        // currentUserId -> lista destinatarios permitidos y cuenta no leídos -> MessagingContact
         public IQueryable<MessagingContact> GetContacts(Guid currentUserId)
         {
-            EnsureActiveUser(currentUserId);
-
-            var contacts = _context.Users
-                .AsNoTracking()
-                .Where(user => user.Id != currentUserId && user.IsActive)
+            var contacts = UserDirectorySearch.ContactableUsers(_context, currentUserId)
+                .Where(user => user.Id != currentUserId)
                 .OrderBy(user => user.FirstName)
                 .ThenBy(user => user.LastName)
                 .ThenBy(user => user.Id);
@@ -174,14 +171,14 @@ namespace Services.Messaging
                 .ThenByDescending(message => message.Id);
         }
 
-        // content -> valida texto y dos usuarios activos distintos -> Message sin leer
+        // Remitente y texto -> autoriza destinatario y valida contenido -> Message sin leer
         public async Task<Message> SendMessageAsync(
             Guid senderId,
             Guid receiverId,
             string content,
             CancellationToken cancellationToken = default)
         {
-            await EnsureParticipantPairAsync(senderId, receiverId, cancellationToken);
+            await EnsureCanSendAsync(senderId, receiverId, cancellationToken);
 
             string normalizedContent = content?.Trim() ?? string.Empty;
             if (normalizedContent.Length == 0)
@@ -218,7 +215,7 @@ namespace Services.Messaging
             return message;
         }
 
-        // Mensaje privado -> valida cargas propias y deduplica por SenderId y ClientMessageId -> Message
+        // Mensaje privado -> autoriza destinatario, valida cargas propias y deduplica -> Message
         public async Task<Message> SendPrivateMessageAsync(
             Guid senderId,
             Guid receiverId,
@@ -227,7 +224,7 @@ namespace Services.Messaging
             IReadOnlyList<Guid> uploadIds,
             CancellationToken cancellationToken = default)
         {
-            await EnsureParticipantPairAsync(senderId, receiverId, cancellationToken);
+            await EnsureCanSendAsync(senderId, receiverId, cancellationToken);
 
             if (clientMessageId == Guid.Empty)
                 throw new ArgumentException("El identificador de mensaje de cliente es obligatorio.", nameof(clientMessageId));
@@ -248,6 +245,7 @@ namespace Services.Messaging
 
             // Idempotencia: consultar primero por (SenderId, ClientMessageId)
             var existingMessage = await _context.Messages
+                .AsNoTracking()
                 .Include(m => m.Attachments)
                 .Include(m => m.Sender)
                 .Include(m => m.Receiver)
@@ -268,6 +266,7 @@ namespace Services.Messaging
             if (uploadIds.Count > 0)
             {
                 uploads = await _context.PrivateUploads
+                    .AsNoTracking()
                     .Where(u => uploadIds.Contains(u.Id))
                     .ToListAsync(cancellationToken);
 
@@ -305,6 +304,7 @@ namespace Services.Messaging
             {
                 // Re-verificar idempotencia dentro de la transacción
                 var rechecked = await _context.Messages
+                    .AsNoTracking()
                     .Include(m => m.Attachments)
                     .Include(m => m.Sender)
                     .Include(m => m.Receiver)
@@ -482,6 +482,24 @@ namespace Services.Messaging
 
         private IQueryable<Message> UnreadIncomingMessages(Guid currentUserId) =>
             _context.Messages.Where(message => message.ReceiverId == currentUserId && !message.IsRead);
+
+        // Remitente y destinatario -> comprueba el permiso vigente -> envío o error
+        private async Task EnsureCanSendAsync(Guid senderId, Guid receiverId, CancellationToken cancellationToken)
+        {
+            if (senderId != receiverId && await UserDirectorySearch.ContactableUsers(_context, senderId)
+                .AnyAsync(user => user.Id == receiverId, cancellationToken))
+                return;
+
+            await EnsureParticipantPairAsync(senderId, receiverId, cancellationToken);
+            string role = await _context.Users.AsNoTracking()
+                .Where(user => user.Id == senderId)
+                .Select(user => user.Role)
+                .SingleAsync(cancellationToken);
+
+            throw new ArgumentException(role == "Empleador"
+                ? "Solo podés iniciar chat con postulantes de tus ofertas laborales."
+                : "Solo podés iniciar chat con personas de tus carreras activas.");
+        }
 
         // userId -> verifica la cuenta activa sin seguimiento -> acceso a las consultas de mensajería
         private async Task EnsureActiveUserAsync(Guid userId, CancellationToken cancellationToken)

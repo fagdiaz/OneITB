@@ -67,6 +67,11 @@ export const GET_PUBLIC_PROFILE = gql`
         sortOrder
       }
       careers
+      employer {
+        companyName
+        publishedOffers
+        activeOffers
+      }
       totalPublications
       totalComments
       participationMetrics {

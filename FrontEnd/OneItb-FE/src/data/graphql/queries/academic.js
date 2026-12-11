@@ -128,6 +128,49 @@ export const GET_ACADEMIC_PROGRESS_FOR_USER = gql`
   }
 `;
 
+// Administración -> busca en todo el padrón y trae el progreso -> página de estudiantes
+export const GET_ACADEMIC_STUDENT_PROGRESS = gql`
+  query GetAcademicStudentProgress($searchTerm: String, $after: String) {
+    academicStudentProgress(searchTerm: $searchTerm, after: $after) {
+      items {
+        id
+        firstName
+        lastName
+        progress {
+          id
+          score
+          status
+          notes
+          updatedAt
+          subject { id name code }
+          assignedBy { id firstName lastName }
+        }
+      }
+      hasNextPage
+      nextCursor
+    }
+  }
+`;
+
+// AcademicDashboard -> consulta notas persistidas por materia y comisión -> historial docente
+export const GET_RECORDED_ACADEMIC_PROGRESS = gql`
+  query GetRecordedAcademicProgress($subjectId: Int!, $sectionId: UUID, $first: Int!, $after: String) {
+    recordedAcademicProgress(subjectId: $subjectId, sectionId: $sectionId, first: $first, after: $after) {
+      items {
+        id
+        score
+        status
+        notes
+        updatedAt
+        user { id firstName lastName }
+        assignedBy { id firstName lastName }
+      }
+      hasNextPage
+      nextCursor
+    }
+  }
+`;
+
 // AcademicDashboard -> consulta GetAcademicStudents -> páginas de estudiantes de la materia
 export const GET_ACADEMIC_STUDENTS = gql`
   query GetAcademicStudents($subjectId: Int!, $first: Int!, $after: String) {

@@ -148,6 +148,8 @@ describe('CvEditorProfile lifecycle', () => {
         careers: [
           { id: 1, name: 'Analisis de Sistemas', code: 'TSAS', isActive: true },
           { id: 2, name: 'Administracion Contable', code: 'TAC', isActive: true },
+          { id: 3, name: 'Carrera ajena', code: 'OTHER', isActive: true },
+          { id: 4, name: 'Carrera inactiva', code: 'OLD', isActive: false },
         ],
       },
       loading: false,
@@ -291,9 +293,15 @@ describe('CvEditorProfile lifecycle', () => {
     });
   });
 
-  it('requires explicit confirmation before replacing a Student career', async () => {
+  it('shows only active enrolled careers and confirms selection changes', async () => {
     mocks.profileResult = {
-      data: { me: currentProfile() },
+      data: { me: currentProfile({
+        userCareers: [
+          { career: { id: 1, name: 'Analisis de Sistemas', code: 'TSAS', isActive: true } },
+          { career: { id: 2, name: 'Administracion Contable', code: 'TAC', isActive: true } },
+          { career: { id: 4, name: 'Carrera inactiva', code: 'OLD', isActive: false } },
+        ],
+      }) },
       loading: false,
       error: undefined,
       refetch: mocks.refetchProfile,
@@ -308,6 +316,9 @@ describe('CvEditorProfile lifecycle', () => {
     render(<CvEditorProfile />);
 
     await screen.findByDisplayValue('Perfil completo');
+    expect(screen.getByRole('radio', { name: /Analisis de Sistemas/i })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /Carrera ajena/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /Carrera inactiva/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: /Administracion Contable/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Guardar perfil y CV' }));
 
@@ -323,6 +334,32 @@ describe('CvEditorProfile lifecycle', () => {
       '/profile',
       { replace: true },
     ));
+  });
+
+  it.each(['Estudiante', 'Egresado', 'Moderador'])('can save profile details without assigning a career to an unenrolled %s', async (role) => {
+    const profile = currentProfile({ role, userCareers: [] });
+    mocks.profileResult = { data: { me: profile }, loading: false, error: undefined, refetch: mocks.refetchProfile };
+    mocks.refetchProfile.mockResolvedValue({ data: { me: profile } });
+    render(<CvEditorProfile />);
+
+    await screen.findByDisplayValue('Perfil completo');
+    expect(screen.getByText('No tenés carreras registradas.')).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /Analisis de Sistemas/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /Analisis de Sistemas/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar perfil y CV' }));
+
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalled());
+    expect(mocks.updateProfile.mock.calls[0][0].variables.input.careerIds).toBeUndefined();
+  });
+
+  it('offers an enrolled graduate only their linked active careers', async () => {
+    const profile = currentProfile({ role: 'Egresado' });
+    mocks.profileResult = { data: { me: profile }, loading: false, error: undefined, refetch: mocks.refetchProfile };
+    render(<CvEditorProfile />);
+
+    await screen.findByDisplayValue('Perfil completo');
+    expect(screen.getByRole('checkbox', { name: /Analisis de Sistemas/i })).toBeChecked();
+    expect(screen.queryByRole('checkbox', { name: /Carrera ajena/i })).not.toBeInTheDocument();
   });
 
   it('stages a successful upload until profile save', async () => {

@@ -16,6 +16,7 @@ namespace OneItb.Data
         public static readonly Guid ProfessorAds1Id = StableGuid("enterprise-user:profesor1.ads@itbeltran.com.ar");
         public static readonly Guid StudentAds1Id = StableGuid("enterprise-user:estudiante1.ads@itbeltran.com.ar");
         public static readonly Guid Employer1Id = StableGuid("enterprise-user:empleador1@itbeltran.com.ar");
+        private const string Employer1Avatar = "/demo-uom-logo.svg";
         private static readonly Guid Graduate1Id = StableGuid("enterprise-user:egresado1@itbeltran.com.ar");
 
         private static readonly EnterpriseCareer[] Careers =
@@ -94,6 +95,9 @@ namespace OneItb.Data
             await SeedUserCareersAsync(context, cancellationToken);
             await SaveAndClearAsync(context, cancellationToken);
 
+            await SeedCourseSectionsAsync(context, cancellationToken);
+            await SaveAndClearAsync(context, cancellationToken);
+
             await SeedSubjectPrerequisitesAsync(context, cancellationToken);
             await SaveAndClearAsync(context, cancellationToken);
 
@@ -115,16 +119,18 @@ namespace OneItb.Data
             await SeedInquiriesAsync(context, cancellationToken);
             await SaveAndClearAsync(context, cancellationToken);
 
-            await SeedCommunityReportsAsync(context, cancellationToken);
-            await SaveAndClearAsync(context, cancellationToken);
-
             await SeedJobOffersAsync(context, cancellationToken);
+            await SeedSupportTicketsAsync(context, cancellationToken);
             await SaveAndClearAsync(context, cancellationToken);
 
             await SeedJobApplicationsAsync(context, cancellationToken);
             await SaveAndClearAsync(context, cancellationToken);
 
             await SeedCommentsAsync(context, cancellationToken);
+            await SaveAndClearAsync(context, cancellationToken);
+
+            await SeedCommunityReportsAsync(context, cancellationToken);
+            await SeedPendingAppealsAsync(context, cancellationToken);
             await SaveAndClearAsync(context, cancellationToken);
 
             await SeedRepliesAsync(context, cancellationToken);
@@ -387,6 +393,7 @@ namespace OneItb.Data
                         Instagram = string.Empty,
                         Phone = BuildPhone(seed.Email),
                         IsPhonePublic = false,
+                        AvatarUrl = userId == Employer1Id ? Employer1Avatar : null,
                         IsActive = true
                     });
                     continue;
@@ -398,6 +405,8 @@ namespace OneItb.Data
                 user.Biography ??= seed.Biography;
                 user.LinkedIn ??= $"https://www.linkedin.com/in/{seed.Email.Split('@')[0].Replace('.', '-')}";
                 user.Phone ??= BuildPhone(seed.Email);
+                if (userId == Employer1Id && string.IsNullOrWhiteSpace(user.AvatarUrl))
+                    user.AvatarUrl = Employer1Avatar;
                 user.IsActive = true;
             }
         }
@@ -549,6 +558,61 @@ namespace OneItb.Data
                         CreatedAt = SeedStart.AddDays(4).AddHours(index),
                         IsActive = true
                     });
+                }
+            }
+        }
+
+        // Materias demo -> crea comisiones con docentes y estudiantes de la carrera -> nóminas navegables
+        private static async Task SeedCourseSectionsAsync(OneItbContext context, CancellationToken cancellationToken)
+        {
+            const string term = "2026-2C";
+            const string code = "Demo A";
+            string[] subjectCodes = Subjects.Select(subject => subject.Code).ToArray();
+            var subjects = await context.Subjects.AsNoTracking()
+                .Where(subject => subjectCodes.Contains(subject.Code))
+                .Select(subject => new { subject.Id, subject.Code, subject.CareerId })
+                .ToListAsync(cancellationToken);
+            Guid[] demoUserIds = Users.Select(user => UserId(user.Email)).ToArray();
+            var membersByCareer = (await context.UserCareers.AsNoTracking()
+                .Where(link => demoUserIds.Contains(link.UserId) && link.User.IsActive &&
+                    (link.User.Role == "Profesor" || link.User.Role == "Estudiante"))
+                .Select(link => new { link.CareerId, link.UserId, link.User.Role })
+                .ToListAsync(cancellationToken)).ToLookup(link => link.CareerId);
+            int[] subjectIds = subjects.Select(subject => subject.Id).ToArray();
+            var sections = await context.CourseSections
+                .Where(section => subjectIds.Contains(section.SubjectId) && section.Term == term && section.Code == code)
+                .Include(section => section.Instructors)
+                .Include(section => section.Enrollments)
+                .AsSplitQuery()
+                .ToDictionaryAsync(section => section.SubjectId, cancellationToken);
+
+            foreach (var subject in subjects)
+            {
+                if (!sections.TryGetValue(subject.Id, out CourseSection? section))
+                {
+                    section = new CourseSection
+                    {
+                        Id = StableGuid($"enterprise-section:{subject.Code}:{term}:{code}"),
+                        SubjectId = subject.Id,
+                        Term = term,
+                        Code = code,
+                        CreatedAtUtc = SeedStart
+                    };
+                    context.CourseSections.Add(section);
+                }
+
+                foreach (var member in membersByCareer[subject.CareerId])
+                {
+                    if (member.Role == "Profesor" && !section.Instructors.Any(link => link.ProfessorId == member.UserId))
+                        section.Instructors.Add(new SectionInstructor
+                        {
+                            SectionId = section.Id, ProfessorId = member.UserId, AssignedAtUtc = SeedStart
+                        });
+                    if (member.Role == "Estudiante" && !section.Enrollments.Any(link => link.StudentId == member.UserId))
+                        section.Enrollments.Add(new SectionEnrollment
+                        {
+                            SectionId = section.Id, StudentId = member.UserId, EnrolledAtUtc = SeedStart
+                        });
                 }
             }
         }
@@ -881,46 +945,60 @@ namespace OneItb.Data
             }
         }
 
-        // Id de publicaciones demo -> toma los dos primeros y agrega denuncias faltantes -> reportes
+        // Publicaciones y comentarios demo -> conserva reportes existentes y agrega los faltantes -> cola
         private static async Task SeedCommunityReportsAsync(
             OneItbContext context,
             CancellationToken cancellationToken)
         {
-            Guid[] managedInquiryIds = ManagedInquiryIds().Take(2).ToArray();
-            if (managedInquiryIds.Length < 2)
-                return;
-
-            (Guid Id, Guid InquiryId, Guid ReporterId, string Reason)[] desired =
+            const string professorEmail = "profesor1.ads@itbeltran.com.ar";
+            Guid firstInquiryId = StableGuid($"enterprise-inquiry:{professorEmail}:PROG1:1");
+            Guid secondInquiryId = StableGuid($"enterprise-inquiry:{professorEmail}:PROG1:2");
+            Guid firstCommentId = StableGuid($"enterprise-comment:own:{professorEmail}:{firstInquiryId:N}");
+            Guid secondCommentId = StableGuid($"enterprise-comment:own:{professorEmail}:{secondInquiryId:N}");
+            Guid studentId = UserId("estudiante2.ads@itbeltran.com.ar");
+            (Guid Id, Guid InquiryId, Guid? CommentId, Guid ReporterId, string Reason)[] desired =
             {
                 (
-                    StableGuid($"enterprise-report:{managedInquiryIds[0]:N}:quality"),
-                    managedInquiryIds[0],
-                    UserId("estudiante2.ads@itbeltran.com.ar"),
+                    StableGuid($"enterprise-report:{firstInquiryId:N}:quality"),
+                    firstInquiryId, null, studentId,
                     "Contenido duplicado o fuera del alcance de la materia."),
                 (
-                    StableGuid($"enterprise-report:{managedInquiryIds[1]:N}:review"),
-                    managedInquiryIds[1],
-                    UserId("egresado1@itbeltran.com.ar"),
-                    "Solicito revision institucional del material compartido.")
+                    StableGuid($"enterprise-report:{secondInquiryId:N}:review"),
+                    secondInquiryId, null, Graduate1Id,
+                    "Solicito revisión institucional del material compartido."),
+                (
+                    StableGuid($"enterprise-report:{firstInquiryId:N}:review"),
+                    firstInquiryId, null, Graduate1Id,
+                    "Revisar si el material corresponde al curso."),
+                (
+                    StableGuid($"enterprise-report:{firstCommentId:N}:comment"),
+                    firstInquiryId, firstCommentId, studentId,
+                    "Revisar la pertinencia del comentario."),
+                (
+                    StableGuid($"enterprise-report:{secondCommentId:N}:comment"),
+                    secondInquiryId, secondCommentId, Graduate1Id,
+                    "Solicito revisión del comentario en el hilo.")
             };
 
-            Guid[] desiredIds = desired.Select(report => report.Id).ToArray();
-            HashSet<Guid> existingIds = (await context.CommunityReports
-                    .IgnoreQueryFilters()
-                    .Where(report => desiredIds.Contains(report.Id))
-                    .Select(report => report.Id)
-                    .ToListAsync(cancellationToken))
-                .ToHashSet();
+            var existing = await context.CommunityReports
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .Where(report => report.InquiryId == firstInquiryId || report.InquiryId == secondInquiryId)
+                .Select(report => new { report.Id, report.InquiryId, report.CommentId, report.ReporterId, report.Status })
+                .ToListAsync(cancellationToken);
 
-            foreach ((Guid id, Guid inquiryId, Guid reporterId, string reason) in desired)
+            foreach ((Guid id, Guid inquiryId, Guid? commentId, Guid reporterId, string reason) in desired)
             {
-                if (existingIds.Contains(id))
+                if (existing.Any(report => report.Id == id ||
+                    (report.Status == "Pending" && report.InquiryId == inquiryId &&
+                     report.CommentId == commentId && report.ReporterId == reporterId)))
                     continue;
 
                 context.CommunityReports.Add(new CommunityReport
                 {
                     Id = id,
                     InquiryId = inquiryId,
+                    CommentId = commentId,
                     ReporterId = reporterId,
                     Reason = reason,
                     Status = "Pending",
@@ -929,21 +1007,37 @@ namespace OneItb.Data
             }
         }
 
-        // Empleadores demo -> agrega hasta dos ofertas por empleador según los Id faltantes -> JobOffers
+        // Empleadores demo -> completa ofertas y vínculos faltantes a ADS y CDIA -> JobOffers
         private static async Task SeedJobOffersAsync(OneItbContext context, CancellationToken cancellationToken)
         {
             Guid[] offerIds = ManagedJobOfferIds().ToArray();
-            List<Guid> existingIdList = await context.JobOffers
+            List<Guid> existingIdList = await context.JobOffers.AsNoTracking()
                 .Where(offer => offerIds.Contains(offer.Id))
                 .Select(offer => offer.Id)
                 .ToListAsync(cancellationToken);
             HashSet<Guid> existingIds = existingIdList.ToHashSet();
+            var linkedOfferIds = await context.JobOfferCareers.AsNoTracking()
+                .Where(target => offerIds.Contains(target.JobOfferId))
+                .Select(target => target.JobOfferId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+            var targetCareerIds = await context.Careers.AsNoTracking()
+                .Where(career => career.Code == "ADS" || career.Code == "CDIA")
+                .ToDictionaryAsync(career => career.Code, career => career.Id, cancellationToken);
 
             foreach (EnterpriseUser employer in Users.Where(user => user.Role == "Empleador"))
             {
                 for (int index = 1; index <= 2; index++)
                 {
                     Guid offerId = StableGuid($"enterprise-job:{employer.Email}:{index}");
+                    if (!linkedOfferIds.Contains(offerId))
+                    {
+                        context.JobOfferCareers.Add(new JobOfferCareer
+                        {
+                            JobOfferId = offerId,
+                            CareerId = targetCareerIds[index == 1 ? "ADS" : "CDIA"]
+                        });
+                    }
                     if (existingIds.Contains(offerId))
                         continue;
 
@@ -964,6 +1058,148 @@ namespace OneItb.Data
                     });
                 }
             }
+        }
+
+        // IDs estables -> agrega dos apelaciones sin reiniciar sus decisiones -> bandeja demo
+        private static async Task SeedPendingAppealsAsync(OneItbContext context, CancellationToken cancellationToken)
+        {
+            Guid appealedInquiryId = StableGuid("enterprise-appeal:inquiry");
+            Guid appealedCommentId = StableGuid("enterprise-appeal:comment");
+            Guid professorInquiryId = StableGuid("enterprise-inquiry:profesor1.ads@itbeltran.com.ar:PROG1:1");
+            Guid authorId = UserId("estudiante2.ads@itbeltran.com.ar");
+            DateTime createdAt = SeedStart.AddDays(11);
+
+            if (!await context.Inquiries.IgnoreQueryFilters().AsNoTracking()
+                .AnyAsync(inquiry => inquiry.Id == appealedInquiryId, cancellationToken))
+            {
+                int subjectId = await context.Subjects.IgnoreQueryFilters().AsNoTracking()
+                    .Where(subject => subject.Code == "PROG1")
+                    .Select(subject => subject.Id)
+                    .SingleAsync(cancellationToken);
+                context.Inquiries.Add(new Inquiry
+                {
+                    Id = appealedInquiryId,
+                    SubjectId = subjectId,
+                    UserId = authorId,
+                    Title = "Material complementario de Programación I",
+                    Content = "Comparto un resumen de los ejercicios de la última clase.",
+                    PublishDate = createdAt,
+                    IsActive = false,
+                    IsHiddenByModerator = true,
+                    AppealCount = 1,
+                    AppealStatus = "Pending",
+                    AppealReason = "Solicito revisar la desactivación. Puedo aclarar el origen del material compartido."
+                });
+            }
+
+            if (!await context.Comments.IgnoreQueryFilters().AsNoTracking()
+                .AnyAsync(comment => comment.Id == appealedCommentId, cancellationToken))
+            {
+                context.Comments.Add(new Comment
+                {
+                    Id = appealedCommentId,
+                    InquiryId = professorInquiryId,
+                    UserId = authorId,
+                    Content = "La consigna del ejercicio sobre ciclos podría aclarar el caso inicial.",
+                    CreatedAt = createdAt.AddMinutes(5),
+                    IsActive = false,
+                    IsHiddenByModerator = true,
+                    AppealCount = 1,
+                    AppealStatus = "Pending",
+                    AppealReason = "Mi comentario se refería a la consigna. Quisiera reformularlo para que quede claro."
+                });
+            }
+        }
+
+        // IDs estables -> agrega tickets y comentarios que falten -> ejemplos de soporte
+        private static async Task SeedSupportTicketsAsync(OneItbContext context, CancellationToken cancellationToken)
+        {
+            Guid pendingId = StableGuid("enterprise-support-ticket:student-pending");
+            Guid approvedId = StableGuid("enterprise-support-ticket:graduate-approved");
+            Guid derivedId = StableGuid("enterprise-support-ticket:prog1-derived");
+            var existing = await context.SupportTickets
+                .Where(ticket => ticket.Id == pendingId || ticket.Id == approvedId || ticket.Id == derivedId)
+                .ToDictionaryAsync(ticket => ticket.Id, cancellationToken);
+
+            if (!existing.ContainsKey(pendingId))
+            {
+                DateTime createdAt = SeedStart.AddDays(9);
+                DateTime latestFollowUpExample = DateTime.UtcNow.AddDays(-10);
+                if (createdAt > latestFollowUpExample)
+                    createdAt = latestFollowUpExample;
+
+                context.SupportTickets.Add(new SupportTicket
+                {
+                    Id = pendingId,
+                    UserId = StudentAds1Id,
+                    Subject = "Consulta sobre inscripción a materias",
+                    Description = "Necesito ayuda para revisar las materias disponibles en mi carrera.",
+                    CreatedAt = createdAt
+                });
+            }
+
+            if (!existing.ContainsKey(approvedId))
+            {
+                context.SupportTickets.Add(new SupportTicket
+                {
+                    Id = approvedId,
+                    UserId = Graduate1Id,
+                    Subject = "Confirmación del perfil de egresado",
+                    Description = "Solicité ayuda para confirmar la actualización de mi perfil.",
+                    Status = "Approved",
+                    ResolutionNote = "Verificamos la actualización del perfil y cerramos la solicitud.",
+                    ResolvedByUserId = Admin2Id,
+                    CreatedAt = SeedStart.AddDays(8),
+                    UpdatedAt = SeedStart.AddDays(10),
+                    ResolvedAt = SeedStart.AddDays(10)
+                });
+            }
+
+            if (!existing.TryGetValue(derivedId, out SupportTicket? derived))
+            {
+                derived = new SupportTicket
+                {
+                    Id = derivedId,
+                    UserId = StudentAds1Id,
+                    Subject = "Solicitud de revisión de nota en Programación I",
+                    Description = "Solicito revisar la nota del primer parcial. La devolución y la nota publicada difieren.",
+                    Status = "InProgress",
+                    AssignedProfessorId = ProfessorAds1Id,
+                    DerivationNote = "Revisar el primer parcial y confirmar la calificación registrada con la devolución.",
+                    CreatedAt = SeedStart.AddDays(10),
+                    UpdatedAt = SeedStart.AddDays(11).AddMinutes(30)
+                };
+                context.SupportTickets.Add(derived);
+            }
+            else if (derived.Status == "DerivedToProfessor")
+            {
+                derived.Status = "InProgress";
+            }
+
+            if (derived.Status != "InProgress" || derived.AssignedProfessorId != ProfessorAds1Id ||
+                derived.UserId != StudentAds1Id)
+                return;
+
+            var demoComments = new[]
+            {
+                new SupportTicketComment
+                {
+                    Id = StableGuid("enterprise-support-ticket-comment:prog1-professor"),
+                    TicketId = derivedId, AuthorId = ProfessorAds1Id, CreatedAt = SeedStart.AddDays(11),
+                    Message = "Voy a comparar la calificación publicada con la planilla del primer parcial."
+                },
+                new SupportTicketComment
+                {
+                    Id = StableGuid("enterprise-support-ticket-comment:prog1-student"),
+                    TicketId = derivedId, AuthorId = StudentAds1Id, CreatedAt = SeedStart.AddDays(11).AddMinutes(30),
+                    Message = "Gracias. En la devolución del parcial figura un 8."
+                }
+            };
+            Guid[] demoCommentIds = demoComments.Select(comment => comment.Id).ToArray();
+            var existingCommentIds = await context.SupportTicketComments.AsNoTracking()
+                .Where(comment => demoCommentIds.Contains(comment.Id))
+                .Select(comment => comment.Id).ToListAsync(cancellationToken);
+            context.SupportTicketComments.AddRange(demoComments.Where(comment => !existingCommentIds.Contains(comment.Id)));
         }
 
         // Ofertas activas y postulantes demo -> distribuye por turno y omite duplicados -> JobApplications

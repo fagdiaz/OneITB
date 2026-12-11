@@ -322,6 +322,9 @@ namespace Services.Social
             if (inquiry.UserId != userId)
                 throw new InvalidOperationException("No tenÃ©s permisos para editar esta publicaciÃ³n.");
 
+            if (inquiry.IsHiddenByModerator || inquiry.AppealStatus is not (null or "Approved"))
+                throw new InvalidOperationException("Esta publicación solo se puede editar desde su apelación habilitada.");
+
             string normalizedTitle = RequireText(newTitle, 200, "El tÃ­tulo");
             string normalizedContent = RequireText(newContent, 10000, "El contenido");
             EnsureYouTubeLinkLimit(normalizedContent);
@@ -345,7 +348,7 @@ namespace Services.Social
         }
 
         // Contenido -> cuenta enlaces de YouTube con ID válido y rechaza más de dos -> texto admitido
-        private static void EnsureYouTubeLinkLimit(string content)
+        internal static void EnsureYouTubeLinkLimit(string content)
         {
             int count = 0;
             foreach (Match match in UrlPattern.Matches(content))
@@ -403,6 +406,9 @@ namespace Services.Social
             if (inquiry.UserId != userId)
                 throw new InvalidOperationException("No tenÃ©s permisos para cambiar el estado de esta publicaciÃ³n.");
 
+            if (inquiry.IsHiddenByModerator || inquiry.AppealStatus is not (null or "Approved"))
+                throw new InvalidOperationException("Solo moderación puede cambiar el estado de esta publicación.");
+
             inquiry.IsActive = !inquiry.IsActive;
             inquiry.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync(cancellationToken);
@@ -425,6 +431,9 @@ namespace Services.Social
 
             if (comment.UserId != userId)
                 throw new InvalidOperationException("No tenÃ©s permisos para editar este comentario.");
+
+            if (comment.IsHiddenByModerator || !comment.IsActive)
+                throw new InvalidOperationException("El comentario desactivado solo puede editarse mediante una apelación.");
 
             comment.Content = RequireText(newContent, 1000, "El comentario");
             if (attachments is not null)
@@ -453,6 +462,10 @@ namespace Services.Social
 
             if (comment.UserId != userId)
                 throw new InvalidOperationException("No tenÃ©s permisos para cambiar el estado de este comentario.");
+
+            if (comment.IsHiddenByModerator || (!comment.IsActive &&
+                comment.AppealStatus is "Pending" or "EditEnabled" or "Resubmitted" or "Rejected"))
+                throw new InvalidOperationException("Moderación debe reactivar este comentario.");
 
             comment.IsActive = !comment.IsActive;
             comment.UpdatedAt = DateTime.UtcNow;
@@ -813,7 +826,7 @@ namespace Services.Social
         }
 
         // Texto -> recorta y rechaza vacío o exceso de longitud -> texto validado
-        private static string RequireText(string value, int maxLength, string fieldName)
+        internal static string RequireText(string value, int maxLength, string fieldName)
         {
             string normalized = value?.Trim() ?? string.Empty;
             if (normalized.Length == 0)
@@ -934,7 +947,11 @@ namespace Services.Social
             Guid? inquiryId,
             Guid? authorId)
         {
-            IQueryable<Inquiry> query = _context.Inquiries
+            IQueryable<Inquiry> baseInquiries = inquiryId.HasValue && currentUserId.HasValue
+                ? _context.Inquiries.IgnoreQueryFilters()
+                : _context.Inquiries;
+
+            IQueryable<Inquiry> query = baseInquiries
                 .AsNoTracking()
                 .AsSplitQuery()
                 .Include(inquiry => inquiry.User)
@@ -943,7 +960,7 @@ namespace Services.Social
                 .ThenInclude(subject => subject.Career)
                 .Include(inquiry => inquiry.Attachments)
                 .Include(inquiry => inquiry.Reactions)
-                .Include(inquiry => inquiry.Comments)
+                .Include(inquiry => inquiry.Comments.Where(comment => comment.IsActive && !comment.IsHiddenByModerator))
                 .ThenInclude(comment => comment.User)
                 .Include(inquiry => inquiry.Comments)
                 .ThenInclude(comment => comment.ReplyToUser)
@@ -952,13 +969,24 @@ namespace Services.Social
                 .Include(inquiry => inquiry.Comments)
                 .ThenInclude(comment => comment.Reactions)
                 .Include(inquiry => inquiry.Comments)
-                .ThenInclude(comment => comment.Replies)
+                .ThenInclude(comment => comment.Replies.Where(reply => reply.IsActive && !reply.IsHiddenByModerator))
                 .ThenInclude(reply => reply.User);
 
             if (inquiryId.HasValue)
             {
                 Guid selectedInquiryId = inquiryId.Value;
-                query = query.Where(inquiry => inquiry.Id == selectedInquiryId);
+                if (currentUserId.HasValue)
+                {
+                    Guid viewerId = currentUserId.Value;
+                    query = query.Where(inquiry =>
+                        inquiry.Id == selectedInquiryId &&
+                        ((inquiry.IsActive && !inquiry.IsHiddenByModerator) ||
+                         (inquiry.UserId == viewerId && (inquiry.IsHiddenByModerator || inquiry.AppealCount > 0))));
+                }
+                else
+                {
+                    query = query.Where(inquiry => inquiry.Id == selectedInquiryId);
+                }
             }
 
             if (authorId.HasValue)
@@ -981,11 +1009,11 @@ namespace Services.Social
                     inquiry.User.LastName.ToLower().Contains(normalizedSearchLower) ||
                     (inquiry.User.FirstName + " " + inquiry.User.LastName).ToLower().Contains(normalizedSearchLower) ||
                     inquiry.User.Account.Email.ToLower().Contains(normalizedSearchLower) ||
-                    inquiry.Comments.Any(comment =>
-                        comment.Content.ToLower().Contains(normalizedSearchLower) ||
-                        comment.User.FirstName.ToLower().Contains(normalizedSearchLower) ||
-                        comment.User.LastName.ToLower().Contains(normalizedSearchLower) ||
-                        (comment.User.FirstName + " " + comment.User.LastName).ToLower().Contains(normalizedSearchLower)));
+                    inquiry.Comments.Any(comment => comment.IsActive && !comment.IsHiddenByModerator &&
+                        (comment.Content.ToLower().Contains(normalizedSearchLower) ||
+                         comment.User.FirstName.ToLower().Contains(normalizedSearchLower) ||
+                         comment.User.LastName.ToLower().Contains(normalizedSearchLower) ||
+                         (comment.User.FirstName + " " + comment.User.LastName).ToLower().Contains(normalizedSearchLower))));
             }
 
             int[] normalizedCareerIds = careerIds is { Length: > 0 }

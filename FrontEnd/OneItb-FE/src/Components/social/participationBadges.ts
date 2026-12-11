@@ -1,10 +1,10 @@
 const participationTiers = [
-  { id: 'iron', label: 'Hierro', style: 'border-zinc-400 bg-zinc-800 text-zinc-100', accent: null },
-  { id: 'bronze', label: 'Bronce', style: 'border-orange-400 bg-linear-to-br from-orange-800 to-amber-950 text-orange-100 shadow-sm', accent: null },
-  { id: 'silver', label: 'Plata', style: 'border-slate-300 bg-linear-to-br from-slate-500 to-slate-800 text-white shadow-[0_0_6px_#94a3b866]', accent: null },
-  { id: 'gold', label: 'Oro', style: 'border-amber-300 bg-linear-to-br from-amber-200 to-yellow-500 text-amber-950 shadow-[0_0_10px_#fbbf2480]', accent: null },
-  { id: 'platinum', label: 'Platino', style: 'border-violet-400 bg-linear-to-br from-white via-violet-100 to-violet-300 text-violet-950 shadow-[0_0_12px_#c4b5fd99]', accent: 'rounded-full bg-violet-800' },
-  { id: 'diamond', label: 'Diamante', style: 'border-cyan-400 bg-linear-to-br from-sky-100 via-cyan-200 to-violet-300 text-sky-950 ring-1 ring-cyan-400 shadow-[0_0_14px_#67e8f9b3]', accent: 'rotate-45 rounded-[1px] bg-sky-800' },
+  { id: 'iron', label: 'Hierro', lightColor: '#7C6A58', darkColor: '#A89582' },
+  { id: 'bronze', label: 'Bronce', lightColor: '#B45309', darkColor: '#D98A4E' },
+  { id: 'silver', label: 'Plata', lightColor: '#64748B', darkColor: '#94A3B8' },
+  { id: 'gold', label: 'Oro', lightColor: '#D97706', darkColor: '#EAB308' },
+  { id: 'platinum', label: 'Platino', lightColor: '#0891B2', darkColor: '#38BDF8' },
+  { id: 'diamond', label: 'Diamante', lightColor: '#2563EB', darkColor: '#818CF8' },
 ] as const;
 
 export const participationBadges = [

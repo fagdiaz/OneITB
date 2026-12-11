@@ -24,7 +24,7 @@ export const REPORT_COMMENT = gql`
   }
 `;
 
-// ModerationManagement -> cambia el estado con UpdateReportStatus -> recarga GET_COMMUNITY_REPORTS
+// Decisión de moderación -> persiste el estado del reporte -> actualiza la cola de Apollo
 export const UPDATE_REPORT_STATUS = gql`
   mutation UpdateReportStatus($reportId: UUID!, $status: String!) {
     updateReportStatus(reportId: $reportId, status: $status) {

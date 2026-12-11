@@ -5,7 +5,11 @@ import useAuth from '../../hooks/useAuth';
 import { ApplyCvDialog } from './ApplicationCvDialog';
 import { APPLY_WITH_CV, CREATE_JOB_OFFER, GET_JOB_OFFERS, JOB_OFFER_CREATED } from '../../data/graphql/jobs';
 
+import { GET_CAREERS } from '../../data/graphql/queries/careers';
+import { OfferBadges, OfferCareerFields } from './OfferCareers';
+
 const initialForm = {
+  careerIds: [],
   title: '',
   company: '',
   description: '',
@@ -21,7 +25,7 @@ const offerFilters = [
 // Rol actual -> comprueba permiso Empleador o Administrador -> booleano
 const canPublishJobOffer = (role) => role === 'Empleador' || role === 'Administrador';
 // Rol actual -> comprueba permiso Estudiante o Egresado -> booleano
-const canApplyToJob = (role) => role === 'Estudiante' || role === 'Egresado';
+const canApplyToJob = (role) => ['Estudiante', 'Egresado', 'Moderador'].includes(role);
 
 // Timestamp ISO -> formatea fecha corta es-AR -> texto o fallback
 const formatDate = (value) => {
@@ -84,6 +88,7 @@ const JobCard = ({ offer, canApply, applyingOfferId, onApply, isTarget, targetRe
             <h2 id={`job-offer-title-${offer.id}`} className="text-2xl font-black tracking-tight text-slate-950 dark:text-slate-100">
               {offer.title}
             </h2>
+            <OfferBadges offer={offer} />
             {myApplication && (
               <span className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-900 dark:bg-emerald-900 dark:text-emerald-100">
                 <i aria-hidden="true" className="fa-solid fa-clipboard-check" />
@@ -177,9 +182,12 @@ export const JobBoard = () => {
   const targetOfferRef = useRef(null);
   const handledTargetRef = useRef(null);
   const canPublish = canPublishJobOffer(auth?.role);
+  const isEmployer = auth?.role === 'Empleador';
   const canApply = canApplyToJob(auth?.role);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [form, setForm] = useState(initialForm);
+  const catalog = useQuery(GET_CAREERS, { skip: !isModalOpen });
+  const careerIds = form.careerIds.filter((id) => catalog.data?.careers.some((career) => career.id === id));
   const [feedback, setFeedback] = useState(null);
   const [applyingOfferId, setApplyingOfferId] = useState(null);
   const [highlightedOfferId, setHighlightedOfferId] = useState(null);
@@ -190,21 +198,22 @@ export const JobBoard = () => {
     fetchPolicy: 'cache-and-network',
   });
 
-  const { data: subscriptionData } = useSubscription(JOB_OFFER_CREATED);
+  const { data: subscriptionData } = useSubscription(JOB_OFFER_CREATED, { skip: isEmployer });
   const [createJobOffer, { loading: saving }] = useMutation(CREATE_JOB_OFFER);
   const [applyWithCv] = useMutation(APPLY_WITH_CV);
   const [previewOffer, setPreviewOffer] = useState(null);
 
   useEffect(() => {
     const offer = subscriptionData?.jobOfferCreated;
-    if (!offer) return;
+    if (isEmployer || !offer) return;
 
     updateQuery((current) => prependOffer(current, offer));
-  }, [subscriptionData, updateQuery]);
+  }, [isEmployer, subscriptionData, updateQuery]);
 
   const offers = useMemo(() => (data?.jobOffers?.nodes ?? [])
-    .filter((offer) => offer.isActive !== false)
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)), [data]);
+    .filter((offer) => offer.isActive !== false && (!isEmployer || offer.employer?.id === auth?.id))
+    .sort((a, b) => Number(b.isHighPriority === true) - Number(a.isHighPriority === true) ||
+      new Date(b.createdAt) - new Date(a.createdAt)), [auth?.id, data, isEmployer]);
 
   // Ofertas de Apollo y WebSocket -> separa las disponibles de las postuladas -> conteos y lista
   const offersByFilter = {
@@ -316,6 +325,7 @@ export const JobBoard = () => {
   // Formulario oferta -> crea vacante en GraphQL y actualiza cache -> modal cerrado
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (saving || catalog.loading || catalog.error || careerIds.length === 0) return;
     setFeedback(null);
 
     try {
@@ -325,6 +335,7 @@ export const JobBoard = () => {
           company: form.company.trim(),
           description: form.description.trim(),
           location: form.location.trim(),
+          careerIds,
         },
         update: (cache, { data: mutationData }) => {
           const created = mutationData?.createJobOffer;
@@ -455,7 +466,9 @@ export const JobBoard = () => {
                 Todavia no hay ofertas activas
               </h2>
               <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-slate-500 dark:text-slate-400">
-                Cuando un empleador publique una oportunidad, aparecera aca y tambien se notificara en tiempo real.
+                {isEmployer
+                  ? 'Tus ofertas abiertas aparecerán aquí.'
+                  : 'Cuando un empleador publique una oportunidad, aparecera aca y tambien se notificara en tiempo real.'}
               </p>
               {canPublish && (
                 <button
@@ -581,6 +594,10 @@ export const JobBoard = () => {
               </label>
             </div>
 
+            <div className="mt-4">
+              <OfferCareerFields catalog={catalog} selected={careerIds} disabled={saving}
+                onChange={(careerIds) => setForm((current) => ({ ...current, careerIds }))} />
+            </div>
             <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
               <button
                 type="button"
@@ -592,7 +609,7 @@ export const JobBoard = () => {
               </button>
               <button
                 type="submit"
-                disabled={saving}
+                disabled={saving || catalog.loading || Boolean(catalog.error) || careerIds.length === 0}
                 className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {saving ? (

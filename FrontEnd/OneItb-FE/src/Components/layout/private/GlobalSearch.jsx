@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { resolveRootAvatarPath } from '../../../utils/avatarAssetPath';
 import { useQuery } from '@apollo/client';
 import { useLocation, useNavigate } from 'react-router-dom';
 import useAuth from '../../../hooks/useAuth';
@@ -12,7 +13,7 @@ import { apiBaseUrl } from '../../../utils/uploadFile';
 const resolveAssetUrl = (value) => {
   if (!value) return null;
   if (/^https?:\/\//i.test(value) || value.startsWith('data:')) return value;
-  if (value.startsWith('/')) return `${apiBaseUrl}${value}`;
+  if (value.startsWith('/')) return resolveRootAvatarPath(value, apiBaseUrl);
   return value;
 };
 

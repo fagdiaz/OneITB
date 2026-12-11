@@ -1,5 +1,6 @@
 import React from 'react'
-import { Routes, Route, BrowserRouter, Navigate, useParams } from 'react-router-dom'
+import { Routes, Route, BrowserRouter, Navigate, useLocation, useParams } from 'react-router-dom'
+import useAuth from '../hooks/useAuth'
 import { PublicLayout } from '../Components/layout/public/PublicLayout'
 import { Landing } from '../Components/user/Landing'
 import { Login } from '../Components/user/Login'
@@ -32,6 +33,22 @@ const ProfileRedirect = () => {
   return <Navigate to={id ? `/profile/${encodeURIComponent(id)}` : '/profile'} replace />
 }
 
+// Sesión privada -> deriva a los empleadores a sus ofertas -> /empleos o Feed
+const FeedRoute = () => {
+  const { auth } = useAuth()
+  return auth?.role === 'Empleador' ? <Navigate to="/empleos" replace /> : <Feed />
+}
+
+// /mensajes -> traduce el destinatario al parámetro del chat -> /chat
+const MessagesRedirect = () => {
+  const { search } = useLocation()
+  const params = new URLSearchParams(search)
+  const userId = params.get('userId')
+  if (userId) params.set('peerId', userId)
+  params.delete('userId')
+  return <Navigate to={{ pathname: '/chat', search: params.toString() }} replace />
+}
+
 // BrowserRouter -> agrupa rutas y aplica RequireAcademicOnboarding a privadas -> vista o NotFound
 export const Routing = () => {
   return (
@@ -57,7 +74,7 @@ export const Routing = () => {
 
         <Route element={<RequireAcademicOnboarding />}>
           <Route path='/' element={<PrivateLayout />}>
-            <Route path='feed' element={<Feed />} />
+            <Route path='feed' element={<FeedRoute />} />
             <Route path='post/:id' element={<Feed />} />
             <Route path='profile' element={<UserProfile />} />
             <Route path='profile/:id' element={<UserProfile />} />
@@ -66,7 +83,7 @@ export const Routing = () => {
             <Route path='profile/edit' element={<CvEditorProfile />} />
             <Route path='perfil/editar' element={<Navigate to="/profile/edit" replace />} />
             <Route path='chat' element={<PrivateChat />} />
-            <Route path='mensajes' element={<Navigate to="/chat" replace />} />
+            <Route path='mensajes' element={<MessagesRedirect />} />
             <Route path='academic' element={<AcademicDashboard />} />
             <Route path='academico' element={<Navigate to="/academic" replace />} />
             <Route path='materias' element={<Navigate to="/academic" replace />} />

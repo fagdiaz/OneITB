@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
+import { resolveRootAvatarPath } from '../../utils/avatarAssetPath';
 import { apiBaseUrl } from '../../utils/uploadFile';
 import { getParticipationRank, hasParticipationBadge, participationBadges } from '../social/participationBadges';
 
@@ -50,7 +51,7 @@ export const resolveAvatarUrl = (user) => {
       return user.avatarUrl;
     }
     if (user.avatarUrl.startsWith('/')) {
-      return `${apiBaseUrl}${user.avatarUrl}`;
+      return resolveRootAvatarPath(user.avatarUrl, apiBaseUrl);
     }
     return user.avatarUrl;
   }
@@ -118,30 +119,91 @@ export const UserAvatar = ({ user, size = 'md' }) => {
 export const getParticipationBadges = (user) =>
   participationBadges.filter((badge) => hasParticipationBadge(user, badge));
 
+// Insignia y rango -> presenta el ícono y responde a puntero, foco y Escape -> tooltip accesible
+export const ParticipationBadgeIcon = ({
+  badge, tier, description = '', inlineDescription = false, compact = false, onDarkSurface = false,
+  tooltipAlignment = 'left-0',
+}) => {
+  const tooltipId = useId();
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const label = `${badge.label} · ${tier ? `Rango ${tier.label}` : 'Sin rango'}`;
+  const title = description ? (inlineDescription ? `${label} (${description})` : `${label}\n${description}`) : label;
+  const visible = !dismissed && (hovered || focused);
+  const colorClass = onDarkSurface ? '[color:var(--badge-dark)]' : '[color:var(--badge-light)] dark:[color:var(--badge-dark)]';
+
+  useEffect(() => {
+    if (!visible) return;
+    const dismissOnEscape = (event) => {
+      if (event.key === 'Escape') setDismissed(true);
+    };
+    window.addEventListener('keydown', dismissOnEscape);
+    return () => window.removeEventListener('keydown', dismissOnEscape);
+  }, [visible]);
+
+  return (
+    <span
+      className="inline-flex items-center"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => {
+        setHovered(false);
+        if (!focused) setDismissed(false);
+      }}
+    >
+      <span
+        role="img"
+        tabIndex={0}
+        title={visible || dismissed ? undefined : title}
+        aria-label={label}
+        aria-describedby={description ? tooltipId : undefined}
+        data-tier={tier?.id}
+        onFocus={() => setFocused(true)}
+        onBlur={() => {
+          setFocused(false);
+          if (!hovered) setDismissed(false);
+        }}
+        className={`inline-flex rounded-sm p-0.5 leading-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current motion-safe:transition-transform motion-safe:hover:scale-110 ${compact ? 'text-xs' : 'text-sm'}`}
+      >
+        <i
+          aria-hidden="true"
+          className={`fa-solid ${badge.icon} ${tier ? colorClass : 'text-zinc-400 opacity-50'}`}
+          style={tier ? { '--badge-light': tier.lightColor, '--badge-dark': tier.darkColor } : undefined}
+        />
+      </span>
+      <span
+        id={tooltipId}
+        role="tooltip"
+        hidden={!visible}
+        className={`absolute top-full z-30 w-44 max-w-[calc(100vw-2rem)] pt-2 ${tooltipAlignment}`}
+      >
+        <span className="block rounded-lg border border-slate-700/80 bg-slate-900/95 px-2.5 py-1.5 text-[11px] leading-snug text-white shadow-xl">
+          <span className="font-bold">{label}</span>
+          {description && (inlineDescription ? ` (${description})` : <span className="mt-0.5 block">{description}</span>)}
+        </span>
+      </span>
+    </span>
+  );
+};
+
 // Autor y contadores -> presenta rangos y Me gusta recibidos -> insignias del muro y comentarios
 export const ParticipationBadges = ({ user, compact = false }) => {
   const badges = getParticipationBadges(user);
   if (badges.length === 0) return null;
 
   return (
-    <span className="ml-2 inline-flex items-center gap-1 align-middle">
+    <span className="relative ml-2 inline-flex items-center gap-1 align-middle">
       {badges.map((badge) => {
         const { count, tier } = getParticipationRank(user, badge);
-        const label = `${badge.label} · Rango ${tier.label}`;
-        const tooltip = badge.metric === 'totalLikesReceived' ? `${label} (${count} ${badge.plural})` : label;
-        const size = compact ? 'size-4 text-[9px]' : 'size-5 text-[10px]';
         return (
-          <span
+          <ParticipationBadgeIcon
             key={badge.metric}
-            role="img"
-            aria-label={label}
-            title={tooltip}
-            data-tier={tier.id}
-            className={`relative inline-flex items-center justify-center rounded-full border ${size} ${tier.style}`}
-          >
-            <i aria-hidden="true" className={`fa-solid ${badge.icon}`} />
-            {tier.accent && <span aria-hidden="true" className={`absolute right-0 top-0 size-1.5 border border-white ${tier.accent}`} />}
-          </span>
+            badge={badge}
+            tier={tier}
+            description={badge.metric === 'totalLikesReceived' ? `${count} ${badge.plural}` : ''}
+            inlineDescription
+            compact={compact}
+          />
         );
       })}
     </span>

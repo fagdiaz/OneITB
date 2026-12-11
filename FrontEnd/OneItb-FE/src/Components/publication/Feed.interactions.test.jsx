@@ -196,7 +196,10 @@ describe('Feed attachment & comment interaction regressions', () => {
     const badges = screen.getAllByRole('img', { name: 'Valorado · Rango Plata' });
     badges.forEach((badge) => expect(badge).toHaveAttribute('title', 'Valorado · Rango Plata (25 Me gusta recibidos)'));
     expect(badges).toHaveLength(2);
-    badges.forEach((badge) => expect(badge).toHaveClass('border-slate-300'));
+    badges.forEach((badge) => {
+      expect(badge).not.toHaveClass('rounded-full');
+      expect(badge.querySelector('i')?.style.getPropertyValue('--badge-dark')).toBe('#94A3B8');
+    });
     expect(screen.queryByRole('img', { name: /Publicador|Conversador/ })).not.toBeInTheDocument();
     expect(screen.getByText('Tu publicación')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Seguir' }));

@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { resolveRootAvatarPath } from '../../utils/avatarAssetPath';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@apollo/client';
 import useAuth from '../../hooks/useAuth';
@@ -11,6 +12,7 @@ import { CVATSPrintTemplate } from '../resume/CVATSPrintTemplate';
 import { CVData } from '../../types/resume';
 import { GET_MY_FOLLOWED_USER_IDS } from '../../data/graphql/social';
 import { FollowButton } from '../social/FollowButton';
+import { ParticipationBadgeIcon } from '../publication/UserAvatar';
 import { getParticipationRank, participationBadges, type ParticipationBadge, type ParticipationMetrics } from '../social/participationBadges';
 import { useInquiryPage } from '../../hooks/useInquiryPage';
 import { useCvAtsPrint } from '../../hooks/useCvAtsPrint';
@@ -69,7 +71,7 @@ const getInitials = (fullName: string) => {
 const resolveAssetUrl = (value?: string | null): string | null => {
   if (!value) return null;
   if (/^https?:\/\//i.test(value) || value.startsWith('data:')) return value;
-  if (value.startsWith('/')) return `${apiBaseUrl}${value}`;
+  if (value.startsWith('/')) return resolveRootAvatarPath(value, apiBaseUrl);
   return value;
 };
 
@@ -204,74 +206,6 @@ const describeBadgeRank = (badge: ParticipationBadge, rank: ReturnType<typeof ge
   return `Te ${requirement} para llegar a ${next.tier.label} (${count}/${next.threshold}).`;
 };
 
-// Insignia y rango -> muestra ícono con progreso en hover o foco -> tooltip accesible
-const ProfileBadge = ({ badge, rank, isOwnProfile }: {
-  badge: ParticipationBadge;
-  rank: ReturnType<typeof getParticipationRank>;
-  isOwnProfile: boolean;
-}) => {
-  const tooltipId = useId();
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
-  const { tier, next } = rank;
-  const label = `${badge.label} · ${tier ? `Rango ${tier.label}` : 'Sin rango'}`;
-  const description = describeBadgeRank(badge, rank, isOwnProfile);
-  const isMaxRank = isOwnProfile && !next;
-  const fullTooltip = isMaxRank ? `${label} (${description})` : `${label}\n${description}`;
-  const visible = !dismissed && (hovered || focused);
-
-  useEffect(() => {
-    if (!visible) return;
-    const dismissOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setDismissed(true);
-    };
-    window.addEventListener('keydown', dismissOnEscape);
-    return () => window.removeEventListener('keydown', dismissOnEscape);
-  }, [visible]);
-
-  return (
-    <li
-      className="flex items-center"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => {
-        setHovered(false);
-        if (!focused) setDismissed(false);
-      }}
-    >
-      <span
-        role="img"
-        tabIndex={0}
-        title={dismissed ? undefined : fullTooltip}
-        aria-label={label}
-        aria-describedby={tooltipId}
-        data-tier={tier?.id}
-        onFocus={() => setFocused(true)}
-        onBlur={() => {
-          setFocused(false);
-          if (!hovered) setDismissed(false);
-        }}
-        className={`relative inline-flex size-8 items-center justify-center rounded-full border text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${tier?.style
-          ?? 'border-dashed border-slate-400 bg-slate-900 text-white'}`}
-      >
-        <i aria-hidden="true" className={`fa-solid ${badge.icon} ${tier ? '' : 'grayscale opacity-50'}`} />
-        {tier?.accent && <span aria-hidden="true" className={`absolute right-0 top-0 size-2 border border-white ${tier.accent}`} />}
-      </span>
-      <span
-        id={tooltipId}
-        role="tooltip"
-        hidden={!visible}
-        className="absolute left-0 top-full z-30 w-44 max-w-full pt-2 sm:left-auto sm:right-0"
-      >
-        <span className="block rounded-lg border border-slate-700/80 bg-slate-900/95 px-2.5 py-1.5 text-[11px] leading-snug text-white shadow-xl">
-          <span className="font-bold">{label}</span>
-          {isMaxRank ? ` (${description})` : <span className="mt-0.5 block">{description}</span>}
-        </span>
-      </span>
-    </li>
-  );
-};
-
 // Perfil y métricas visibles -> filtra rangos bloqueados para visitantes -> lista de insignias
 const ProfileParticipationBadges = ({ metrics, isOwnProfile }: {
   metrics?: ParticipationMetrics | null;
@@ -283,9 +217,18 @@ const ProfileParticipationBadges = ({ metrics, isOwnProfile }: {
   if (badges.length === 0) return null;
 
   return (
-    <ul aria-label="Insignias de participación" className="inline-flex shrink-0 items-stretch gap-1.5 self-stretch print:hidden">
+    <ul aria-label="Insignias de participación" className="inline-flex shrink-0 items-center gap-1 print:hidden">
       {badges.map(({ badge, rank }) => (
-        <ProfileBadge key={badge.metric} badge={badge} rank={rank} isOwnProfile={isOwnProfile} />
+        <li key={badge.metric} className="inline-flex">
+          <ParticipationBadgeIcon
+            badge={badge}
+            tier={rank.tier}
+            description={describeBadgeRank(badge, rank, isOwnProfile)}
+            inlineDescription={isOwnProfile && !rank.next}
+            onDarkSurface
+            tooltipAlignment="left-0 sm:left-auto sm:right-0"
+          />
+        </li>
       ))}
     </ul>
   );
@@ -310,6 +253,10 @@ export const UserProfile = () => {
     fetchPolicy: 'cache-and-network',
   });
 
+  const profile = data?.publicProfile;
+  const hasPersonalProfile = Boolean(profile && profile.role !== 'Empleador');
+  const canFollow = Boolean(auth?.id && targetUserId && !isOwnProfile && hasPersonalProfile && auth.role !== 'Empleador');
+
   const {
     items: userPosts,
     loading: userPostsLoading,
@@ -322,15 +269,15 @@ export const UserProfile = () => {
   } = useInquiryPage({
     authorId: targetUserId,
     pageSize: 8,
-    skip: !auth.id || !targetUserId,
+    skip: !auth.id || !targetUserId || !hasPersonalProfile,
   });
 
   const { data: progressData, error: progressError } = useQuery(GET_MY_ACADEMIC_PROGRESS, {
-    skip: !isOwnProfile,
+    skip: !isOwnProfile || !hasPersonalProfile,
     fetchPolicy: 'cache-and-network',
   });
   const { data: followedData } = useQuery(GET_MY_FOLLOWED_USER_IDS, {
-    skip: !auth?.id || isOwnProfile,
+    skip: !canFollow,
     fetchPolicy: 'cache-and-network',
   });
 
@@ -339,7 +286,6 @@ export const UserProfile = () => {
     setShowAllPosts(false);
   }, [targetUserId]);
 
-  const profile = data?.publicProfile;
   const {
     printCv,
     isPrinting,
@@ -455,6 +401,39 @@ export const UserProfile = () => {
           No se pudo cargar el perfil.
         </div>
       </div>
+    );
+  }
+
+  if (profile.role === 'Empleador') {
+    const name = profile.employer?.companyName || profile.fullName;
+    const avatarUrl = resolveAssetUrl(profile.avatarUrl);
+    return (
+      <main className="mx-auto max-w-4xl px-4 py-8 text-slate-950 dark:text-white">
+        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-slate-900 sm:p-8">
+          <div className="flex flex-wrap items-center gap-5">
+            {avatarUrl && !avatarFailed && (
+              <img src={avatarUrl} onError={() => setAvatarFailed(true)}
+                className="size-20 rounded-2xl object-cover" alt={`Avatar de ${name}`} />
+            )}
+            <h1 className="break-words text-3xl font-black">{name}</h1>
+          </div>
+          {canViewSensitiveProfile && profile.biography && (
+            <p className="mt-5 whitespace-pre-line text-slate-700 dark:text-slate-300">{profile.biography}</p>
+          )}
+          {canViewSensitiveProfile && profile.employer && (
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              <Link to="/empleos" className="rounded-2xl bg-slate-50 p-4 transition-colors hover:bg-blue-50 focus-visible:ring-2 focus-visible:ring-blue-500 dark:bg-slate-800 dark:hover:bg-slate-700">
+                <span className="block text-sm font-semibold">Ofertas publicadas</span>
+                <span className="mt-1 block text-2xl font-black">{profile.employer.publishedOffers}</span>
+              </Link>
+              <Link to="/empleos" className="rounded-2xl bg-slate-50 p-4 transition-colors hover:bg-blue-50 focus-visible:ring-2 focus-visible:ring-blue-500 dark:bg-slate-800 dark:hover:bg-slate-700">
+                <span className="block text-sm font-semibold">Ofertas activas</span>
+                <span className="mt-1 block text-2xl font-black">{profile.employer.activeOffers}</span>
+              </Link>
+            </div>
+          )}
+        </section>
+      </main>
     );
   }
 
@@ -609,8 +588,8 @@ export const UserProfile = () => {
 
                 <div className="min-w-0">
                   <p className="text-xs font-bold uppercase tracking-[0.32em] text-blue-200 print:text-blue-700">Curriculum institucional</p>
-                  <div className="relative mt-2 flex w-fit max-w-full flex-wrap items-center gap-3 sm:flex-nowrap">
-                    <h1 className="min-w-0 basis-full wrap-anywhere text-2xl font-black tracking-tight text-white sm:basis-auto sm:truncate sm:text-3xl @min-[640px]:text-4xl print:text-slate-950" title={profile.fullName}>{profile.fullName}</h1>
+                  <div className="relative mt-2 flex w-fit max-w-full flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
+                    <h1 className="min-w-0 wrap-anywhere text-2xl font-black tracking-tight text-white sm:truncate sm:text-3xl @min-[640px]:text-4xl print:text-slate-950" title={profile.fullName}>{profile.fullName}</h1>
                     {canViewSensitiveProfile && (
                       <ProfileParticipationBadges metrics={profile.participationMetrics} isOwnProfile={isOwnProfile} />
                     )}
@@ -656,7 +635,7 @@ export const UserProfile = () => {
                   </Link>
                 </div>
               )}
-              {!isOwnProfile && targetUserId && (
+              {canFollow && (
                 <div className="flex items-center print:hidden">
                   <FollowButton
                     targetUserId={targetUserId}

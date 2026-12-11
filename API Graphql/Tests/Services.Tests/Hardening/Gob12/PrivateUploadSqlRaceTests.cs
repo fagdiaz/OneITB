@@ -18,6 +18,19 @@ public sealed class PrivateUploadSqlRaceTests : IClassFixture<Gob12SqlFixture>
     private static MessagingService Service(Gob12Context context) =>
         new(context, new UnitOfWork(context), NullLogger<MessagingService>.Instance);
 
+    private async Task EnableCareerScopedChatAsync()
+    {
+        await using var context = database.Open();
+        int careerId = await context.UserCareers.Where(link => link.UserId == database.Receiver)
+            .Select(link => link.CareerId).SingleAsync();
+        foreach (Guid participant in new[] { database.Sender, database.OtherReceiver })
+        {
+            if (!await context.UserCareers.AnyAsync(link => link.UserId == participant && link.CareerId == careerId))
+                context.UserCareers.Add(new UserCareer { UserId = participant, CareerId = careerId });
+        }
+        await context.SaveChangesAsync();
+    }
+
     private async Task<Guid> UploadAsync(PrivateBlob blob)
     {
         await using var context = database.Open();
@@ -36,6 +49,7 @@ public sealed class PrivateUploadSqlRaceTests : IClassFixture<Gob12SqlFixture>
     [InlineData(true)]
     public async Task OneUpload_TwoClientIds_ExactlyOneAtomicWinner(bool differentRecipients)
     {
+        await EnableCareerScopedChatAsync();
         using var blob = new PrivateBlob();
         var uploadId = await UploadAsync(blob);
         var firstId = Guid.NewGuid();
@@ -81,6 +95,7 @@ public sealed class PrivateUploadSqlRaceTests : IClassFixture<Gob12SqlFixture>
     [InlineData(true)]
     public async Task SameClientMessageId_ConcurrentIdenticalCalls_ReturnTheSameOriginal(bool withUpload)
     {
+        await EnableCareerScopedChatAsync();
         using var blob = new PrivateBlob();
         var uploads = withUpload ? new[] { await UploadAsync(blob) } : Array.Empty<Guid>();
         var clientId = Guid.NewGuid();
@@ -117,6 +132,7 @@ public sealed class PrivateUploadSqlRaceTests : IClassFixture<Gob12SqlFixture>
     [Fact]
     public async Task SameClientMessageId_DifferentRecipients_ExactlyOneWinnerAndOneRejection()
     {
+        await EnableCareerScopedChatAsync();
         var clientId = Guid.NewGuid();
         var gate = new Gob12TransactionGate();
         await using var first = database.Open(gate);

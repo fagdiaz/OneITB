@@ -269,6 +269,53 @@ public sealed class AcademicServiceTests
     }
 
     [Fact]
+    public async Task GetAcademicStudentProgressAsync_SearchesBeyondFirstPageAndRequiresAdmin()
+    {
+        await using var context = ServiceTestData.CreateContext();
+        await ServiceTestData.SeedAcademicGraphAsync(context);
+        var service = new AcademicService(context, CreateNotificationMock().Object, Mock.Of<ISiuIntegrationService>());
+        var targetId = Guid.Parse("abcdef42-1111-2222-3333-444444444444");
+        var baseline = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        foreach (int index in Enumerable.Range(0, 11))
+        {
+            Guid studentId = index == 0 ? targetId : Guid.Parse($"a0000000-0000-0000-0000-{index:000000000000}");
+            User student = ServiceTestData.CreateUser(studentId,
+                index == 0 ? "Camila" : "Estudiante", index == 0 ? "Suarez" : $"Ejemplo {index}", "Estudiante", true);
+            context.Accounts.Add(ServiceTestData.CreateAccount(student,
+                index == 0 ? "alumna.sistemas@example.test" : $"student{index}@example.test"));
+            context.AcademicProgressRecords.Add(new AcademicProgress
+            {
+                Id = Guid.NewGuid(),
+                UserId = studentId,
+                SubjectId = ServiceTestData.SubjectId,
+                AssignedById = ServiceTestData.TeacherUserId,
+                Score = 8,
+                Status = AcademicProgressStatus.Regular,
+                UpdatedAt = baseline.AddDays(index)
+            });
+        }
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var first = await service.GetAcademicStudentProgressAsync(ServiceTestData.AdminUserId, "Administrador", null, null);
+        Assert.Equal(10, first.Items.Count);
+        Assert.True(first.HasNextPage);
+        Assert.DoesNotContain(first.Items, student => student.Id == targetId);
+
+        foreach (string term in new[] { targetId.ToString(), "ef42-1111", "suarez camila", "sistemas@example" })
+        {
+            var found = await service.GetAcademicStudentProgressAsync(ServiceTestData.AdminUserId, "Administrador", term, null);
+            var student = Assert.Single(found.Items);
+            Assert.Equal(targetId, student.Id);
+            Assert.Equal(8m, Assert.Single(student.Progress).Score);
+        }
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            service.GetAcademicStudentProgressAsync(ServiceTestData.TeacherUserId, "Profesor", "Camila", null));
+    }
+
+    [Fact]
     public async Task GetAcademicStudentsPageAsync_RejectsUnauthorizedRoleBeforeQuerying()
     {
         await using var context = ServiceTestData.CreateContext();

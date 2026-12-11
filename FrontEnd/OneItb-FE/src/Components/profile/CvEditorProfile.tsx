@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { resolveRootAvatarPath } from '../../utils/avatarAssetPath';
 import { useApolloClient, useMutation, useQuery } from '@apollo/client';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
@@ -45,7 +46,7 @@ const hasAnyValue = (values: Array<string | undefined>): boolean =>
 const resolveAssetUrl = (value?: string | null): string | undefined => {
   if (!value) return undefined;
   if (value.startsWith('data:') || /^https?:\/\//i.test(value)) return value;
-  if (value.startsWith('/')) return `${apiBaseUrl}${value}`;
+  if (value.startsWith('/')) return resolveRootAvatarPath(value, apiBaseUrl);
   return undefined;
 };
 
@@ -186,6 +187,28 @@ export const CvEditorProfile = () => {
   const sessionKey = buildProfileSessionKey(auth?.id, sessionVersion);
   const sessionProfile = getMatchingProfile(auth?.id, gqlData?.me);
   const careersSnapshotReady = Array.isArray(careersData?.careers);
+  const isStudent = sessionProfile?.role === 'Estudiante';
+  const isProfessor = sessionProfile?.role === 'Profesor';
+  const enrolledCareers: Array<{ id: number; name: string; code?: string; isActive?: boolean }> =
+    (sessionProfile?.userCareers ?? []).flatMap(
+    (link: { career?: { id: number; name: string; code?: string; isActive?: boolean } }) =>
+      link.career ? [link.career] : [],
+  );
+  const selectableCareers = (careersData?.careers ?? []).filter(
+    (career: { id: number; isActive?: boolean }) =>
+      career.isActive !== false && enrolledCareers.some(
+        (enrolled) => enrolled.id === career.id && enrolled.isActive !== false,
+      ),
+  );
+  const selectableCareerIds = new Set<number>(selectableCareers.map((career: { id: number }) => career.id));
+  const activeSelection = selectedCareerIds.filter((id) => selectableCareerIds.has(id));
+  const originalActiveSelection = enrolledCareers.map((career) => career.id).filter((id) => selectableCareerIds.has(id));
+  const careerIdsToSave = !isProfessor && selectableCareerIds.size > 0
+    && (isStudent || hasCareerSelectionChanged(originalActiveSelection, activeSelection))
+    ? activeSelection : undefined;
+  const selectionError = careerIdsToSave
+    ? validateCareerSelectionForRole(sessionProfile?.role, careerIdsToSave)
+    : '';
   const editorIsReady = Boolean(
     sessionKey
     && hydratedSessionKey === sessionKey
@@ -382,6 +405,7 @@ export const CvEditorProfile = () => {
 
   // Seleccion carrera -> aplica regla por rol y limpia error previo -> selectedCareerIds
   const handleToggleCareer = (careerId: number) => {
+    if (isProfessor || !selectableCareerIds.has(careerId)) return;
     markDirty();
     setCareerSelectionError('');
     const role = sessionProfile?.role;
@@ -408,8 +432,6 @@ export const CvEditorProfile = () => {
       return;
     }
 
-    const role = currentProfile.role;
-    const selectionError = validateCareerSelectionForRole(role, selectedCareerIds);
     if (selectionError) {
       setCareerSelectionError(selectionError);
       setSaveStatus('error');
@@ -432,7 +454,7 @@ export const CvEditorProfile = () => {
             facebook: profileForm.facebook,
             instagram: profileForm.instagram,
             avatarUrl: effectiveAvatarUrl,
-            careerIds: selectedCareerIds,
+            careerIds: careerIdsToSave,
             ...buildCvInput(cvSections),
           },
         },
@@ -451,7 +473,7 @@ export const CvEditorProfile = () => {
         throw new Error('AVATAR_ASSOCIATION_NOT_CONFIRMED');
       }
       const confirmedCareerIds = createProfileEditorSnapshot(confirmedProfile).careerIds;
-      if (hasCareerSelectionChanged(confirmedCareerIds, selectedCareerIds)) {
+      if (careerIdsToSave && hasCareerSelectionChanged(confirmedCareerIds, careerIdsToSave)) {
         throw new Error('CAREER_ASSOCIATION_NOT_CONFIRMED');
       }
 
@@ -484,10 +506,6 @@ export const CvEditorProfile = () => {
       return;
     }
 
-    const selectionError = validateCareerSelectionForRole(
-      currentProfile.role,
-      selectedCareerIds,
-    );
     if (selectionError) {
       setCareerSelectionError(selectionError);
       setSaveStatus('error');
@@ -497,8 +515,8 @@ export const CvEditorProfile = () => {
 
     const originalCareerIds = createProfileEditorSnapshot(currentProfile).careerIds;
     if (
-      currentProfile.role === 'Estudiante'
-      && hasCareerSelectionChanged(originalCareerIds, selectedCareerIds)
+      isStudent && careerIdsToSave
+      && hasCareerSelectionChanged(originalCareerIds, careerIdsToSave)
     ) {
       setShowCareerConfirmation(true);
       return;
@@ -564,9 +582,10 @@ export const CvEditorProfile = () => {
   const rawDisplayRole = currentProfile.role || '';
   const displayRole = rawDisplayRole.toLowerCase() === 'user' ? '' : rawDisplayRole;
   const displayEmail = currentProfile.email || '';
-  const selectedCareerNames = (careersData?.careers ?? [])
-    .filter((career: any) => selectedCareerIds.includes(career.id))
-    .map((career: any) => career.name)
+  const selectedCareerNames = enrolledCareers
+    .filter((career) => selectedCareerIds.includes(career.id)
+      && (selectableCareerIds.size === 0 || selectableCareerIds.has(career.id)))
+    .map((career) => career.name)
     .filter(Boolean);
 
   const previewData: CVData = {
@@ -730,7 +749,7 @@ export const CvEditorProfile = () => {
                     <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                       {currentProfile.role === 'Estudiante'
                         ? 'Selecciona la unica carrera que cursas actualmente.'
-                        : 'Selecciona las carreras que deben verse en tu perfil institucional.'}
+                        : 'Elegí entre las carreras activas en las que estás inscripto.'}
                     </p>
                   </div>
                   {careersLoading && (
@@ -738,7 +757,7 @@ export const CvEditorProfile = () => {
                   )}
                 </div>
                 <div className="mt-4 grid gap-2 md:grid-cols-2">
-                  {(careersData?.careers ?? []).map((career: any) => (
+                  {selectableCareers.map((career: { id: number; name: string; code?: string }) => (
                     <label
                       key={career.id}
                       className="flex cursor-pointer items-start gap-3 rounded-xl border border-white bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 dark:border-white/10 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:border-blue-300/30 dark:hover:bg-blue-500/10"
@@ -746,7 +765,7 @@ export const CvEditorProfile = () => {
                       <input
                         type={currentProfile.role === 'Estudiante' ? 'radio' : 'checkbox'}
                         name={currentProfile.role === 'Estudiante' ? 'profile-career' : undefined}
-                        checked={selectedCareerIds.includes(career.id)}
+                        checked={(!isStudent || selectedCareerIds.length === 1) && selectedCareerIds.includes(career.id)}
                         onChange={() => handleToggleCareer(career.id)}
                         className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-500"
                       />
@@ -757,8 +776,10 @@ export const CvEditorProfile = () => {
                     </label>
                   ))}
                 </div>
-                {!careersLoading && (careersData?.careers ?? []).length === 0 && (
-                  <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">No hay carreras activas disponibles.</p>
+                {!careersLoading && selectableCareers.length === 0 && (
+                  <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+                    {enrolledCareers.map((career) => career.name).join(' · ') || 'No tenés carreras registradas.'}
+                  </p>
                 )}
               </div>
 

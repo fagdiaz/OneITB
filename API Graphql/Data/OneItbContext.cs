@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using OneItb.Entities.Models;
 
 namespace OneItb.Data
@@ -29,6 +30,9 @@ namespace OneItb.Data
         public DbSet<NotificationPreference> NotificationPreferences { get; set; } = null!;
         public DbSet<AuditLog> AuditLogs { get; set; } = null!;
         public DbSet<JobOffer> JobOffers { get; set; } = null!;
+        public DbSet<JobOfferCareer> JobOfferCareers { get; set; } = null!;
+        public DbSet<SupportTicket> SupportTickets { get; set; } = null!;
+        public DbSet<SupportTicketComment> SupportTicketComments { get; set; } = null!;
         public DbSet<JobApplicationCv> JobApplicationCvs => Set<JobApplicationCv>();
         public DbSet<JobApplication> JobApplications { get; set; } = null!;
         public DbSet<Message> Messages { get; set; } = null!;
@@ -459,7 +463,7 @@ namespace OneItb.Data
 
                 entity.Property(e => e.Id).ValueGeneratedNever();
                 entity.Property(e => e.Type).IsRequired().HasConversion<string>().HasMaxLength(40).IsUnicode(false);
-                entity.Property(e => e.Message).IsRequired().HasMaxLength(500);
+                entity.Property(e => e.Message).IsRequired().HasMaxLength(1800);
                 entity.Property(e => e.ActionUrl).HasMaxLength(300);
                 entity.Property(e => e.IsRead).IsRequired().HasDefaultValue(false);
                 entity.Property(e => e.CreatedAt).IsRequired().HasColumnType("datetime2").HasDefaultValueSql("SYSUTCDATETIME()");
@@ -520,15 +524,92 @@ namespace OneItb.Data
                 entity.Property(e => e.Description).IsRequired().HasMaxLength(2000);
                 entity.Property(e => e.Location).IsRequired().HasMaxLength(160);
                 entity.Property(e => e.IsActive).IsRequired().HasDefaultValue(true);
+                entity.Property(e => e.IsHighPriority).HasDefaultValue(false);
                 entity.Property(e => e.CreatedAt).IsRequired().HasColumnType("datetime2").HasDefaultValueSql("SYSUTCDATETIME()");
 
                 entity.HasIndex(e => e.EmployerId);
                 entity.HasIndex(e => e.CreatedAt);
                 entity.HasIndex(e => new { e.IsActive, e.CreatedAt });
+                entity.HasIndex(e => new { e.IsActive, e.IsHighPriority, e.CreatedAt, e.Id });
 
                 entity.HasOne(e => e.Employer)
                     .WithMany(user => user.JobOffers)
                     .HasForeignKey(e => e.EmployerId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<JobOfferCareer>(entity =>
+            {
+                entity.ToTable("JobOfferCareers", "dbo");
+                entity.HasKey(e => new { e.JobOfferId, e.CareerId });
+
+                entity.HasOne(e => e.JobOffer)
+                    .WithMany(offer => offer.TargetCareers)
+                    .HasForeignKey(e => e.JobOfferId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(e => e.Career)
+                    .WithMany()
+                    .HasForeignKey(e => e.CareerId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            var supportTicketUtc = new ValueConverter<DateTime, DateTime>(
+                value => value, value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
+
+            modelBuilder.Entity<SupportTicket>(entity =>
+            {
+                entity.ToTable("SupportTickets", "dbo");
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.Id).ValueGeneratedNever();
+                entity.Property(e => e.Subject).HasMaxLength(160).IsRequired();
+                entity.Property(e => e.Description).HasMaxLength(2000).IsRequired();
+                entity.Property(e => e.Status).HasMaxLength(18).IsUnicode(false).HasDefaultValue("Pending")
+                    .IsConcurrencyToken();
+                entity.Property(e => e.ResolutionNote).HasColumnName("AdminResponse").HasMaxLength(1500);
+                entity.Property(e => e.DerivationNote).HasMaxLength(1000);
+                entity.Property(e => e.IsHighPriority).HasDefaultValue(false);
+                entity.Property(e => e.CreatedAt).HasConversion(supportTicketUtc);
+                entity.Property(e => e.UpdatedAt).HasConversion(supportTicketUtc).IsConcurrencyToken();
+                entity.Property(e => e.AppealedAt).HasConversion(supportTicketUtc);
+                entity.Property(e => e.ResolvedAt).HasConversion(supportTicketUtc);
+                entity.HasIndex(e => new { e.UserId, e.CreatedAt });
+                entity.HasIndex(e => new { e.Status, e.CreatedAt });
+                entity.HasIndex(e => new { e.AssignedProfessorId, e.CreatedAt });
+                entity.HasIndex(e => e.CreatedAt);
+
+                entity.HasOne(e => e.User)
+                    .WithMany()
+                    .HasForeignKey(e => e.UserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(e => e.ResolvedByUser)
+                    .WithMany()
+                    .HasForeignKey(e => e.ResolvedByUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(e => e.AssignedProfessor)
+                    .WithMany()
+                    .HasForeignKey(e => e.AssignedProfessorId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<SupportTicketComment>(entity =>
+            {
+                entity.ToTable("SupportTicketComments", "dbo");
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.Id).ValueGeneratedNever();
+                entity.Property(e => e.Message).HasMaxLength(1500).IsRequired();
+                entity.Property(e => e.CreatedAt).HasConversion(supportTicketUtc);
+                entity.HasIndex(e => new { e.TicketId, e.CreatedAt, e.Id });
+
+                entity.HasOne<SupportTicket>()
+                    .WithMany(ticket => ticket.Comments)
+                    .HasForeignKey(e => e.TicketId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(e => e.Author)
+                    .WithMany()
+                    .HasForeignKey(e => e.AuthorId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
 
@@ -695,11 +776,19 @@ namespace OneItb.Data
 
                 entity.Property(e => e.IsActive)
                     .IsRequired()
-                    .HasDefaultValue(true);
+                    .HasDefaultValue(true)
+                    .IsConcurrencyToken();
 
                 entity.Property(e => e.IsHiddenByModerator)
                     .IsRequired()
-                    .HasDefaultValue(false);
+                    .HasDefaultValue(false)
+                    .IsConcurrencyToken();
+
+                entity.Property(e => e.AppealStatus).HasMaxLength(12).IsUnicode(false).IsConcurrencyToken();
+                entity.Property(e => e.AppealReason).HasMaxLength(1000);
+                entity.Property(e => e.AppealCount).HasDefaultValue(0);
+                entity.Property(e => e.ModeratorAppealMessage).HasMaxLength(1000);
+                entity.Property(e => e.CanAuthorEdit).HasDefaultValue(false);
 
                 entity.Property(e => e.PreferAttachmentCover)
                     .IsRequired()
@@ -740,7 +829,13 @@ namespace OneItb.Data
                 entity.Property(e => e.CreatedAt).IsRequired().HasColumnType("datetime2").HasDefaultValueSql("SYSUTCDATETIME()");
                 entity.Property(e => e.UpdatedAt).HasColumnType("datetime2");
                 entity.Property(e => e.IsActive).IsRequired().HasDefaultValue(true);
-                entity.Property(e => e.IsHiddenByModerator).IsRequired().HasDefaultValue(false);
+                entity.Property(e => e.IsHiddenByModerator).IsRequired().HasDefaultValue(false).IsConcurrencyToken();
+                entity.Property(e => e.IsActive).IsConcurrencyToken();
+                entity.Property(e => e.AppealStatus).HasMaxLength(12).IsUnicode(false).IsConcurrencyToken();
+                entity.Property(e => e.AppealReason).HasMaxLength(1000);
+                entity.Property(e => e.AppealCount).HasDefaultValue(0);
+                entity.Property(e => e.ModeratorAppealMessage).HasMaxLength(1000);
+                entity.Property(e => e.CanAuthorEdit).HasDefaultValue(false);
 
                 entity.HasQueryFilter(e => e.IsActive && !e.IsHiddenByModerator);
 

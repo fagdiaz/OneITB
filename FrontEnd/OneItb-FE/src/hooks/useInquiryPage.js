@@ -49,6 +49,7 @@ export const useInquiryPage = ({
   subjectIds = null,
   inquiryId = null,
   authorId = null,
+  withAppeals = false,
   skip = false,
 } = {}) => {
   const normalizedFilters = {
@@ -58,6 +59,7 @@ export const useInquiryPage = ({
     subjectIds: normalizeIds(subjectIds),
     inquiryId: inquiryId || null,
     authorId: authorId || null,
+    ...(withAppeals && { withAppeals: true }),
   };
   const filterKey = JSON.stringify(normalizedFilters);
   // The serialized key keeps semantically identical array filters referentially stable.

@@ -4,6 +4,8 @@ import { GET_CAREERS } from '../../data/graphql/queries/careers';
 import { GET_ADMIN_SUBJECTS } from '../../data/graphql/queries/subjects';
 import { ADD_SUBJECT, UPDATE_SUBJECT, TOGGLE_SUBJECT_STATUS } from '../../data/graphql/mutations/subjects';
 
+import { AdminIdBadge, AdminSearchInput, matchesAdminSearch, normalizeAdminSearch } from './PublicationManagement';
+
 const emptyForm = {
   code: '',
   name: '',
@@ -14,6 +16,7 @@ const emptyForm = {
 
 // Tab materias -> administra catalogo, correlativas y estado -> panel admin
 export const SubjectManagement = () => {
+  const [search, setSearch] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingSubject, setEditingSubject] = useState(null);
   const [formData, setFormData] = useState(emptyForm);
@@ -43,6 +46,12 @@ export const SubjectManagement = () => {
   }, [isModalOpen, isBusy]);
 
   const subjects = data?.adminSubjects ?? [];
+  const searchTerm = normalizeAdminSearch(search);
+  const visibleSubjects = subjects.filter((subject) => matchesAdminSearch(searchTerm,
+    subject.id, subject.code, subject.name, subject.career?.name ?? '-', subject.year ?? '-',
+    (subject.prerequisites ?? []).map((item) => item.name).join(', ') || 'Sin correlativas',
+    subject.isActive ? 'Activa' : 'Inactiva',
+  ));
   const careers = (careersData?.careers ?? []).filter((career) => career.isActive);
   const selectedCareerId = formData.careerId ? Number(formData.careerId) : null;
   const prerequisiteOptions = subjects.filter((subject) =>
@@ -139,6 +148,8 @@ export const SubjectManagement = () => {
           </button>
         </div>
       </div>
+
+      <AdminSearchInput label="Buscar materias" value={search} onChange={setSearch} />
 
       {feedback && (
         <div
@@ -292,10 +303,11 @@ export const SubjectManagement = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-white/10">
-              {subjects.map((subject) => (
+              {visibleSubjects.map((subject) => (
                 <tr key={subject.id}>
                   <td className="px-5 py-4">
                     <span className="rounded-md bg-blue-50 px-2 py-1 text-xs font-bold text-blue-600">{subject.code}</span>
+                    <p className="mt-2"><AdminIdBadge id={subject.id} /></p>
                   </td>
                   <td className="px-5 py-4">
                     <p className={'font-semibold ' + (subject.isActive ? 'text-slate-800 dark:text-slate-200' : 'text-slate-400 line-through')}>{subject.name}</p>
@@ -335,6 +347,9 @@ export const SubjectManagement = () => {
                   </td>
                 </tr>
               ))}
+              {searchTerm && visibleSubjects.length === 0 && (
+                <tr><td colSpan="6" className="px-5 py-8 text-center text-sm text-slate-500">No hay resultados para esta búsqueda.</td></tr>
+              )}
             </tbody>
           </table>
         </div>

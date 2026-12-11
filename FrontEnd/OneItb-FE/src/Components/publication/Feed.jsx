@@ -3,7 +3,7 @@ import { gql, useMutation, useQuery } from '@apollo/client';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
 import { ReportModal } from '../moderation/ReportModal';
-import { CommentThread } from './CommentThread';
+import { CommentThread, DeactivatedComments } from './CommentThread';
 import MediaComponent from './MediaComponent';
 import { AttachmentDraftPicker } from './AttachmentDraftPicker';
 import { ReactionUsersModal } from './ReactionUsersModal';
@@ -29,9 +29,12 @@ import {
 } from '../../utils/uploadFile';
 import { parseYouTubeContent } from '../../utils/mediaParser';
 import { GET_CAREERS, GET_MY_CAREERS } from '../../data/graphql/queries/careers';
+import { GET_CAREER_JOB_OFFERS } from '../../data/graphql/jobs';
 import { GET_SUBJECTS } from '../../data/graphql/queries/subjects';
 import { SEARCH_PUBLIC_PROFILES } from '../../data/graphql/queries/searchPublicProfiles';
 import { GET_MY_FOLLOWED_USER_IDS } from '../../data/graphql/social';
+import { InquiryAppeal } from './InquiryAppeal';
+import { MY_DEACTIVATED_COMMENTS } from '../../data/graphql/appeals';
 import { useInquiryPage } from '../../hooks/useInquiryPage';
 import {
   ADD_COMMENT,
@@ -109,6 +112,42 @@ const parseIdList = (value) =>
     .map((item) => Number(item.trim()))
     .filter((item) => Number.isInteger(item) && item > 0);
 
+// Carreras del muro -> muestra ofertas activas en el orden del servidor -> enlaces a la cartelera
+function CareerJobOffers({ careerIds }) {
+  const { data, error } = useQuery(GET_CAREER_JOB_OFFERS, {
+    variables: { careerIds },
+    fetchPolicy: 'cache-and-network',
+  });
+  const offers = data?.jobOffers?.nodes?.filter((offer) => offer.isActive) ?? [];
+  if (!error && offers.length === 0) return null;
+
+  return (
+    <section aria-label="Ofertas laborales" className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-slate-800/75">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-bold">Ofertas laborales</h2>
+        <Link to="/empleos" className="rounded text-sm font-semibold text-blue-700 hover:underline focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-300">Ver todas</Link>
+      </div>
+      {error && <p role="status" className="text-sm text-slate-600 dark:text-slate-300">No se pudieron actualizar las ofertas del muro.</p>}
+      <div className="grid gap-2">
+        {offers.map((offer) => (
+          <Link key={offer.id} to={`/empleos?jobOfferId=${encodeURIComponent(offer.id)}`}
+            className={`block rounded-xl border p-3 transition-colors hover:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500 ${offer.isHighPriority === true
+              ? 'border-amber-300 bg-amber-50/80 shadow-[0_0_18px_rgba(245,158,11,0.15)] dark:border-amber-400/35 dark:bg-amber-400/10 dark:shadow-[0_0_20px_rgba(245,158,11,0.16)]'
+              : 'border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-slate-900/65'}`}>
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="break-words font-semibold">{offer.title}</span>
+              {offer.isHighPriority === true && (
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-300/15 dark:text-amber-200">Oferta destacada</span>
+              )}
+            </span>
+            <span className="mt-1 block break-words text-sm text-slate-600 dark:text-slate-300">{[offer.company, offer.location].filter(Boolean).join(' · ')}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 // Auth + filtros URL -> gestiona muro social, publicaciones, hilos y modales -> vista
 export const Feed = () => {
   const { auth, token } = useAuth();
@@ -143,6 +182,18 @@ export const Feed = () => {
   const subjectsParam = searchParams.get('subjects');
   const targetInquiryId = postId || searchParams.get('inquiryId');
   const targetCommentId = searchParams.get('commentId');
+  const {
+    data: deactivatedCommentsData,
+    loading: deactivatedCommentsLoading,
+    error: deactivatedCommentsError,
+    refetch: refetchDeactivatedComments,
+  } = useQuery(MY_DEACTIVATED_COMMENTS, {
+    skip: !targetInquiryId,
+    variables: { inquiryId: targetInquiryId },
+    fetchPolicy: 'network-only',
+  });
+  const ownDeactivatedComments = deactivatedCommentsData?.myDeactivatedComments;
+  const hasDeactivatedTarget = ownDeactivatedComments?.some((comment) => comment.id === targetCommentId);
 
   const legacyCareerId = careerParam ? Number(careerParam) : null;
   const filterCareerIds = parseIdList(careersParam);
@@ -192,6 +243,7 @@ export const Feed = () => {
     careerIds: !postId && effectiveCareerIds.length > 0 ? effectiveCareerIds : null,
     subjectIds: !postId && effectiveSubjectIds.length > 0 ? effectiveSubjectIds : null,
     inquiryId: targetInquiryId || null,
+    withAppeals: Boolean(targetInquiryId),
   });
 
   const [createInquiry, { loading: isPublishing }] = useMutation(CREATE_INQUIRY);
@@ -236,6 +288,9 @@ export const Feed = () => {
 
   const careers = careersData?.careers ?? [];
   const myCareers = myCareersData?.myCareers ?? [];
+  const offerCareerIds = effectiveCareerIds.length > 0
+    ? effectiveCareerIds
+    : (isAdmin ? careers : myCareers).filter((career) => career.isActive !== false).map(({ id }) => Number(id));
   const publicationSubjects = subjectsData?.subjects ?? [];
   const searchProfiles = searchProfilesData?.searchPublicProfiles ?? [];
   const followedUserIds = useMemo(
@@ -301,22 +356,23 @@ export const Feed = () => {
       return undefined;
     }
     const targetKey = `${targetInquiryId}:${targetCommentId || ''}`;
-    if (autoOpenedInquiryRef.current === targetKey) return undefined;
+    if (autoOpenedInquiryRef.current === targetKey || (targetCommentId && deactivatedCommentsLoading)) return undefined;
     const targetPost = posts.find((post) => post.id === targetInquiryId);
     if (!targetPost) return undefined;
     autoOpenedInquiryRef.current = targetKey;
     setOpenThreads((current) => ({ ...current, [targetInquiryId]: true }));
-    const hasTargetComment = !targetCommentId || targetPost.comments?.some((comment) => comment.id === targetCommentId);
+    const hasTargetComment = !targetCommentId || hasDeactivatedTarget ||
+      targetPost.comments?.some((comment) => comment.id === targetCommentId);
     const frame = window.requestAnimationFrame(() => {
       if (!targetCommentId || !hasTargetComment) {
         document.getElementById(`inquiry-${targetInquiryId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     });
-    if (targetCommentId && !hasTargetComment) {
+    if (targetCommentId && !hasTargetComment && !deactivatedCommentsError) {
       setFeedback({ type: 'error', message: 'El comentario indicado ya no esta disponible. Se abrio la publicacion relacionada.' });
     }
     return () => window.cancelAnimationFrame(frame);
-  }, [posts, targetCommentId, targetInquiryId]);
+  }, [posts, targetCommentId, targetInquiryId, deactivatedCommentsLoading, deactivatedCommentsError, hasDeactivatedTarget]);
 
   useEffect(() => {
     setFollowOverrides({});
@@ -573,6 +629,7 @@ export const Feed = () => {
   // ID comentario -> alterna visibilidad del comentario y refresca muro -> Apollo
   const handleToggleComment = async (commentId) => {
     await toggleCommentStatus({ variables: { commentId } });
+    if (targetInquiryId) await refetchDeactivatedComments();
     await refetch();
   };
 
@@ -656,7 +713,9 @@ export const Feed = () => {
         </button>
       </header>
 
-
+      {!targetInquiryId && !isSearchResultsView && offerCareerIds.length > 0 && (
+        <CareerJobOffers careerIds={offerCareerIds} />
+      )}
 
       {feedback && (
         <div
@@ -899,6 +958,11 @@ export const Feed = () => {
         </div>
       )}
 
+      {targetInquiryId && (
+        <DeactivatedComments comments={ownDeactivatedComments} error={deactivatedCommentsError}
+          targetCommentId={targetCommentId} />
+      )}
+
       {displayedPosts.map((post) => {
         const isLiked = post.reactions.some((reaction) => reaction.userId === auth.id);
         const postComments = post.comments ?? [];
@@ -912,6 +976,15 @@ export const Feed = () => {
         const isAdminPost = post.user?.role === 'Administrador';
         const authorId = post.user?.id;
         const isOwnPost = Boolean(authorId && authorId.toLowerCase() === auth.id?.toLowerCase());
+
+        if (post.isActive === false || post.isHiddenByModerator) {
+          return isOwnPost && post.id === targetInquiryId ? (
+            <article key={post.id} className="space-y-3">
+              <h2 className="text-lg font-bold">{post.title}</h2>
+              <InquiryAppeal post={post} />
+            </article>
+          ) : null;
+        }
 
         return (
           <article id={`inquiry-${post.id}`} key={post.id} className={`scroll-mt-24 flex flex-col gap-3 rounded-xl border p-4 shadow-sm ${
@@ -1153,6 +1226,11 @@ export const Feed = () => {
                     Cerrar
                   </button>
                 </div>
+                {!targetInquiryId && (
+                  <Link to={`/feed?inquiryId=${post.id}`} className="text-xs font-semibold underline">
+                    Ver mis comentarios desactivados
+                  </Link>
+                )}
                 <CommentThread
                   comments={post.comments}
                   submitting={isCommenting || isUploadingComment}

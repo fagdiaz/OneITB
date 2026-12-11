@@ -50,7 +50,7 @@ public sealed class RoleAuthorizationMatrixTests
         "updateReportStatus" or "moderationAudits" => role is "Administrador" or "Moderador",
         "saveSectionGrade" => role is "Administrador" or "Profesor",
         "createJobOffer" or "myJobOffers" => role is "Administrador" or "Empleador",
-        "applyToJob" => role is "Estudiante" or "Egresado",
+        "applyToJob" => role is "Estudiante" or "Egresado" or "Moderador",
         "jobOffers" => true,
         _ => role == "Administrador",
     };
@@ -84,7 +84,7 @@ public sealed class RoleAuthorizationMatrixTests
         Assert.False(json.RootElement.TryGetProperty("errors", out _), result.ToJson());
         var value = json.RootElement.GetProperty("data").GetProperty("r");
         Assert.NotEqual(JsonValueKind.Null, value.ValueKind);
-        await fixture.AssertPositiveAsync(operation, value);
+        await fixture.AssertPositiveAsync(operation, role, value);
     }
 
     [Theory]
@@ -115,7 +115,7 @@ public sealed class RoleAuthorizationMatrixTests
         async Task<object> Execute()
         {
             return operation switch {
-                "createJobOffer" => await fixture.Jobs.CreateJobOfferAsync(ActorId, role, "Matrix title", "Company", "Description", "Avellaneda"),
+                "createJobOffer" => await fixture.Jobs.CreateJobOfferAsync(ActorId, role, "Matrix title", "Company", "Description", "Avellaneda", [ServiceTestData.CareerId]),
                 "myJobOffers" => await fixture.Jobs.GetMyJobOffers(ActorId, role).ToListAsync(),
                 "applyToJob" => await fixture.Jobs.ApplyToJobAsync(ActorId, role, OtherOffer),
                 _ => await fixture.Jobs.UpdateApplicationStatusAsync(ActorId, role, ApplicationId, JobApplicationStatus.Reviewed),
@@ -124,7 +124,7 @@ public sealed class RoleAuthorizationMatrixTests
         if (!allowed)
         {
             var error = await Assert.ThrowsAsync<InvalidOperationException>(Execute);
-            Assert.Contains(operation == "applyToJob" ? "Solo estudiantes o egresados" : "Solo empleadores",
+            Assert.Contains(operation == "applyToJob" ? "no permite postularte" : "Solo empleadores",
                 error.Message, StringComparison.Ordinal);
             Assert.Equal(before, await fixture.SnapshotAsync());
             return;
@@ -179,7 +179,7 @@ public sealed class RoleAuthorizationMatrixTests
         string Edit(Guid id) => $$"""
             mutation {
               r: updateJobOffer(jobOfferId: "{{id}}", title: " Oferta corregida ",
-                company: "Empresa", description: "Descripción", location: "Remoto") { id title }
+                company: "Empresa", description: "Descripción", location: "Remoto", careerIds: [{{ServiceTestData.CareerId}}]) { id title }
             }
             """;
         string Close(Guid id) => $$"""mutation { r: closeJobOffer(jobOfferId: "{{id}}") { id isActive } }""";
@@ -236,7 +236,7 @@ public sealed class RoleAuthorizationMatrixTests
     private static string Document(string operation) => operation switch {
         "updateReportStatus" => $$"""mutation { r: updateReportStatus(reportId:"{{ReportId}}", status:"Reviewed") { id status } }""",
         "saveSectionGrade" => $$"""mutation { r: saveSectionGrade(input:{sectionId:"{{SectionId}}", studentId:"{{TargetId}}", score:8, status:APPROVED}) { id score } }""",
-        "createJobOffer" => """mutation { r: createJobOffer(title:"Matrix title", company:"Company", description:"Description", location:"Avellaneda") { id } }""",
+        "createJobOffer" => """mutation { r: createJobOffer(title:"Matrix title", company:"Company", description:"Description", location:"Avellaneda", careerIds:[10]) { id } }""",
         "myJobOffers" => """query { r: myJobOffers(first:10) { nodes { id applications { id } } } }""",
         "applyToJob" => $$"""mutation { r: applyToJob(jobOfferId:"{{OtherOffer}}") { id applicantId } }""",
         "jobOffers" => """query { r: jobOffers(onlyActive:true, first:10) { nodes { id } } }""",
@@ -282,6 +282,9 @@ public sealed class RoleAuthorizationMatrixTests
                 context.JobOffers.AddRange(
                     Offer(OwnOffer, ActorId, true), Offer(OtherOffer, OwnerId, true),
                     Offer(Guid.NewGuid(), OwnerId, false));
+                context.JobOfferCareers.AddRange(
+                    new JobOfferCareer { JobOfferId = OwnOffer, CareerId = ServiceTestData.CareerId },
+                    new JobOfferCareer { JobOfferId = OtherOffer, CareerId = ServiceTestData.OtherCareerId });
                 context.JobApplications.Add(new JobApplication {
                     Id = ApplicationId, JobOfferId = OwnOffer, ApplicantId = TargetId,
                     Status = JobApplicationStatus.Pending, AppliedAt = DateTime.UtcNow,
@@ -369,7 +372,7 @@ public sealed class RoleAuthorizationMatrixTests
             });
         }
 
-        public async Task AssertPositiveAsync(string operation, JsonElement value)
+        public async Task AssertPositiveAsync(string operation, string role, JsonElement value)
         {
             switch (operation)
             {
@@ -398,7 +401,8 @@ public sealed class RoleAuthorizationMatrixTests
                     Assert.Single(Notifications.Invocations);
                     break;
                 case "jobOffers":
-                    Assert.Equal(new[] { OwnOffer, OtherOffer }.Order(),
+                    var expectedOffers = role is "Empleador" or "Profesor" ? new[] { OwnOffer } : new[] { OwnOffer, OtherOffer };
+                    Assert.Equal(expectedOffers.Order(),
                         value.GetProperty("nodes").EnumerateArray().Select(node => node.GetProperty("id").GetGuid()).Order());
                     break;
                 case "approveEmployerRequest":

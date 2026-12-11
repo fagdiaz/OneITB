@@ -9,6 +9,8 @@ namespace OneItb.Entities.Models
         SocialComment = 4,
         PrivateMessage = 5,
         JobApplication = 6,
-        SocialReaction = 7
+        SocialReaction = 7,
+        ModerationAppeal = 8,
+        SupportTicket = 9
     }
 }

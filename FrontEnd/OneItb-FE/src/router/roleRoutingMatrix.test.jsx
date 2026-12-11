@@ -78,9 +78,9 @@ vi.mock('../Components/user/Login', () => ({ Login: () => <p>Matrix login</p> })
 vi.mock('../Components/user/Register', () => ({ Register: () => <p>Matrix registration</p> }));
 vi.mock('../Components/user/Logout', () => ({ Logout: () => <p>Matrix logout</p> }));
 vi.mock('../Components/publication/Feed', () => ({ Feed: () => <p>Matrix feed</p> }));
-vi.mock('../Components/profile/UserProfile', () => ({ UserProfile: () => null }));
+vi.mock('../Components/profile/UserProfile', () => ({ UserProfile: () => <p>Matrix profile</p> }));
 vi.mock('../Components/profile/CvEditorProfile', () => ({ CvEditorProfile: () => null }));
-vi.mock('../Components/chat/PrivateChat', () => ({ PrivateChat: () => null }));
+vi.mock('../Components/chat/PrivateChat', () => ({ PrivateChat: () => <p>Matrix chat</p> }));
 vi.mock('../Components/certificates/PublicCertificate', () => ({ PublicCertificate: () => null }));
 vi.mock('../Components/jobs/JobBoard', () => ({ JobBoard: () => <p>Matrix job board</p> }));
 vi.mock('../Components/jobs/EmployerRequestForm', () => ({ EmployerRequestForm: () => null }));
@@ -131,8 +131,12 @@ async function assertPagePolicy(role, requestedPath) {
   if (requestedPath.startsWith('/admin')) {
     await settled('/admin');
     if (role === 'Administrador') {
-      expect(screen.getByRole('heading', { name: 'Panel de administracion' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /Panel de administraci[oó]n/i })).toBeInTheDocument();
       expect(screen.getByTestId('matrix-users')).toBeInTheDocument();
+    } else if (role === 'Moderador') {
+      expect(screen.getByRole('heading', { name: 'Gestión de usuarios y publicaciones' })).toBeInTheDocument();
+      expect(screen.getByTestId('matrix-users')).toBeInTheDocument();
+      expect(screen.getByRole('navigation', { name: 'Secciones administrativas' })).toBeInTheDocument();
     } else {
       expect(screen.getByRole('heading', { name: 'Acceso restringido' })).toBeInTheDocument();
       expect(screen.queryByTestId('matrix-users')).toBeNull();
@@ -161,11 +165,14 @@ async function assertPagePolicy(role, requestedPath) {
     await settled(requestedPath);
     if (role === 'Moderador' || role === 'Administrador') {
       expect(screen.getByRole('heading', { name: 'Panel de Moderación' })).toBeInTheDocument();
-      expect(screen.getByRole('navigation', { name: 'Secciones de moderacion' })).toBeInTheDocument();
+      expect(screen.getByRole('navigation', { name: 'Secciones de moderación' })).toBeInTheDocument();
+      for (const name of ['Reportes', 'Apelaciones', 'Auditoría', 'Usuarios', 'Publicaciones', 'Comentarios', 'Ofertas laborales']) {
+        expect(screen.getByRole('button', { name })).toBeInTheDocument();
+      }
     } else {
       expect(screen.getByRole('heading', { name: 'Acceso restringido' })).toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: 'Panel de Moderación' })).toBeNull();
-      expect(screen.queryByRole('navigation', { name: 'Secciones de moderacion' })).toBeNull();
+      expect(screen.queryByRole('navigation', { name: 'Secciones de moderación' })).toBeNull();
     }
     return;
   }
@@ -198,6 +205,15 @@ it.each(cases)('GOB13 %s visiting %s enforces the role barrier with a valid prof
   open(path);
   await assertPagePolicy(role, path);
   expect(matrix.mutation).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['/feed', 'Matrix feed'], ['/empleos', 'Matrix job board'], ['/profile', 'Matrix profile'], ['/chat', 'Matrix chat'],
+])('lets a Moderator visit %s', async (path, expectedView) => {
+  identify('Moderador');
+  open(path);
+  await settled(path);
+  expect(screen.getByText(expectedView)).toBeInTheDocument();
 });
 
 it.each(cases)('GOB13 %s visiting %s without a career applies the Student onboarding invariant', async (role, path) => {

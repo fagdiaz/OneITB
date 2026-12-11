@@ -95,7 +95,7 @@ let scrollDescriptor;
 
 function persist(id) {
   localStorage.setItem('token', `fixture-${id}`);
-  localStorage.setItem('user', JSON.stringify({ id, username: 'Fixture' }));
+  localStorage.setItem('user', JSON.stringify({ id, username: 'Fixture', role: 'Estudiante' }));
 }
 function SessionSurface({ surface }) {
   const session = useContext(AuthContext);

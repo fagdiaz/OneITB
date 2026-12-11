@@ -224,6 +224,7 @@ namespace OneItb.GraphQL
             services.AddScoped<INotificationService, NotificationService>();
             services.AddScoped<ISiuIntegrationService, MockSiuIntegrationService>();
             services.AddScoped<IJobService, JobService>();
+            services.AddScoped<global::Services.Support.ISupportTicketService, global::Services.Support.SupportTicketService>();
             services.AddScoped<IMessagingService, MessagingService>();
             services.AddScoped<IUsersService, UsersService>();
             services.AddScoped<IAccountService, AccountsService>();

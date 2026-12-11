@@ -29,13 +29,13 @@ const profile = {
   fullName: 'Ana Pérez',
   role: 'Estudiante',
   institutionalAccountLinked: false,
-  biography: null,
+  biography: null as string | null,
   linkedIn: null,
   facebook: null,
   instagram: null,
   phone,
   isPhonePublic: false as boolean | null,
-  avatarUrl: null,
+  avatarUrl: null as string | null,
   isPublicProfile: true,
   canViewSensitiveProfile: true,
   cvExperiences: [],
@@ -43,7 +43,8 @@ const profile = {
   cvProjects: [],
   cvSkills: [],
   cvLanguages: [],
-  careers: [],
+  careers: [] as string[],
+  employer: null as { companyName: string; publishedOffers: number; activeOffers: number } | null,
   totalPublications: 0,
   totalComments: 0,
   participationMetrics: null as { totalPosts: number; totalComments: number; totalLikesReceived: number } | null,
@@ -86,6 +87,31 @@ const toggleSuccess = (isPhonePublic: boolean): MockedResponse => ({
   result: { data: { togglePhonePrivacy: { __typename: 'User', id: profile.id, isPhonePublic } } },
 });
 
+it('hides follow controls when an employer visits a profile', async () => {
+  renderProfile({ id: 'employer', role: 'Empleador' });
+  expect(await screen.findByRole('heading', { name: profile.fullName })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /seguir|siguiendo/i })).not.toBeInTheDocument();
+});
+
+it('shows the employer company identity and offer counts without personal profile content', async () => {
+  renderProfile({ id: 'owner', role: 'Empleador' }, {
+    role: 'Empleador',
+    avatarUrl: '/demo-uom-logo.svg',
+    biography: 'Industria y formación técnica.',
+    careers: ['Carrera del perfil'],
+    employer: { companyName: 'Empresa UOM', publishedOffers: 12, activeOffers: 4 },
+  });
+
+  expect(await screen.findByRole('heading', { name: 'Empresa UOM' })).toBeInTheDocument();
+  expect(screen.getByRole('img', { name: 'Avatar de Empresa UOM' })).toHaveAttribute('src', '/demo-uom-logo.svg');
+  expect(screen.getByText('Industria y formación técnica.')).toBeInTheDocument();
+  expect(screen.getByText('Ofertas publicadas').nextElementSibling).toHaveTextContent('12');
+  expect(screen.getByText('Ofertas activas').nextElementSibling).toHaveTextContent('4');
+  expect(screen.queryByText('Carrera del perfil')).not.toBeInTheDocument();
+  expect(screen.queryByText(/curriculum|materia aprobada|aporte en la comunidad/i)).not.toBeInTheDocument();
+  expect(screen.queryByRole('list', { name: 'Insignias de participación' })).not.toBeInTheDocument();
+});
+
 describe('UserProfile participation badges', () => {
   it('shows locked badges after the owner name and explains how to reach Hierro', async () => {
     const fullName = 'Estudiante Sistemas Uno';
@@ -104,8 +130,8 @@ describe('UserProfile participation badges', () => {
       const badge = screen.getByRole('img', { name: label });
       expect(badge).toHaveAttribute('title', `${label}\n${requirement}`);
       expect(badge).toHaveAccessibleDescription(expect.stringContaining(requirement));
-      expect(badge).toHaveClass('border-dashed');
-      expect(badge.querySelector('i')).toHaveClass('grayscale', 'opacity-50');
+      expect(badge).not.toHaveClass('rounded-full');
+      expect(badge.querySelector('i')).toHaveClass('text-zinc-400', 'opacity-50');
       expect(badge).not.toHaveTextContent(/\S/);
     }
   });
@@ -147,13 +173,13 @@ describe('UserProfile participation badges', () => {
   });
 
   it.each([
-    ['Hierro', 'iron', 'border-zinc-400', 1, 3, 5],
-    ['Bronce', 'bronze', 'border-orange-400', 5, 10, 15],
-    ['Plata', 'silver', 'border-slate-300', 10, 20, 25],
-    ['Oro', 'gold', 'border-amber-300', 25, 40, 60],
-    ['Platino', 'platinum', 'border-violet-400', 50, 75, 120],
-    ['Diamante', 'diamond', 'border-cyan-400', 100, 150, 250],
-  ])('applies %s styles at the exact thresholds for all three badges', async (tier, id, border, posts, comments, likes) => {
+    ['Hierro', 'iron', '#A89582', 1, 3, 5],
+    ['Bronce', 'bronze', '#D98A4E', 5, 10, 15],
+    ['Plata', 'silver', '#94A3B8', 10, 20, 25],
+    ['Oro', 'gold', '#EAB308', 25, 40, 60],
+    ['Platino', 'platinum', '#38BDF8', 50, 75, 120],
+    ['Diamante', 'diamond', '#818CF8', 100, 150, 250],
+  ])('applies %s styles at the exact thresholds for all three badges', async (tier, id, color, posts, comments, likes) => {
     renderProfile({ id: 'owner', role: 'Estudiante' }, {
       participationMetrics: { totalPosts: posts, totalComments: comments, totalLikesReceived: likes },
     });
@@ -162,8 +188,9 @@ describe('UserProfile participation badges', () => {
     for (const name of ['Publicador', 'Conversador', 'Valorado']) {
       const badge = screen.getByRole('img', { name: `${name} · Rango ${tier}` });
       expect(badge).toHaveAttribute('data-tier', id);
-      expect(badge).toHaveClass(border);
-      expect(badge.querySelector('i')).not.toHaveClass('grayscale');
+      expect(badge).not.toHaveClass('rounded-full');
+      expect(badge.querySelector('i')?.style.getPropertyValue('--badge-dark')).toBe(color);
+      expect(badge.querySelector('i')).not.toHaveClass('opacity-50');
     }
     if (tier === 'Diamante') {
       const badge = screen.getByRole('img', { name: 'Valorado · Rango Diamante' });

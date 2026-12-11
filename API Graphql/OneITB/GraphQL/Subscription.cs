@@ -4,9 +4,11 @@ using System.Threading.Tasks;
 using HotChocolate;
 using HotChocolate.Authorization;
 using HotChocolate.Execution;
+using HotChocolate.Resolvers;
 using HotChocolate.Subscriptions;
 using HotChocolate.Types;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 using OneItb.Entities.Models;
 using Services.Notifications;
 using Services.Jobs;
@@ -62,8 +64,19 @@ namespace OneITB.GraphQL.Subscriptions
             return await receiver.SubscribeAsync<JobOffer>(JobOfferTopics.Created);
         }
 
+        // Evento y usuario -> aplica el mismo alcance del listado antes de entregar -> oferta visible
         [Authorize]
         [Subscribe(With = nameof(SubscribeToJobOfferCreated))]
-        public JobOffer JobOfferCreated([EventMessage] JobOffer jobOffer) => jobOffer;
+        public async Task<JobOffer?> JobOfferCreated(
+            [EventMessage] JobOffer jobOffer, [Service] IJobService jobs, IResolverContext context)
+        {
+            var (actorId, _) = global::GraphQL.GraphQL.GraphQlTypeConfiguration.ResolveActor(context);
+            if (actorId is not Guid userId)
+                return null;
+
+            return await jobs.GetJobOffers(true, userId).AnyAsync(offer => offer.Id == jobOffer.Id, context.RequestAborted)
+                ? jobOffer
+                : null;
+        }
     }
 }

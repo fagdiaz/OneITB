@@ -32,7 +32,13 @@ it('mantiene la materia desactivada en el catálogo y permite reactivarla', asyn
     </MockedProvider>,
   );
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Desactivar' }));
+  const search = await screen.findByRole('searchbox', { name: 'Buscar materias' });
+  fireEvent.change(search, { target: { value: 'ANALISIS DE SISTEMAS' } });
+  expect(screen.getByTitle(String(subject.id))).toBeVisible();
+  fireEvent.change(search, { target: { value: 'sin coincidencias' } });
+  expect(screen.queryByText(subject.name)).not.toBeInTheDocument();
+  fireEvent.change(search, { target: { value: '2' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Desactivar' }));
   expect(await screen.findByText('Base de Datos')).toBeVisible();
   fireEvent.click(await screen.findByRole('button', { name: 'Activar' }));
   expect(await screen.findByRole('button', { name: 'Desactivar' })).toBeEnabled();

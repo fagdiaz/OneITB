@@ -375,6 +375,26 @@ namespace Data.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("AppealCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("AppealReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("AppealStatus")
+                        .IsConcurrencyToken()
+                        .HasMaxLength(12)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(12)");
+
+                    b.Property<bool>("CanAuthorEdit")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<string>("Content")
                         .IsRequired()
                         .HasMaxLength(1000)
@@ -394,14 +414,20 @@ namespace Data.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<bool>("IsActive")
+                        .IsConcurrencyToken()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
 
                     b.Property<bool>("IsHiddenByModerator")
+                        .IsConcurrencyToken()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
+
+                    b.Property<string>("ModeratorAppealMessage")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<Guid?>("ParentCommentId")
                         .HasColumnType("uniqueidentifier");
@@ -762,6 +788,26 @@ namespace Data.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("AppealCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("AppealReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("AppealStatus")
+                        .IsConcurrencyToken()
+                        .HasMaxLength(12)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(12)");
+
+                    b.Property<bool>("CanAuthorEdit")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<string>("Content")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -782,14 +828,20 @@ namespace Data.Migrations
                         .HasColumnType("nvarchar(500)");
 
                     b.Property<bool>("IsActive")
+                        .IsConcurrencyToken()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
 
                     b.Property<bool>("IsHiddenByModerator")
+                        .IsConcurrencyToken()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
+
+                    b.Property<string>("ModeratorAppealMessage")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<DateTime>("ModificationDate")
                         .HasColumnType("datetime2");
@@ -949,6 +1001,11 @@ namespace Data.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
 
+                    b.Property<bool>("IsHighPriority")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<string>("Location")
                         .IsRequired()
                         .HasMaxLength(160)
@@ -974,7 +1031,24 @@ namespace Data.Migrations
 
                     b.HasIndex("IsActive", "CreatedAt");
 
+                    b.HasIndex("IsActive", "IsHighPriority", "CreatedAt", "Id");
+
                     b.ToTable("JobOffers", "dbo");
+                });
+
+            modelBuilder.Entity("OneItb.Entities.Models.JobOfferCareer", b =>
+                {
+                    b.Property<Guid>("JobOfferId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("CareerId")
+                        .HasColumnType("int");
+
+                    b.HasKey("JobOfferId", "CareerId");
+
+                    b.HasIndex("CareerId");
+
+                    b.ToTable("JobOfferCareers", "dbo");
                 });
 
             modelBuilder.Entity("OneItb.Entities.Models.MagicLink", b =>
@@ -1182,8 +1256,8 @@ namespace Data.Migrations
 
                     b.Property<string>("Message")
                         .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasMaxLength(1800)
+                        .HasColumnType("nvarchar(1800)");
 
                     b.Property<DateTime>("ModificationDate")
                         .HasColumnType("datetime2");
@@ -1607,6 +1681,112 @@ namespace Data.Migrations
                         {
                             t.HasCheckConstraint("CK_SubjectPrerequisites_NoSelfReference", "[SubjectId] <> [PrerequisiteId]");
                         });
+                });
+
+            modelBuilder.Entity("OneItb.Entities.Models.SupportTicket", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("AppealedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("AssignedProfessorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DerivationNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<bool>("IsHighPriority")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("ResolutionNote")
+                        .HasMaxLength(1500)
+                        .HasColumnType("nvarchar(1500)")
+                        .HasColumnName("AdminResponse");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ResolvedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(18)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(18)")
+                        .HasDefaultValue("Pending");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("ResolvedByUserId");
+
+                    b.HasIndex("AssignedProfessorId", "CreatedAt");
+
+                    b.HasIndex("Status", "CreatedAt");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.ToTable("SupportTickets", "dbo");
+                });
+
+            modelBuilder.Entity("OneItb.Entities.Models.SupportTicketComment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsAppeal")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1500)
+                        .HasColumnType("nvarchar(1500)");
+
+                    b.Property<Guid>("TicketId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.HasIndex("TicketId", "CreatedAt", "Id");
+
+                    b.ToTable("SupportTicketComments", "dbo");
                 });
 
             modelBuilder.Entity("OneItb.Entities.Models.User", b =>
@@ -2305,6 +2485,25 @@ namespace Data.Migrations
                     b.Navigation("Employer");
                 });
 
+            modelBuilder.Entity("OneItb.Entities.Models.JobOfferCareer", b =>
+                {
+                    b.HasOne("OneItb.Entities.Models.Career", "Career")
+                        .WithMany()
+                        .HasForeignKey("CareerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("OneItb.Entities.Models.JobOffer", "JobOffer")
+                        .WithMany("TargetCareers")
+                        .HasForeignKey("JobOfferId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Career");
+
+                    b.Navigation("JobOffer");
+                });
+
             modelBuilder.Entity("OneItb.Entities.Models.MagicLink", b =>
                 {
                     b.HasOne("OneItb.Entities.Models.Account", "Account")
@@ -2583,6 +2782,48 @@ namespace Data.Migrations
                     b.Navigation("Subject");
                 });
 
+            modelBuilder.Entity("OneItb.Entities.Models.SupportTicket", b =>
+                {
+                    b.HasOne("OneItb.Entities.Models.User", "AssignedProfessor")
+                        .WithMany()
+                        .HasForeignKey("AssignedProfessorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("OneItb.Entities.Models.User", "ResolvedByUser")
+                        .WithMany()
+                        .HasForeignKey("ResolvedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("OneItb.Entities.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AssignedProfessor");
+
+                    b.Navigation("ResolvedByUser");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("OneItb.Entities.Models.SupportTicketComment", b =>
+                {
+                    b.HasOne("OneItb.Entities.Models.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("OneItb.Entities.Models.SupportTicket", null)
+                        .WithMany("Comments")
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Author");
+                });
+
             modelBuilder.Entity("OneItb.Entities.Models.User", b =>
                 {
                     b.HasOne("OneItb.Entities.Models.Account", "Account")
@@ -2744,6 +2985,8 @@ namespace Data.Migrations
             modelBuilder.Entity("OneItb.Entities.Models.JobOffer", b =>
                 {
                     b.Navigation("Applications");
+
+                    b.Navigation("TargetCareers");
                 });
 
             modelBuilder.Entity("OneItb.Entities.Models.Message", b =>
@@ -2765,6 +3008,11 @@ namespace Data.Migrations
                     b.Navigation("Inquiries");
 
                     b.Navigation("Sections");
+                });
+
+            modelBuilder.Entity("OneItb.Entities.Models.SupportTicket", b =>
+                {
+                    b.Navigation("Comments");
                 });
 
             modelBuilder.Entity("OneItb.Entities.Models.User", b =>

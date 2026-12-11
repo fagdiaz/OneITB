@@ -4,7 +4,7 @@ namespace Services.Jobs
 {
     public interface IJobService
     {
-        IQueryable<JobOffer> GetJobOffers(bool onlyActive, Guid? currentUserId);
+        IQueryable<JobOffer> GetJobOffers(bool onlyActive, Guid? currentUserId, IReadOnlyList<int>? careerIds = null);
 
         IQueryable<JobOffer> GetMyJobOffers(Guid employerId, string? employerRole);
 
@@ -15,6 +15,7 @@ namespace Services.Jobs
             string company,
             string description,
             string location,
+            IReadOnlyList<int>? careerIds = null,
             CancellationToken cancellationToken = default);
 
         Task<JobOffer> UpdateJobOfferAsync(
@@ -25,6 +26,11 @@ namespace Services.Jobs
             string company,
             string description,
             string location,
+            IReadOnlyList<int>? careerIds = null,
+            CancellationToken cancellationToken = default);
+
+        Task<JobOffer> SetJobOfferAdminStatusAsync(
+            Guid actorId, Guid offerId, bool? isActive, bool? isHighPriority, string? reviewNote,
             CancellationToken cancellationToken = default);
 
         Task<JobOffer> CloseJobOfferAsync(
@@ -51,7 +57,7 @@ namespace Services.Jobs
             CancellationToken cancellationToken = default);
 
         Task<Guid[]> GetJobNotificationRecipientIdsAsync(
-            Guid excludedUserId,
+            Guid excludedUserId, Guid offerId,
             CancellationToken cancellationToken = default);
     }
 }

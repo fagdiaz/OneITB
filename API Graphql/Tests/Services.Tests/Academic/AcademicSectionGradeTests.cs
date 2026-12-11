@@ -1,9 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Claims;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using GraphQL.GraphQL;
+using HotChocolate;
+using HotChocolate.Execution;
+using HotChocolate.Types;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OneItb.Data;
 using OneItb.Entities.Models;
@@ -28,6 +36,120 @@ public sealed class AcademicSectionGradeTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(Array.Empty<Notification>());
         return mock;
+    }
+
+    [Fact]
+    public async Task RecordedAcademicProgress_ReadsPersistedEditsWithinTheAuthorizedSubjectAndRoster()
+    {
+        await using var context = ServiceTestData.CreateContext();
+        await ServiceTestData.SeedAcademicGraphAsync(context);
+        var service = new AcademicService(context, CreateNotificationMock().Object, Mock.Of<ISiuIntegrationService>());
+        Guid professorId = ServiceTestData.TeacherUserId;
+        Guid studentId = ServiceTestData.StudentUserId;
+        Guid otherStudentId = ServiceTestData.OtherStudentUserId;
+        const int subjectId = ServiceTestData.SubjectId;
+        Guid sectionId = Guid.NewGuid();
+        Guid otherSectionId = Guid.NewGuid();
+
+        context.CourseSections.AddRange(
+            new CourseSection { Id = sectionId, SubjectId = subjectId, Code = "A", Term = "2026" },
+            new CourseSection { Id = otherSectionId, SubjectId = subjectId, Code = "B", Term = "2026" });
+        context.SectionInstructors.Add(new SectionInstructor { SectionId = sectionId, ProfessorId = professorId });
+        context.SectionEnrollments.Add(new SectionEnrollment { SectionId = sectionId, StudentId = studentId });
+        context.UserCareers.Add(new UserCareer { UserId = otherStudentId, CareerId = ServiceTestData.CareerId });
+        await context.SaveChangesAsync();
+
+        AcademicProgress initial = await service.UpsertAcademicProgressAsync(professorId, "Profesor",
+            studentId, subjectId, 0, AcademicProgressStatus.Regular, "Primera entrega");
+        await service.UpsertAcademicProgressAsync(professorId, "Profesor",
+            otherStudentId, subjectId, 6, AcademicProgressStatus.Regular, null);
+        await service.UpsertAcademicProgressAsync(professorId, "Profesor",
+            studentId, subjectId, 8, AcademicProgressStatus.Approved, "Corregido");
+        context.ChangeTracker.Clear();
+
+        AcademicProgress saved = Assert.Single((await service.GetRecordedAcademicProgressAsync(
+            professorId, "Profesor", subjectId, sectionId, 25, null)).Items);
+        Assert.Equal(initial.Id, saved.Id);
+        Assert.Equal(8m, saved.Score);
+        Assert.Equal(AcademicProgressStatus.Approved, saved.Status);
+        Assert.Equal("Corregido", saved.Notes);
+        Assert.Equal(studentId, saved.User.Id);
+        Assert.Equal(professorId, saved.AssignedBy!.Id);
+        Assert.True(saved.UpdatedAt >= initial.UpdatedAt);
+        Assert.Empty(context.ChangeTracker.Entries());
+        await AssertRecordedProgressGraphQlAsync(service, professorId, studentId, sectionId, otherSectionId);
+
+        AcademicProgressPage first = await service.GetRecordedAcademicProgressAsync(
+            professorId, "Profesor", subjectId, null, 1, null);
+        Assert.True(first.HasNextPage);
+        AcademicProgressPage second = await service.GetRecordedAcademicProgressAsync(
+            professorId, "Profesor", subjectId, null, 1, first.NextCursor);
+        Assert.Equal(new[] { studentId, otherStudentId }.OrderBy(id => id),
+            first.Items.Concat(second.Items).Select(item => item.UserId).OrderBy(id => id));
+        Assert.False(second.HasNextPage);
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.GetRecordedAcademicProgressAsync(
+            professorId, "Profesor", subjectId, otherSectionId, 25, null));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.GetRecordedAcademicProgressAsync(
+            studentId, "Estudiante", subjectId, sectionId, 25, null));
+        Assert.Single((await service.GetRecordedAcademicProgressAsync(
+            ServiceTestData.AdminUserId, "Administrador", subjectId, sectionId, 25, null)).Items);
+
+        context.UserCareers.Remove(await context.UserCareers.SingleAsync(link => link.UserId == professorId));
+        await context.SaveChangesAsync();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.GetRecordedAcademicProgressAsync(
+            professorId, "Profesor", subjectId, sectionId, 25, null));
+    }
+
+    private static async Task AssertRecordedProgressGraphQlAsync(
+        IAcademicService service, Guid professorId, Guid studentId, Guid sectionId, Guid otherSectionId)
+    {
+        var http = new DefaultHttpContext();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddAuthorization();
+        services.AddSingleton(service);
+        services.AddSingleton(Mock.Of<IHttpContextAccessor>(accessor => accessor.HttpContext == http));
+        var builder = services.AddGraphQLServer().AddAuthorization().AddProjections().AddFiltering().AddSorting()
+            .AddQueryType(new ObjectType<Query>(descriptor =>
+            {
+                descriptor.Name("Query");
+                descriptor.BindFieldsExplicitly();
+                descriptor.Field(typeof(Query).GetMethod(nameof(Query.GetRecordedAcademicProgress))!);
+            }));
+        GraphQlTypeConfiguration.ConfigureTypes(builder);
+        await using var provider = services.BuildServiceProvider();
+        IRequestExecutor executor = await provider.GetRequiredService<IRequestExecutorResolver>().GetRequestExecutorAsync();
+
+        async Task<JsonDocument> QueryNotes(Guid actorId, string role, Guid requestedSection)
+        {
+            var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
+            {
+                new Claim(ClaimTypes.NameIdentifier, actorId.ToString()), new Claim(ClaimTypes.Role, role),
+            }, "test"));
+            http.User = principal;
+            var document = $$"""
+                { recordedAcademicProgress(subjectId: {{ServiceTestData.SubjectId}}, sectionId: "{{requestedSection}}", first: 25) {
+                    items { score status notes updatedAt user { firstName lastName } assignedBy { firstName lastName } }
+                    hasNextPage nextCursor
+                } }
+                """;
+            await using var result = await executor.ExecuteAsync(
+                OperationRequestBuilder.New().SetDocument(document).SetUser(principal).Build());
+            return JsonDocument.Parse(result.ToJson());
+        }
+
+        using var allowed = await QueryNotes(professorId, "Profesor", sectionId);
+        Assert.False(allowed.RootElement.TryGetProperty("errors", out _), allowed.RootElement.GetRawText());
+        Assert.Equal(8m, allowed.RootElement.GetProperty("data").GetProperty("recordedAcademicProgress")
+            .GetProperty("items")[0].GetProperty("score").GetDecimal());
+
+        using var wrongSection = await QueryNotes(professorId, "Profesor", otherSectionId);
+        Assert.Equal("FORBIDDEN", wrongSection.RootElement.GetProperty("errors")[0]
+            .GetProperty("extensions").GetProperty("code").GetString());
+        using var student = await QueryNotes(studentId, "Estudiante", sectionId);
+        Assert.Equal("AUTH_NOT_AUTHORIZED", student.RootElement.GetProperty("errors")[0]
+            .GetProperty("extensions").GetProperty("code").GetString());
     }
 
     [Fact]

@@ -7,6 +7,7 @@ const labels = {
   ACADEMIC_RESOURCE: 'Recursos académicos', ACADEMIC_PROGRESS: 'Progreso y calificaciones',
   SIU_SYNC: 'Sincronización SIU', JOB_OFFER: 'Ofertas de empleo', JOB_APPLICATION: 'Postulaciones',
   SOCIAL_COMMENT: 'Comentarios', SOCIAL_REACTION: 'Me gusta',
+  SUPPORT_TICKET: 'Soporte / Tickets',
 };
 
 // Modal preferencias -> carga switches por tipo y gestiona foco/Escape -> portal JSX

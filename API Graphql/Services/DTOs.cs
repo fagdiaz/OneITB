@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using HotChocolate;
 using HotChocolate.Types;
+using OneItb.Entities.Models;
 
 namespace OneITB.Core.Services.Interfaces
 {
@@ -28,6 +29,50 @@ namespace OneITB.Core.Services.Interfaces
 
         string[]? EnrolledCareers
     );
+
+    public record CreateStaffUserInput(
+        string Name,
+        string LastName,
+        string Email,
+        string Password,
+        string RoleName,
+        int[]? CareerIds);
+
+    public record ModerationPublicationDetail(
+        Guid Id,
+        string Title,
+        string Content,
+        string AuthorName,
+        string? AuthorAvatarUrl,
+        DateTime PublishDate,
+        bool IsActive,
+        bool IsHiddenByModerator,
+        int ReactionCount,
+        IReadOnlyList<ModerationPublicationComment> Comments);
+
+    public record ModerationPublicationComment(
+        Guid Id,
+        string Content,
+        string AuthorName,
+        string? AuthorAvatarUrl,
+        DateTime CreatedAt,
+        Guid? ParentCommentId,
+        bool IsActive,
+        bool IsHiddenByModerator,
+        int ReactionCount);
+
+    public record ModerationContentDetail(
+        Guid Id,
+        string? Title,
+        string Content,
+        string AuthorName,
+        DateTime CreatedAt,
+        bool IsActive,
+        bool IsHiddenByModerator,
+        string? FileUrl,
+        IReadOnlyList<SocialAttachment> Attachments);
+
+    public record ReceivedReportSummary(Guid Id, string TargetType, string Status, DateTime CreatedAt);
 
     public record LoginInput(
         [property: GraphQLType(typeof(NonNullType<StringType>))]
@@ -163,6 +208,8 @@ namespace OneITB.Core.Services.Interfaces
         int SortOrder
     );
 
+    public record EmployerProfileSummary(string? CompanyName, int PublishedOffers, int ActiveOffers);
+
     public record PublicProfileSummary(
         Guid Id,
         string FirstName,
@@ -190,6 +237,7 @@ namespace OneITB.Core.Services.Interfaces
     )
     {
         public int VisibleLikesReceived { get; init; }
+        public EmployerProfileSummary? Employer { get; init; }
     }
 
     public record PublicProfileSearchResult(

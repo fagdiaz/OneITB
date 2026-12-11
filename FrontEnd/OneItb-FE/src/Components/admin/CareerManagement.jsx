@@ -3,18 +3,26 @@ import { useMutation, useQuery } from '@apollo/client';
 import { GET_ADMIN_CAREERS, GET_CAREERS } from '../../data/graphql/queries/careers';
 import { SAVE_CAREER, SET_CAREER_STATUS } from '../../data/graphql/mutations/careers';
 
+import { AdminIdBadge, AdminSearchInput, matchesAdminSearch, normalizeAdminSearch } from './PublicationManagement';
+
 const emptyForm = { id: null, name: '', code: '' };
 const refreshCatalogs = { refetchQueries: [GET_ADMIN_CAREERS, GET_CAREERS], awaitRefetchQueries: true };
 
 // Pestaña Carreras -> carga el catálogo y permite alta, edición y cambio de estado -> panel administrativo
 export const CareerManagement = () => {
   const { data, loading, error, refetch } = useQuery(GET_ADMIN_CAREERS, { fetchPolicy: 'cache-and-network' });
+  const [search, setSearch] = useState('');
   const [form, setForm] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [saveCareer, { loading: saving }] = useMutation(SAVE_CAREER, refreshCatalogs);
   const [setCareerStatus, { loading: changingStatus }] = useMutation(SET_CAREER_STATUS, refreshCatalogs);
   const busy = saving || changingStatus;
   const careers = data?.adminCareers ?? [];
+
+  const searchTerm = normalizeAdminSearch(search);
+  const visibleCareers = careers.filter((career) => matchesAdminSearch(searchTerm,
+    career.id, career.name, career.code || '—', career.isActive ? 'Activa' : 'Inactiva',
+  ));
 
   // Formulario de carrera -> guarda nombre y código y actualiza el catálogo -> confirmación o error
   const submitCareer = async (event) => {
@@ -72,6 +80,8 @@ export const CareerManagement = () => {
         </button>
       </div>
 
+      <AdminSearchInput label="Buscar carreras" value={search} onChange={setSearch} />
+
       {feedback && (
         <p role={feedback.error ? 'alert' : 'status'} className={feedback.error ? 'text-red-700 dark:text-red-300' : 'text-emerald-700 dark:text-emerald-300'}>
           {feedback.message}
@@ -124,6 +134,7 @@ export const CareerManagement = () => {
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-slate-950/70">
               <tr>
+                <th scope="col" className="px-4 py-3">ID</th>
                 <th scope="col" className="px-4 py-3">Código</th>
                 <th scope="col" className="px-4 py-3">Nombre</th>
                 <th scope="col" className="px-4 py-3">Estado</th>
@@ -131,8 +142,9 @@ export const CareerManagement = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-white/10">
-              {careers.map((career) => (
+              {visibleCareers.map((career) => (
                 <tr key={career.id}>
+                  <td className="px-4 py-3"><AdminIdBadge id={career.id} /></td>
                   <td className="px-4 py-3 font-semibold">{career.code || '—'}</td>
                   <td className="px-4 py-3">{career.name}</td>
                   <td className="px-4 py-3">{career.isActive ? 'Activa' : 'Inactiva'}</td>
@@ -146,6 +158,9 @@ export const CareerManagement = () => {
                   </td>
                 </tr>
               ))}
+              {searchTerm && visibleCareers.length === 0 && (
+                <tr><td colSpan="5" className="px-5 py-8 text-center text-sm text-slate-500">No hay resultados para esta búsqueda.</td></tr>
+              )}
             </tbody>
           </table>
         </div>

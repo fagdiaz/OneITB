@@ -18,17 +18,24 @@ public sealed class MessagingSqlTests(Gob12SqlFixture fixture) : IClassFixture<G
     [Fact]
     public async Task MarkConversationRead_LeavesAnotherSenderAndOutgoingMessagesUnread()
     {
+        async Task<Message> SendAsync(Guid sender, Guid receiver, string content)
+        {
+            await using var sendDb = fixture.Open();
+            var messaging = new MessagingService(sendDb, new UnitOfWork(sendDb), NullLogger<MessagingService>.Instance);
+            return await messaging.SendMessageAsync(sender, receiver, content);
+        }
+
+        Message selected = await SendAsync(fixture.SecondProfessor, fixture.Receiver, "Primary thread");
+        Message other = await SendAsync(fixture.Admin, fixture.Receiver, "Other thread");
+        Message outgoing = await SendAsync(fixture.Receiver, fixture.SecondProfessor, "Outgoing");
         await using var db = fixture.Open();
         var service = new MessagingService(db, new UnitOfWork(db), NullLogger<MessagingService>.Instance);
-        Message selected = await service.SendMessageAsync(fixture.Sender, fixture.Receiver, "Primary thread");
-        Message other = await service.SendMessageAsync(fixture.OtherReceiver, fixture.Receiver, "Other thread");
-        Message outgoing = await service.SendMessageAsync(fixture.Receiver, fixture.Sender, "Outgoing");
 
         Assert.Empty(await db.Notifications.ToListAsync());
         Assert.Equal(2, await service.GetUnreadMessagesCountAsync(fixture.Receiver));
-        var marked = await service.MarkConversationReadAsync(fixture.Receiver, fixture.Sender);
+        var marked = await service.MarkConversationReadAsync(fixture.Receiver, fixture.SecondProfessor);
         Assert.Equal(1, marked.MarkedCount);
-        Assert.Equal(0, (await service.MarkConversationReadAsync(fixture.Receiver, fixture.Sender)).MarkedCount);
+        Assert.Equal(0, (await service.MarkConversationReadAsync(fixture.Receiver, fixture.SecondProfessor)).MarkedCount);
         Assert.Equal(1, await service.GetUnreadMessagesCountAsync(fixture.Receiver));
 
         var states = await db.Messages.AsNoTracking().ToDictionaryAsync(message => message.Id, message => message.IsRead);
@@ -38,21 +45,25 @@ public sealed class MessagingSqlTests(Gob12SqlFixture fixture) : IClassFixture<G
     }
 
     [Fact]
-    public async Task SearchChatContacts_MatchesAccentsOnSqlServer()
+    public async Task SearchChatContacts_MatchesAccentsWithinTheAssignedCareerOnSqlServer()
     {
         await using var db = fixture.Open();
-        var user = await db.Users.SingleAsync(item => item.Id == fixture.OtherReceiver);
-        user.FirstName = "Juan";
-        user.LastName = "Pérez";
+        var matches = await db.Users.Where(user =>
+            user.Id == fixture.SecondProfessor || user.Id == fixture.OtherReceiver).ToListAsync();
+        foreach (var user in matches)
+        {
+            user.FirstName = "Juan";
+            user.LastName = "Pérez";
+        }
         await db.SaveChangesAsync();
         var service = new MessagingService(db, new UnitOfWork(db), NullLogger<MessagingService>.Instance);
 
-        var contacts = await service.SearchChatContactsAsync(fixture.Sender, "JUAN PEREZ", 1);
-        Assert.Equal(user.Id, Assert.Single(contacts).UserId);
+        var contacts = await service.SearchChatContactsAsync(fixture.Receiver, "JUAN PEREZ", 5);
+        Assert.Equal(fixture.SecondProfessor, Assert.Single(contacts).UserId);
     }
 }
 
-public sealed class MessagingSqlCommandTests
+public sealed class MessagingSqlTestsForGeneratedCommands
 {
     [Fact]
     public async Task SearchChatContacts_TranslatesDirectoryRankingAndConversationProjection()
@@ -69,6 +80,10 @@ public sealed class MessagingSqlCommandTests
         string sql = Assert.IsType<string>(command.Sql);
         Assert.Contains("COLLATE Latin1_General_100_CI_AI", sql);
         Assert.Contains("[UserCareers]", sql);
+        Assert.Contains("[Careers]", sql);
+        Assert.Contains("[JobApplications]", sql);
+        Assert.Contains("[ApplicantId]", sql);
+        Assert.Contains("[EmployerId]", sql);
         Assert.Contains("[IsPublicProfile]", sql);
         Assert.Contains("[Messages]", sql);
         Assert.Contains("ORDER BY", sql);

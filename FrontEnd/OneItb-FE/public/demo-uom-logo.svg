@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-labelledby="title">
+  <title id="title">UOM &#183; ITB Empleador</title>
+  <defs>
+    <linearGradient id="steel" x2="0%" y2="100%">
+      <stop stop-color="#f1f5f9"/>
+      <stop offset="1" stop-color="#8ea7bf"/>
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="30" fill="#081c32"/>
+  <path d="M96 20 154 38v52c0 36-24 62-58 79-34-17-58-43-58-79V38Z" fill="#143b60" stroke="url(#steel)" stroke-width="5"/>
+  <path d="M74 56h44m-34-7v14m24-14v14M55 112h82" fill="none" stroke="#9db7d0" stroke-width="2.5" stroke-linecap="round"/>
+  <text x="96" y="99" text-anchor="middle" fill="#f8fafc" font-family="Arial,sans-serif" font-size="35" font-weight="bold">UOM</text>
+  <text x="96" y="129" text-anchor="middle" fill="#e0edf8" font-family="Arial,sans-serif" font-size="9" font-weight="bold">ITB EMPLEADOR</text>
+</svg>

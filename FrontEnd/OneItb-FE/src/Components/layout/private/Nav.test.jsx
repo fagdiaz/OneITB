@@ -12,7 +12,7 @@ const authState = vi.hoisted(() => ({
     sessionVersion: 1,
   },
 }));
-const layoutState = vi.hoisted(() => ({ visibleCount: 3, unreadMessagesCount: 3 }));
+const layoutState = vi.hoisted(() => ({ visibleCount: 3, unreadMessagesCount: 3, assignedTickets: [] }));
 const refetchUnreadMessages = vi.hoisted(() => vi.fn().mockResolvedValue({}));
 
 vi.mock('../../../hooks/useAuth', () => ({ default: () => authState.value }));
@@ -21,6 +21,11 @@ vi.mock('../../../context/ThemeContext', () => ({
 }));
 vi.mock('../../notifications/NotificationBell', () => ({
   NotificationBell: () => <button type="button">Notificaciones</button>,
+}));
+vi.mock('../../support/SupportTicketModal', () => ({
+  SupportTicketModal: ({ initialTab, initialTicketId }) => (
+    <output aria-label="Destino de soporte">{initialTab} {initialTicketId}</output>
+  ),
 }));
 vi.mock('./useProgressiveNavigation', () => ({
   useProgressiveNavigation: () => ({
@@ -42,6 +47,9 @@ vi.mock('@apollo/client', async (importOriginal) => {
       if (operationName === 'UnreadMessagesCount') {
         return { data: { unreadMessagesCount: layoutState.unreadMessagesCount }, refetch: refetchUnreadMessages };
       }
+      if (operationName === 'AssignedSupportTicketSummaries') {
+        return { data: { assignedSupportTickets: layoutState.assignedTickets } };
+      }
       return { data: undefined };
     }),
     useSubscription: vi.fn(() => ({ data: undefined })),
@@ -58,7 +66,33 @@ describe('Nav', () => {
     };
     layoutState.visibleCount = 3;
     layoutState.unreadMessagesCount = 3;
+    layoutState.assignedTickets = [];
     refetchUnreadMessages.mockClear();
+  });
+
+  it('badges open assigned tickets and opens the first case from the user menu', () => {
+    authState.value.auth.role = 'Profesor';
+    layoutState.assignedTickets = [
+      { id: 'closed', status: 'Approved' },
+      { id: 'open', status: 'InProgress' },
+    ];
+    render(<MemoryRouter initialEntries={['/feed']}><Nav /></MemoryRouter>);
+    const avatar = screen.getByRole('button', { name: 'Menú de usuario' });
+    expect(avatar).toHaveAccessibleDescription('1 ticket derivado abierto');
+    fireEvent.click(avatar);
+    const support = screen.getByRole('button', { name: 'Soporte / Tickets' });
+    expect(support).toHaveAccessibleDescription('1 ticket derivado abierto');
+    fireEvent.click(support);
+    expect(screen.getByLabelText('Destino de soporte')).toHaveTextContent('assigned open');
+  });
+
+  it('opens the exact assigned case from a notification deep link', () => {
+    authState.value.auth.role = 'Profesor';
+    const ticketId = '00000000-0000-0000-0000-000000000001';
+    render(<MemoryRouter initialEntries={[
+      `/profile?supportTicket=${ticketId}&supportTab=assigned`,
+    ]}><Nav /></MemoryRouter>);
+    expect(screen.getByLabelText('Destino de soporte')).toHaveTextContent(`assigned ${ticketId}`);
   });
 
   it('shows every Student destination directly when it fits', () => {
@@ -66,7 +100,7 @@ describe('Nav', () => {
 
     expect(screen.getByRole('link', { name: /Mensajes/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Académico' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Empleos' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ofertas laborales' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /más opciones de navegación/i })).not.toBeInTheDocument();
     const messages = screen.getByRole('link', { name: 'Mensajes' });
     expect(messages).toHaveAccessibleDescription('3 mensajes sin leer');
@@ -100,24 +134,36 @@ describe('Nav', () => {
 
     expect(screen.getByRole('link', { name: /Mensajes/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Académico' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Empleos' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ofertas laborales' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Abrir más opciones de navegación' }));
     expect(screen.getByRole('menu')).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Empleos' })).toHaveAttribute('href', '/empleos');
+    expect(screen.getByRole('menuitem', { name: 'Ofertas laborales' })).toHaveAttribute('href', '/empleos');
   });
 
-  it('keeps role-specific destinations in the same descriptor flow', () => {
+  it.each(['Administrador', 'Profesor', 'Moderador'])('exposes the job board in the %s header', (role) => {
     authState.value = {
       ...authState.value,
-      auth: { ...authState.value.auth, role: 'Administrador' },
+      auth: { ...authState.value.auth, role },
     };
-    layoutState.visibleCount = 3;
+    layoutState.visibleCount = 1;
     render(<MemoryRouter initialEntries={['/feed']}><Nav /></MemoryRouter>);
 
     fireEvent.click(screen.getByRole('button', { name: 'Abrir más opciones de navegación' }));
-    expect(screen.getByRole('menuitem', { name: 'Postulaciones' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Admin' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Ofertas laborales' })).toHaveAttribute('href', '/empleos');
+    if (role === 'Administrador') expect(screen.getByRole('menuitem', { name: 'Admin' })).toBeInTheDocument();
+    if (role === 'Moderador') expect(screen.getByRole('menuitem', { name: 'Moderación' })).toBeInTheDocument();
+  });
+
+  it('links employers to the job board and loads the public logo', () => {
+    authState.value = {
+      ...authState.value,
+      auth: { ...authState.value.auth, role: 'Empleador', avatarUrl: '/demo-uom-logo.svg' },
+    };
+    render(<MemoryRouter initialEntries={['/feed']}><Nav /></MemoryRouter>);
+
+    expect(screen.getByRole('link', { name: 'Ofertas laborales' })).toHaveAttribute('href', '/empleos');
+    expect(document.querySelector('img[src="/demo-uom-logo.svg"]')).toBeInTheDocument();
   });
 
   it('closes with Escape and restores focus to the overflow trigger', () => {

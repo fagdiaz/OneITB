@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
   UserAvatar,
@@ -71,9 +71,22 @@ describe('UserAvatar Component and Helpers', () => {
       expect(container.firstChild).toBeNull();
     });
 
-    it('renders badge icons when user has badges', () => {
-      render(<ParticipationBadges user={{ totalPosts: 15 }} />);
-      expect(screen.getByTitle('Publicador · Rango Plata')).toBeInTheDocument();
+    it.each([false, true])('renders only the earned badge with an accessible tooltip (compact: %s)', (compact) => {
+      render(<ParticipationBadges user={{ totalPosts: 15, totalComments: 2 }} compact={compact} />);
+      const badge = screen.getByRole('img', { name: 'Publicador · Rango Plata' });
+      expect(screen.getAllByRole('img')).toEqual([badge]);
+      expect(badge).toHaveAttribute('data-tier', 'silver');
+      expect(badge).not.toHaveClass('rounded-full');
+      expect(badge.querySelector('i').style.getPropertyValue('--badge-light')).toBe('#64748B');
+
+      fireEvent.mouseEnter(badge);
+      expect(screen.getByRole('tooltip')).toHaveTextContent('Publicador · Rango Plata');
+      fireEvent.mouseLeave(badge);
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+      act(() => badge.focus());
+      expect(screen.getByRole('tooltip')).toBeVisible();
+      fireEvent.keyDown(badge, { key: 'Escape' });
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
     });
   });
 

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { resolveRootAvatarPath } from '../../utils/avatarAssetPath';
 import { apiBaseUrl } from '../../utils/uploadFile';
 
 // URL de avatar -> valida el formato y resuelve la ruta relativa -> src de imagen
@@ -12,7 +13,7 @@ const resolveAvatarUrl = (value) => {
   } catch {
     return null;
   }
-  return url.startsWith('/') && !url.startsWith('//') ? `${apiBaseUrl}${url}` : url;
+  return url.startsWith('/') && !url.startsWith('//') ? resolveRootAvatarPath(url, apiBaseUrl) : url;
 };
 
 // Identidad y URL -> reinicia la carga si cambia cualquiera -> avatar del contacto

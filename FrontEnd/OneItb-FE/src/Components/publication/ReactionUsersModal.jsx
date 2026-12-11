@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { resolveRootAvatarPath } from '../../utils/avatarAssetPath';
 import { useQuery } from '@apollo/client';
 import { Link } from 'react-router-dom';
 import { GET_INQUIRY_REACTION_USERS_PAGE } from '../../data/graphql/queries/inquiries';
@@ -8,7 +9,7 @@ import { apiBaseUrl } from '../../utils/uploadFile';
 const resolveAvatar = (avatarUrl) => {
   if (!avatarUrl) return null;
   if (/^https?:\/\//i.test(avatarUrl) || avatarUrl.startsWith('data:')) return avatarUrl;
-  return avatarUrl.startsWith('/') ? `${apiBaseUrl}${avatarUrl}` : avatarUrl;
+  return avatarUrl.startsWith('/') ? resolveRootAvatarPath(avatarUrl, apiBaseUrl) : avatarUrl;
 };
 
 // Usuario -> combina iniciales de nombre y apellido en mayúscula o '?' -> string

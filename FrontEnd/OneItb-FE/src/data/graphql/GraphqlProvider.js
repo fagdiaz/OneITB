@@ -352,7 +352,7 @@ const createApolloClient = () => new ApolloClient({
             merge: replaceIncoming,
           },
           jobOffers: {
-            keyArgs: ['onlyActive', 'where'],
+            keyArgs: ['onlyActive', 'where', 'careerIds'],
             merge: replaceIncoming,
           },
           myJobOffers: {

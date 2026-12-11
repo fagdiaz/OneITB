@@ -322,12 +322,13 @@ public sealed class UserGraphQlPrivacyHardeningTests
     }
 
     [Fact]
-    public async Task ProfileAndChatSearch_RankStudentsBeforeLimit_AndMaskPrivateDirectoryData()
+    public async Task ProfileAndChatSearch_ApplyCareerScopeBeforeLimit_AndMaskPrivateDirectoryData()
     {
         await using ServiceProvider provider = BuildProvider($"oneitb-directory-{Guid.NewGuid():N}");
         SeedContext seeded = await SeedGraphAsync(provider);
         Guid peerId = Guid.NewGuid();
         Guid exactId = Guid.NewGuid();
+        Guid publicPeerId = Guid.NewGuid();
         using (IServiceScope scope = provider.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<OneItbContext>();
@@ -347,9 +348,12 @@ public sealed class UserGraphQlPrivacyHardeningTests
             AddStudent(peerId, "Zara Juan", "Pérez", "priv-prefix@itbeltran.com.ar", false);
             db.UserCareers.Add(new UserCareer { UserId = peerId, CareerId = 1 });
             AddStudent(exactId, "Juan", "Pérez", "juan-test@itbeltran.com.ar", true);
-            AddStudent(Guid.NewGuid(), "Ariel", "Pérez", "ariel-test@itbeltran.com.ar", true);
+            db.UserCareers.Add(new UserCareer { UserId = exactId, CareerId = 1 });
+            AddStudent(publicPeerId, "Ariel", "Pérez", "ariel-test@itbeltran.com.ar", true);
+            db.UserCareers.Add(new UserCareer { UserId = publicPeerId, CareerId = 1 });
             Guid inactiveId = Guid.NewGuid();
             AddStudent(inactiveId, "Juan", "Pérez", "inactive-test@itbeltran.com.ar", true, false);
+            db.UserCareers.Add(new UserCareer { UserId = inactiveId, CareerId = 1 });
             db.Messages.Add(new Message { SenderId = inactiveId, ReceiverId = seeded.ViewerStudentId, Content = "Oculto" });
             for (int index = 0; index < 52; index++)
             {
@@ -374,7 +378,7 @@ public sealed class UserGraphQlPrivacyHardeningTests
         {
             ("jUaN   pÉrEz", new[] { exactId, peerId }),
             ("ju pé", new[] { exactId, peerId }),
-            ("pérez", Array.Empty<Guid>()), // A private career cannot boost the target's rank.
+            ("pérez", new[] { publicPeerId, exactId }), // A private career cannot boost the target's rank.
             ("juan-test", new[] { exactId }),
             ("priv-prefix", Array.Empty<Guid>())
         })
@@ -385,16 +389,8 @@ public sealed class UserGraphQlPrivacyHardeningTests
             JsonElement data = doc.RootElement.GetProperty("data");
             JsonElement[] profiles = data.GetProperty("searchPublicProfiles").EnumerateArray().ToArray();
             JsonElement[] contacts = data.GetProperty("searchChatContacts").EnumerateArray().ToArray();
-            int count = term == "pérez" ? 2 : expected.Length;
-            Assert.Equal(count, profiles.Length);
-            Assert.Equal(count, contacts.Length);
-            Assert.Equal(expected, profiles.Take(expected.Length).Select(profile => profile.GetProperty("id").GetGuid()));
-            Assert.Equal(expected, contacts.Take(expected.Length).Select(contact => contact.GetProperty("userId").GetGuid()));
-            if (term == "pérez")
-            {
-                Assert.DoesNotContain(profiles, profile => profile.GetProperty("id").GetGuid() == peerId);
-                Assert.DoesNotContain(contacts, contact => contact.GetProperty("userId").GetGuid() == peerId);
-            }
+            Assert.Equal(expected, profiles.Select(profile => profile.GetProperty("id").GetGuid()));
+            Assert.Equal(expected, contacts.Select(contact => contact.GetProperty("userId").GetGuid()));
             foreach (var profile in profiles.Where(profile => profile.GetProperty("id").GetGuid() == peerId))
             {
                 Assert.False(profile.GetProperty("canViewSensitiveProfile").GetBoolean());
@@ -407,8 +403,109 @@ public sealed class UserGraphQlPrivacyHardeningTests
         Assert.Equal(53, countDoc.RootElement.GetProperty("data").GetProperty("unreadMessagesCount").GetInt32());
 
         using JsonDocument denied = await ExecuteJsonAsync(provider, executor,
-            """{ searchChatContacts(searchTerm: "Pérez", first: 1) { userId } unreadMessagesCount }""");
+            """{ searchPublicProfiles(searchTerm: "Pérez", first: 1) { id } searchChatContacts(searchTerm: "Pérez", first: 1) { userId } unreadMessagesCount }""");
         AssertHasErrors(denied);
+        Assert.Equal(3, denied.RootElement.GetProperty("errors").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task AcademicDirectoryAndSends_RequireAnActiveSharedCareer_ExceptExistingStaffThreads()
+    {
+        await using ServiceProvider provider = BuildProvider($"oneitb-academic-directory-{Guid.NewGuid():N}");
+        SeedContext seed = await SeedGraphAsync(provider);
+        using IServiceScope scope = provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<OneItbContext>();
+        var executor = await GetExecutorAsync(provider);
+        db.Careers.AddRange(
+            new Career { Id = 2, Name = "Ciencia de Datos", Code = "CD", IsActive = true },
+            new Career { Id = 3, Name = "Redes", Code = "RED", IsActive = true });
+        db.UserCareers.Add(new UserCareer { UserId = seed.ViewerStudentId, CareerId = 2 });
+        Guid professor = AddDirectoryUser(db, "Beatriz Alcance", "Profesor", 2);
+        Guid graduate = AddDirectoryUser(db, "Celia Alcance", "Egresado", 2);
+        Guid unrelatedStudent = AddDirectoryUser(db, "Dario Alcance", "Estudiante", 3);
+        Guid unrelatedProfessor = AddDirectoryUser(db, "Elena Alcance", "Profesor", 3);
+        db.Messages.AddRange(
+            new Message { SenderId = unrelatedStudent, ReceiverId = seed.ViewerStudentId, Content = "Hilo anterior" },
+            new Message { SenderId = seed.ModeratorId, ReceiverId = seed.ViewerStudentId, Content = "Soporte" });
+        await db.SaveChangesAsync();
+
+        await AssertDirectoryMatchesAsync(provider, executor, seed.ViewerStudentId, "Estudiante", "Alcance", professor, graduate);
+        await AssertDirectoryMatchesAsync(provider, executor, seed.PrivateAuthorId, "Estudiante", "Alcance");
+        await AssertDirectoryMatchesAsync(provider, executor, seed.ViewerStudentId, "Estudiante", "Publico", seed.PublicAuthorId);
+        await AssertDirectoryMatchesAsync(provider, executor, seed.ViewerStudentId, "Estudiante", "Sistema", seed.ModeratorId);
+        await AssertDirectoryMatchesAsync(provider, executor, professor, "Profesor", "Visor", seed.ViewerStudentId);
+        await AssertDirectoryMatchesAsync(provider, executor, professor, "Profesor", "Dario");
+        await AssertDirectoryMatchesAsync(provider, executor, graduate, "Egresado", "Beatriz", professor);
+        await AssertDirectoryMatchesAsync(provider, executor, seed.AdminId, "Administrador", "Alcance",
+            professor, graduate, unrelatedStudent, unrelatedProfessor);
+        await AssertDirectoryMatchesAsync(provider, executor, seed.ModeratorId, "Moderador", "Alcance",
+            professor, graduate, unrelatedStudent, unrelatedProfessor);
+
+        var student = CreatePrincipal(seed.ViewerStudentId, "Estudiante");
+        foreach (Guid peer in new[] { seed.PublicAuthorId, professor, graduate, seed.ModeratorId })
+        {
+            using var sent = await ExecutePrivateSendAsync(provider, executor, student, peer, "Hola");
+            AssertNoErrors(sent);
+        }
+
+        foreach (Guid peer in new[] { unrelatedStudent, unrelatedProfessor, seed.AdminId })
+        {
+            using var denied = await ExecutePrivateSendAsync(provider, executor, student, peer, "Bloqueado");
+            AssertSingleGraphQlError(denied, "Solo podés iniciar chat con personas de tus carreras activas.");
+        }
+
+        using var adminSend = await ExecutePrivateSendAsync(provider, executor,
+            CreatePrincipal(seed.AdminId, "Administrador"), unrelatedStudent, "Hola");
+        AssertNoErrors(adminSend);
+        using var moderatorSend = await ExecutePrivateSendAsync(provider, executor,
+            CreatePrincipal(seed.ModeratorId, "Moderador"), unrelatedProfessor, "Hola");
+        AssertNoErrors(moderatorSend);
+    }
+
+    [Fact]
+    public async Task EmployerDirectoryAndSends_RequireAnApplicationToAnOwnedOfferOrAnExistingThread()
+    {
+        await using ServiceProvider provider = BuildProvider($"oneitb-employer-directory-{Guid.NewGuid():N}");
+        SeedContext seed = await SeedGraphAsync(provider);
+        using IServiceScope scope = provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<OneItbContext>();
+        var messaging = scope.ServiceProvider.GetRequiredService<IMessagingService>();
+        var executor = await GetExecutorAsync(provider);
+        Guid applicant = AddDirectoryUser(db, "Ana Candidatura", "Egresado", 1);
+        Guid otherApplicant = AddDirectoryUser(db, "Bruno Candidatura", "Estudiante", 1);
+        Guid existingPeer = AddDirectoryUser(db, "Ciro Candidatura", "Estudiante", 1);
+        Guid otherEmployer = AddDirectoryUser(db, "Otra Empresa", "Empleador");
+        Guid otherOffer = Guid.NewGuid();
+        Guid ownOffer = await db.JobOffers.Where(offer => offer.EmployerId == seed.EmployerId)
+            .Select(offer => offer.Id).SingleAsync();
+        db.JobOffers.Add(new JobOffer { Id = otherOffer, EmployerId = otherEmployer });
+        db.JobApplications.AddRange(
+            new JobApplication { Id = Guid.NewGuid(), JobOfferId = ownOffer, ApplicantId = applicant },
+            new JobApplication { Id = Guid.NewGuid(), JobOfferId = otherOffer, ApplicantId = otherApplicant });
+        db.Messages.Add(new Message { SenderId = existingPeer, ReceiverId = seed.EmployerId, Content = "Hilo anterior" });
+        await db.SaveChangesAsync();
+
+        await AssertDirectoryMatchesAsync(provider, executor, seed.EmployerId, "Empleador", "Candidatura", applicant, existingPeer);
+        Assert.Equal(new[] { applicant, existingPeer }, (await messaging.GetContacts(seed.EmployerId).ToListAsync())
+            .Select(contact => contact.UserId));
+
+        var employer = CreatePrincipal(seed.EmployerId, "Empleador");
+        foreach (Guid peer in new[] { applicant, existingPeer })
+        {
+            using var sent = await ExecutePrivateSendAsync(provider, executor, employer, peer, "Hola");
+            AssertNoErrors(sent);
+        }
+
+        foreach (Guid peer in new[] { otherApplicant, seed.PublicAuthorId })
+        {
+            using var denied = await ExecutePrivateSendAsync(provider, executor, employer, peer, "Bloqueado");
+            AssertSingleGraphQlError(denied, "Solo podés iniciar chat con postulantes de tus ofertas laborales.");
+        }
+
+        var legacyDenied = await Assert.ThrowsAsync<ArgumentException>(() =>
+            messaging.SendMessageAsync(seed.EmployerId, otherApplicant, "Bloqueado"));
+        Assert.Equal("Solo podés iniciar chat con postulantes de tus ofertas laborales.", legacyDenied.Message);
+        Assert.False(await db.Messages.AnyAsync(message => message.Content == "Bloqueado"));
     }
 
     [Fact]
@@ -701,6 +798,16 @@ public sealed class UserGraphQlPrivacyHardeningTests
         await using ServiceProvider provider = BuildProvider($"oneitb-mod-reports-{Guid.NewGuid():N}");
         SeedContext seeded = await SeedGraphAsync(provider);
         IRequestExecutor executor = await GetExecutorAsync(provider);
+        Guid reportedCommentId;
+        using (IServiceScope scope = provider.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OneItbContext>();
+            Comment comment = await db.Comments.SingleAsync(item => item.Content == "Comentario con reporte");
+            comment.UserId = seeded.PublicAuthorId;
+            comment.IsActive = false;
+            reportedCommentId = (await db.CommunityReports.SingleAsync(report => report.CommentId == comment.Id)).Id;
+            await db.SaveChangesAsync();
+        }
 
         const string query = """
             query($first: Int!) {
@@ -711,6 +818,8 @@ public sealed class UserGraphQlPrivacyHardeningTests
                   user {
                     id
                     totalReportsReceived
+                    receivedReportsCount
+                    receivedReportIds { id targetType status }
                   }
                 }
               }
@@ -724,6 +833,8 @@ public sealed class UserGraphQlPrivacyHardeningTests
             .EnumerateArray().Single(i => i.GetProperty("user").GetProperty("id").GetGuid() == seeded.PrivateAuthorId);
         Assert.Equal(0, peerItem.GetProperty("reportCount").GetInt32());
         Assert.Equal(0, peerItem.GetProperty("user").GetProperty("totalReportsReceived").GetInt32());
+        Assert.Equal(0, peerItem.GetProperty("user").GetProperty("receivedReportsCount").GetInt32());
+        Assert.Empty(peerItem.GetProperty("user").GetProperty("receivedReportIds").EnumerateArray());
 
         JsonDocument ownerDoc = await ExecuteJsonAsync(provider, executor, query, CreatePrincipal(seeded.PrivateAuthorId, "Estudiante"), vars);
         AssertNoErrors(ownerDoc);
@@ -737,14 +848,22 @@ public sealed class UserGraphQlPrivacyHardeningTests
         JsonElement modItem = modDoc.RootElement.GetProperty("data").GetProperty("inquiriesPage").GetProperty("items")
             .EnumerateArray().Single(i => i.GetProperty("user").GetProperty("id").GetGuid() == seeded.PrivateAuthorId);
         Assert.Equal(1, modItem.GetProperty("reportCount").GetInt32());
-        Assert.Equal(2, modItem.GetProperty("user").GetProperty("totalReportsReceived").GetInt32());
+        Assert.Equal(1, modItem.GetProperty("user").GetProperty("totalReportsReceived").GetInt32());
+        JsonElement commentAuthor = modDoc.RootElement.GetProperty("data").GetProperty("inquiriesPage").GetProperty("items")
+            .EnumerateArray().Select(item => item.GetProperty("user"))
+            .Single(user => user.GetProperty("id").GetGuid() == seeded.PublicAuthorId);
+        Assert.Equal(1, commentAuthor.GetProperty("receivedReportsCount").GetInt32());
+        JsonElement commentReport = Assert.Single(commentAuthor.GetProperty("receivedReportIds").EnumerateArray());
+        Assert.Equal(reportedCommentId, commentReport.GetProperty("id").GetGuid());
+        Assert.Equal("Comment", commentReport.GetProperty("targetType").GetString());
+        Assert.Equal("Pending", commentReport.GetProperty("status").GetString());
 
         JsonDocument adminDoc = await ExecuteJsonAsync(provider, executor, query, CreatePrincipal(seeded.AdminId, "Administrador"), vars);
         AssertNoErrors(adminDoc);
         JsonElement adminItem = adminDoc.RootElement.GetProperty("data").GetProperty("inquiriesPage").GetProperty("items")
             .EnumerateArray().Single(i => i.GetProperty("user").GetProperty("id").GetGuid() == seeded.PrivateAuthorId);
         Assert.Equal(1, adminItem.GetProperty("reportCount").GetInt32());
-        Assert.Equal(2, adminItem.GetProperty("user").GetProperty("totalReportsReceived").GetInt32());
+        Assert.Equal(1, adminItem.GetProperty("user").GetProperty("totalReportsReceived").GetInt32());
     }
 
     [Fact]
@@ -1210,6 +1329,62 @@ public sealed class UserGraphQlPrivacyHardeningTests
 
         using var anonymous = await ExecuteJsonAsync(provider, executor, chatQuery, variables: variables);
         AssertHasErrors(anonymous);
+    }
+
+    private static Guid AddDirectoryUser(OneItbContext db, string name, string role, int? careerId = null)
+    {
+        Guid id = Guid.NewGuid();
+        string[] parts = name.Split(' ', 2);
+        db.Users.Add(new User
+        {
+            Id = id, FirstName = parts[0], LastName = parts[1], Role = role,
+            IsActive = true, IsPublicProfile = true
+        });
+        db.Accounts.Add(new Account { Id = id, Email = $"{id:N}@itbeltran.com.ar", PasswordHash = ValidBcryptHash });
+        if (careerId.HasValue)
+            db.UserCareers.Add(new UserCareer { UserId = id, CareerId = careerId.Value });
+        return id;
+    }
+
+    private static async Task AssertDirectoryMatchesAsync(
+        ServiceProvider provider, IRequestExecutor executor, Guid viewer, string role, string term, params Guid[] expected)
+    {
+        const string query = """
+            query($term: String!) {
+              searchPublicProfiles(searchTerm: $term, first: 10) { id }
+              searchChatContacts(searchTerm: $term, first: 10) { userId }
+            }
+            """;
+        using JsonDocument doc = await ExecuteJsonAsync(provider, executor, query, CreatePrincipal(viewer, role),
+            new Dictionary<string, object?> { ["term"] = term });
+        AssertNoErrors(doc);
+        JsonElement data = doc.RootElement.GetProperty("data");
+        Assert.Equal(expected, data.GetProperty("searchPublicProfiles").EnumerateArray()
+            .Select(profile => profile.GetProperty("id").GetGuid()));
+        Assert.Equal(expected, data.GetProperty("searchChatContacts").EnumerateArray()
+            .Select(contact => contact.GetProperty("userId").GetGuid()));
+    }
+
+    private static Task<JsonDocument> ExecutePrivateSendAsync(ServiceProvider provider, IRequestExecutor executor,
+        ClaimsPrincipal sender, Guid receiver, string content) =>
+        ExecuteJsonAsync(provider, executor,
+            """mutation($input: PrivateMessageInput!) { sendPrivateMessage(input: $input) { id } }""", sender,
+            new Dictionary<string, object?>
+            {
+                ["input"] = new Dictionary<string, object?>
+                {
+                    ["receiverId"] = receiver,
+                    ["clientMessageId"] = Guid.NewGuid(),
+                    ["content"] = content,
+                    ["uploadIds"] = Array.Empty<Guid>()
+                }
+            });
+
+    private static void AssertSingleGraphQlError(JsonDocument doc, string message)
+    {
+        AssertHasErrors(doc);
+        Assert.Equal(message, Assert.Single(doc.RootElement.GetProperty("errors").EnumerateArray())
+            .GetProperty("message").GetString());
     }
 
     private static ServiceProvider BuildProvider(string databaseName)

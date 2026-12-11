@@ -211,6 +211,22 @@ namespace Services.Notifications
             return persisted;
         }
 
+        // Cambios y destinatarios -> guarda avisos junto al cambio y luego publica -> estado persistido
+        internal static async Task SaveWithNotificationsAsync(
+            OneItbContext context, INotificationService? publisher, IReadOnlyCollection<Guid> userIds,
+            NotificationType type, string message, string? actionUrl, CancellationToken cancellationToken)
+        {
+            var notifications = await PrepareNotificationsAsync(context, userIds, type, message, actionUrl, cancellationToken);
+            context.Notifications.AddRange(notifications);
+            await context.SaveChangesAsync(cancellationToken);
+
+            if (publisher is not null)
+            {
+                foreach (Notification notification in notifications)
+                    await publisher.PublishCommittedAsync(notification.Id, cancellationToken);
+            }
+        }
+
         // IDs y tipo -> excluye chat y filtra por actividad y preferencias -> avisos nuevos
         internal static async Task<IReadOnlyList<Notification>> PrepareNotificationsAsync(
             OneItbContext context, IReadOnlyCollection<Guid> userIds, NotificationType type,
@@ -219,7 +235,8 @@ namespace Services.Notifications
             if (type == NotificationType.PrivateMessage)
                 return Array.Empty<Notification>();
 
-            string normalizedMessage = RequireText(message, 500, "El mensaje de notificacion");
+            int messageLimit = type == NotificationType.SupportTicket ? 1800 : 500;
+            string normalizedMessage = RequireText(message, messageLimit, "El mensaje de notificacion");
             string? normalizedActionUrl = NormalizeActionUrl(actionUrl);
 
             Guid[] distinctUserIds = userIds

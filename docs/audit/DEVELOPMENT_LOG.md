@@ -19,6 +19,33 @@ antigua; cada nuevo cierre debe incorporarse inmediatamente debajo de este bloqu
   como registro histórico de ramas y pueden mencionar nombres o rutas ya reemplazados.
 
 ---
+## [2026-12-11] - Wave 4 · W4-D académico, perfil y CV de postulaciones
+
+La semilla demo incorpora comisiones con nómina docente y estudiantil. El formulario docente conserva el alcance al guardar, y el historial admite búsqueda y edición de estado, nota y observaciones en la fila. Administración consulta hasta diez estudiantes por página y busca en todo el padrón activo. El editor de perfil ofrece las carreras inscriptas y el ATS presenta un diálogo de reversión y una descarga vectorial A4.
+
+- **Evidencia** · Revisión estática y renderizado de una muestra PDF 1.4 de cuatro páginas. La extracción conservó 115 líneas ordenadas, tildes WinAnsi, viñetas y una palabra de 300 caracteres. Compilación, suites, comprobación en navegador y estabilización quedan a cargo del orquestador.
+
+## [2026-12-11] - Wave 4 · W4-C ciclo de tickets de soporte
+
+En `release/2026-11-19-etapa-final-code-freeze`, los tickets incorporan el estado En proceso, un hilo persistente, una apelación por rechazo y seguimiento de alta prioridad tras cuatro días hábiles. Administración y el profesor asignado gestionan las transiciones. Los avisos incluyen el resultado y abren el ticket en la bandeja correspondiente. La semilla demo incorpora un pendiente con antigüedad suficiente para seguimiento y dos comentarios en la derivación abierta.
+
+- **Archivos principales** · `OneItbContext.cs`, `SupportTicket.cs`, `SupportTicketComment.cs`, `SupportTicketService.cs`, `EnterpriseDemoSeeder.cs`, `Query.cs`, `Mutation.cs`, `SupportTicketModal.jsx`, `SupportTicketThread.jsx`, `TicketManagement.jsx`, `Nav.jsx` y `NotificationBell.jsx`.
+- **Evidencia** · Revisión estática de JS, JSX, documentos GraphQL y diferencias. La generación de la migración EF, la compilación, las suites, la comprobación en navegador y la estabilización quedan pendientes para el orquestador.
+
+## [2026-12-11] - Wave 4 · W4-B moderación
+
+En `release/2026-11-19-etapa-final-code-freeze`, Reportes prioriza el comentario señalado, guarda la desactivación y la resolución juntas y permite reevaluar decisiones desde Historial. Auditoría abre el contenido exacto con su actor e ID. Usuarios atribuye cada reporte al autor de su objetivo y enlaza los IDs a la revisión.
+
+- **Archivos principales** · `ModerationManagement.jsx`, `PublicationManagement.jsx`, `ModerationAuditManagement.jsx`, `UserManagement.jsx`, `ModerationDashboard.jsx`, `Query.cs`, `Mutation.cs`, `ModerationService.cs` y `GraphQLMetricsDataLoaders.cs`.
+- **Evidencia** · Análisis sintáctico de JS, JSX y documentos GraphQL, revisión de contratos y `git diff --check`. El orquestador conserva la validación de compilación, suites y runtime. El modelo vigente admite reportes de publicaciones y comentarios.
+
+## [2026-12-11] - Wave 4 · W4-A frontend
+
+En `release/2026-11-19-etapa-final-code-freeze`, los listados de publicaciones y comentarios pasan al buscador paginado del servidor con recuperación ante errores de Apollo. Administración y Moderación incorporan la gestión de ofertas. El encabezado, el muro por carrera y el perfil de empleador enlazan a la cartelera. Moderador puede postularse y cambiar la vigencia de ofertas según los permisos vigentes.
+
+- **Archivos principales** · `PublicationManagement.jsx`, `CommentManagement.jsx`, `EmployerOfferManagement.jsx`, `AdminDashboard.jsx`, `ModerationDashboard.jsx`, `Nav.jsx`, `navigationItems.js`, `Feed.jsx`, `JobBoard.jsx`, `UserProfile.tsx`, `jobs.js` y `GraphqlProvider.js`.
+- **Evidencia** · Análisis sintáctico de JS, JSX, TSX y documentos GraphQL, revisión de firmas de resolvers y `git diff --check`. Builds y suites omitidos por instrucción de la tarea. Queda pendiente la validación en navegador con el backend activo.
+
 ## [2026-12-11] - Pass 1B · Pulido predefensa de portada y Bloque 2
 
 En `release/2026-11-19-etapa-final-code-freeze` se completó el selector público de tema y se ajustaron la portada y los enlaces institucionales. El Bloque 2 incorporó edición y cierre de ofertas propias con acceso al CV recibido y al perfil según su privacidad. Se corrigieron los borradores y enlaces docentes, la recuperación de errores de reportes y el estado del modal de usuarios. El panel de administración permite gestionar carreras y reactivar materias de carreras activas.

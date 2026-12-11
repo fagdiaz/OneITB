@@ -34,6 +34,14 @@ it('permite crear y editar una carrera desde el catálogo', async () => {
   fireEvent.change(screen.getByLabelText('Código'), { target: { value: career.code } });
   fireEvent.click(screen.getByRole('button', { name: 'Guardar carrera' }));
   expect(await screen.findByText(career.name)).toBeVisible();
+  const search = screen.getByRole('searchbox', { name: 'Buscar carreras' });
+  for (const value of ['PROGRAMACION', 'prg', '2']) {
+    fireEvent.change(search, { target: { value } });
+    expect(screen.getByTitle(String(career.id))).toBeVisible();
+  }
+  fireEvent.change(search, { target: { value: 'sin coincidencias' } });
+  expect(screen.queryByText(career.name)).not.toBeInTheDocument();
+  fireEvent.change(search, { target: { value: '' } });
 
   fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
   const form = within(screen.getByRole('form', { name: 'Editar carrera' }));

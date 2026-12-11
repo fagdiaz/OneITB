@@ -1,6 +1,7 @@
 using GreenDonut;
 using Microsoft.EntityFrameworkCore;
 using OneItb.Data;
+using OneITB.Core.Services.Interfaces;
 
 namespace OneItb.GraphQL.Infrastructure
 {
@@ -158,7 +159,7 @@ namespace OneItb.GraphQL.Infrastructure
             _dbContextFactory = dbContextFactory;
         }
 
-        // keys -> cuenta CommunityReports por Inquiry.UserId sin filtros globales -> conteo por usuario
+        // Usuarios -> cuenta reportes por autor del objetivo, incluidos inactivos -> total por usuario
         protected override Task<IReadOnlyDictionary<Guid, int>> LoadBatchAsync(
             IReadOnlyList<Guid> keys,
             CancellationToken cancellationToken)
@@ -166,10 +167,66 @@ namespace OneItb.GraphQL.Infrastructure
             return MetricBatchLoader.LoadByUserAsync(
                 _dbContextFactory,
                 keys,
-                context => context.CommunityReports
-                    .IgnoreQueryFilters()
-                    .Select(report => report.Inquiry.UserId),
+                context => ReceivedReportsQuery.ForTargetAuthors(context).Select(report => report.UserId),
                 cancellationToken);
+        }
+    }
+
+    public sealed class UserReceivedReportIdsDataLoader : BatchDataLoader<Guid, IReadOnlyList<ReceivedReportSummary>>
+    {
+        private readonly IDbContextFactory<OneItbContext> _dbContextFactory;
+
+        public UserReceivedReportIdsDataLoader(
+            IBatchScheduler batchScheduler, IDbContextFactory<OneItbContext> dbContextFactory,
+            DataLoaderOptions? options = null)
+            : base(batchScheduler, options ?? new DataLoaderOptions())
+        {
+            _dbContextFactory = dbContextFactory;
+        }
+
+        // Usuarios -> recupera IDs y estados en lote -> reportes recibidos por autor
+        protected override async Task<IReadOnlyDictionary<Guid, IReadOnlyList<ReceivedReportSummary>>> LoadBatchAsync(
+            IReadOnlyList<Guid> keys, CancellationToken cancellationToken)
+        {
+            await using OneItbContext context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+            var reports = await ReceivedReportsQuery.ForTargetAuthors(context)
+                .Where(report => keys.Contains(report.UserId))
+                .OrderByDescending(report => report.CreatedAt)
+                .ThenByDescending(report => report.Id)
+                .ToListAsync(cancellationToken);
+            var byUser = reports.ToLookup(report => report.UserId);
+            return keys.ToDictionary<Guid, Guid, IReadOnlyList<ReceivedReportSummary>>(
+                userId => userId,
+                userId => byUser[userId]
+                    .Select(report => new ReceivedReportSummary(
+                        report.Id, report.CommentId.HasValue ? "Comment" : "Publication", report.Status, report.CreatedAt))
+                    .ToArray());
+        }
+    }
+
+    internal static class ReceivedReportsQuery
+    {
+        internal sealed class TargetAuthorReport
+        {
+            public Guid UserId { get; init; }
+            public Guid Id { get; init; }
+            public Guid? CommentId { get; init; }
+            public required string Status { get; init; }
+            public DateTime CreatedAt { get; init; }
+        }
+
+        // Reporte -> asigna el autor del comentario o de la publicación directa -> fila por objetivo
+        internal static IQueryable<TargetAuthorReport> ForTargetAuthors(OneItbContext context)
+        {
+            return context.CommunityReports.IgnoreQueryFilters().AsNoTracking()
+                .Select(report => new TargetAuthorReport
+                {
+                    UserId = report.CommentId.HasValue ? report.Comment!.UserId : report.Inquiry.UserId,
+                    Id = report.Id,
+                    CommentId = report.CommentId,
+                    Status = report.Status,
+                    CreatedAt = report.CreatedAt
+                });
         }
     }
 

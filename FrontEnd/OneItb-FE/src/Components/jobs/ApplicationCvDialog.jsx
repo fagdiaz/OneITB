@@ -3,12 +3,13 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@apollo/client';
 import { APPLICATION_CV, MY_APPLICATION_CV_PREVIEW } from '../../data/graphql/jobs';
 import { useCvAtsPrint } from '../../hooks/useCvAtsPrint';
+import { downloadCvPdf } from '../../utils/cvPdfDownload';
 import { CVATSPrintTemplate } from '../resume/CVATSPrintTemplate';
 
 const actionClass = 'rounded-lg border px-3 py-2 text-sm font-semibold disabled:opacity-50';
 
 // Modal nativo dialog -> gestiona foco/Escape y renderiza contenido -> dialogo CV
-export const JobDialog = ({ title, onClose, busy, children }) => {
+export const JobDialog = ({ title, onClose, busy, compact = false, descriptionId, children }) => {
   const ref = useRef(null);
   const titleId = useId();
   useEffect(() => {
@@ -22,9 +23,9 @@ export const JobDialog = ({ title, onClose, busy, children }) => {
   }, []);
 
   return (
-    <dialog ref={ref} aria-labelledby={titleId}
+    <dialog ref={ref} aria-labelledby={titleId} aria-describedby={descriptionId}
       onCancel={(event) => { event.preventDefault(); if (!busy) onClose(); }}
-      className="m-auto max-h-[92vh] w-[min(96vw,54rem)] overflow-auto rounded-2xl bg-white p-5 text-slate-900 shadow-xl backdrop:bg-slate-950/70 dark:bg-slate-900 dark:text-white">
+      className={`m-auto max-h-[92vh] w-[calc(100%_-_2rem)] overflow-auto rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl backdrop:bg-slate-950/70 backdrop:backdrop-blur-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white ${compact ? 'max-w-md' : 'max-w-[54rem]'}`}>
       <header className="mb-4 flex items-center justify-between gap-3">
         <h2 id={titleId} className="text-xl font-bold">{title}</h2>
         <button type="button" className={actionClass} disabled={busy} onClick={onClose}>Cerrar</button>
@@ -102,12 +103,23 @@ export const CandidateCvDialog = ({ application, onClose, onUpdateStatus, updati
     variables: { applicationId: application.id }, fetchPolicy: 'no-cache', notifyOnNetworkStatusChange: true,
   });
   const [retryError, setRetryError] = useState('');
+  const [downloadError, setDownloadError] = useState('');
   const ref = useRef(null);
   const cv = data?.applicationCv;
   const applicantId = application.applicant?.isActive === false
     ? null
     : application.applicant?.id || application.applicantId;
   const { printCv, isPrinting, printError } = useCvAtsPrint({ contentRef: ref, documentTitle: cv?.name });
+
+  // Descargar CV -> exporta la captura de la postulación -> archivo local o mensaje de error
+  const download = () => {
+    setDownloadError('');
+    try {
+      downloadCvPdf(cv, application.applicant);
+    } catch {
+      setDownloadError('No se pudo descargar el CV. Volvé a intentarlo.');
+    }
+  };
   return (
     <JobDialog title={application.applicant?.fullName || cv?.name || 'Candidatura'} onClose={onClose} busy={updatingStatus}>
       {loading && <p role="status">Cargando el CV enviado…</p>}
@@ -115,8 +127,12 @@ export const CandidateCvDialog = ({ application, onClose, onUpdateStatus, updati
         onClick={() => refetch().catch(() => setRetryError('El CV sigue sin estar disponible.'))}>Reintentar</button></p>}
       {!loading && !error && data?.applicationCv === null && <p>Esta postulación no incluyó un CV guardado</p>}
       {!loading && !error && cv && <>
-        <button className={actionClass} disabled={isPrinting} onClick={printCv}>Imprimir CV</button>
+        <div className="mb-4 flex flex-wrap gap-2">
+          <button type="button" className={actionClass} disabled={isPrinting} onClick={printCv}>Imprimir CV</button>
+          <button type="button" className={actionClass} onClick={download}>Descargar CV</button>
+        </div>
         {printError && <p role="alert">{printError}</p>}
+        {downloadError && <p role="alert">{downloadError}</p>}
         <CVATSPrintTemplate ref={ref} data={toPrintData(cv)} />
       </>}
       <footer className="mt-4 flex flex-wrap gap-3">
@@ -125,8 +141,16 @@ export const CandidateCvDialog = ({ application, onClose, onUpdateStatus, updati
             Ver perfil del postulante
           </Link>
         )}
-        <button className={actionClass} disabled={updatingStatus} onClick={() => onUpdateStatus(application.id, 'REVIEWED')}>Marcar revisado</button>
-        <button className={actionClass} disabled={updatingStatus} onClick={() => onUpdateStatus(application.id, 'REJECTED')}>Rechazar</button>
+        <button type="button" className={actionClass} disabled={updatingStatus}
+          aria-pressed={application.status === 'REVIEWED'}
+          onClick={() => onUpdateStatus(application, 'REVIEWED')}>
+          {application.status === 'REVIEWED' ? 'Revisado' : 'Marcar revisado'}
+        </button>
+        <button type="button" className={actionClass} disabled={updatingStatus}
+          aria-pressed={application.status === 'REJECTED'}
+          onClick={() => onUpdateStatus(application, 'REJECTED')}>
+          {application.status === 'REJECTED' ? 'Rechazado' : 'Rechazar'}
+        </button>
       </footer>
     </JobDialog>
   );

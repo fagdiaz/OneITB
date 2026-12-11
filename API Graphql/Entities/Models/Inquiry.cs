@@ -36,6 +36,11 @@ namespace OneItb.Entities.Models
         public DateTime? UpdatedAt { get; set; }
         public bool IsActive { get; set; } = true;
         public bool IsHiddenByModerator { get; set; }
+        public string? AppealStatus { get; set; }
+        public string? AppealReason { get; set; }
+        public int AppealCount { get; set; }
+        public string? ModeratorAppealMessage { get; set; }
+        public bool CanAuthorEdit { get; set; }
         public bool PreferAttachmentCover { get; set; }
         public Guid UserId { get; set; }
         public int SubjectId { get; set; }

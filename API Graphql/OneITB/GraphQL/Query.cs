@@ -20,6 +20,7 @@ using Services.Social;
 using Services.Academic;
 using Services.Notifications;
 using Services.Jobs;
+using Services.Support;
 using Services.Users;
 using OneITB.GraphQL.Messaging;
 
@@ -27,11 +28,11 @@ namespace GraphQL.GraphQL
 {
     public class Query
     {
-        [Authorize(Roles = new[] { "Administrador" })]
+        [Authorize(Roles = new[] { "Administrador", "Moderador" })]
         [UseProjection]
         public IQueryable<User> GetUsers([Service] IUsersService usersService)
         {
-            return usersService.GetAllAsync();
+            return usersService.GetAllAsync().AsNoTracking();
         }
 
         // NameIdentifier -> busca al usuario activo por ID y carga cuenta, carreras y CV -> User
@@ -269,6 +270,24 @@ namespace GraphQL.GraphQL
                         cancellationToken)
                 : 0;
 
+            EmployerProfileSummary? employer = null;
+            if (user.Role == "Empleador")
+            {
+                string? companyName = await context.EmployerRequests.AsNoTracking()
+                    .Where(request => request.ProvisionedUserId == userId && request.Status == EmployerRequestStatus.Approved)
+                    .Select(request => request.CompanyName)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                var offerCounts = canViewSensitiveProfile
+                    ? await context.JobOffers.AsNoTracking()
+                        .Where(offer => offer.EmployerId == userId)
+                        .GroupBy(offer => offer.EmployerId)
+                        .Select(group => new { Published = group.Count(), Active = group.Count(offer => offer.IsActive) })
+                        .SingleOrDefaultAsync(cancellationToken)
+                    : null;
+                employer = new EmployerProfileSummary(companyName, offerCounts?.Published ?? 0, offerCounts?.Active ?? 0);
+            }
+
             return new PublicProfileSummary(
                 user.Id,
                 user.FirstName,
@@ -300,11 +319,13 @@ namespace GraphQL.GraphQL
                 canViewSensitiveProfile ? totalPublications : 0,
                 canViewSensitiveProfile ? totalComments : 0)
             {
-                VisibleLikesReceived = visibleLikesReceived
+                VisibleLikesReceived = visibleLikesReceived,
+                Employer = employer
             };
         }
 
-        // Término y actor -> ordena coincidencias y enmascara carreras privadas -> hasta 10 perfiles
+        // Actor autenticado y término -> acota el directorio y enmascara datos privados -> perfiles
+        [Authorize]
         public async Task<IReadOnlyList<PublicProfileSearchResult>> SearchPublicProfiles(
             string? searchTerm,
             int first,
@@ -313,7 +334,10 @@ namespace GraphQL.GraphQL
             CancellationToken cancellationToken)
         {
             int take = Math.Clamp(first, 1, 10);
-            Guid? viewerId = TryGetAuthenticatedUserId(httpContextAccessor);
+            Guid viewerId = GetAuthenticatedUserId(httpContextAccessor);
+            string? viewerRole = await GetActiveViewerRoleAsync(context, viewerId, cancellationToken);
+            if (viewerRole is null)
+                return Array.Empty<PublicProfileSearchResult>();
 
             List<User> users = await UserDirectorySearch.Search(context, searchTerm, viewerId)
                 .Include(user => user.UserCareers)
@@ -321,10 +345,6 @@ namespace GraphQL.GraphQL
                 .Take(take)
                 .AsSplitQuery()
                 .ToListAsync(cancellationToken);
-
-            string? viewerRole = users.Count == 0
-                ? null
-                : await GetActiveViewerRoleAsync(context, viewerId, cancellationToken);
 
             return users
                 .Select(user =>
@@ -357,11 +377,190 @@ namespace GraphQL.GraphQL
             return moderationService.GetCommunityReports();
         }
 
+        // Moderación -> aplica búsqueda y alcance del rol -> página de publicaciones por reportes
+        [Authorize(Roles = new[] { "Administrador", "Moderador" })]
+        [UsePaging(MaxPageSize = 25, IncludeTotalCount = true)]
+        public IQueryable<Inquiry> GetModerationInquiries(
+            bool? visible, string? searchTerm,
+            [Service] IModerationService moderationService, [Service] IHttpContextAccessor http) =>
+            moderationService.GetModerationInquiries(visible, searchTerm,
+                GetAuthenticatedUserId(http), GetAuthenticatedRole(http) == "Moderador");
+
+        // Moderación -> aplica búsqueda y alcance del rol -> página de comentarios por reportes
+        [Authorize(Roles = new[] { "Administrador", "Moderador" })]
+        [UsePaging(MaxPageSize = 25, IncludeTotalCount = true)]
+        public IQueryable<Comment> GetModerationComments(
+            bool? visible, string? searchTerm,
+            [Service] IModerationService moderationService, [Service] IHttpContextAccessor http) =>
+            moderationService.GetModerationComments(visible, searchTerm,
+                GetAuthenticatedUserId(http), GetAuthenticatedRole(http) == "Moderador");
+
+        // Publicación seleccionada -> omite filtros de visibilidad -> detalle y comentarios para moderación
+        [Authorize(Roles = new[] { "Administrador", "Moderador" })]
+        public Task<ModerationPublicationDetail?> GetModerationPublication(
+            Guid inquiryId,
+            [Service] OneItbContext context,
+            CancellationToken cancellationToken)
+        {
+            return context.Inquiries
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .Where(inquiry => inquiry.Id == inquiryId)
+                .Select(inquiry => new ModerationPublicationDetail(
+                    inquiry.Id,
+                    inquiry.Title,
+                    inquiry.Content,
+                    inquiry.User.FirstName + " " + inquiry.User.LastName,
+                    inquiry.User.AvatarUrl,
+                    inquiry.PublishDate,
+                    inquiry.IsActive,
+                    inquiry.IsHiddenByModerator,
+                    inquiry.Reactions.Count,
+                    inquiry.Comments
+                        .OrderBy(comment => comment.CreatedAt)
+                        .ThenBy(comment => comment.Id)
+                        .Select(comment => new ModerationPublicationComment(
+                            comment.Id, comment.Content, comment.User.FirstName + " " + comment.User.LastName,
+                            comment.User.AvatarUrl, comment.CreatedAt, comment.ParentCommentId,
+                            comment.IsActive, comment.IsHiddenByModerator, comment.Reactions.Count))
+                        .ToList()))
+                .SingleOrDefaultAsync(cancellationToken);
+        }
+
+        // Objetivo de auditoría -> omite filtros para recuperar el texto y sus adjuntos -> detalle
+        [Authorize(Roles = new[] { "Administrador", "Moderador" })]
+        public async Task<ModerationContentDetail?> GetModerationContent(
+            Guid? inquiryId, Guid? commentId, [Service] OneItbContext context,
+            [Service] IHttpContextAccessor http, CancellationToken cancellationToken)
+        {
+            if (commentId.HasValue == inquiryId.HasValue)
+                throw new GraphQLException("Indicá una publicación o un comentario.");
+
+            Guid actorId = GetAuthenticatedUserId(http);
+            bool canModerate = await context.Users.AsNoTracking().AnyAsync(user =>
+                user.Id == actorId && user.IsActive &&
+                (user.Role == "Administrador" || user.Role == "Moderador"), cancellationToken);
+            if (!canModerate)
+                throw new GraphQLException("No tenés permisos para inspeccionar este contenido.");
+
+            if (commentId is Guid selectedCommentId)
+            {
+                return await context.Comments.IgnoreQueryFilters().AsNoTracking()
+                    .Where(comment => comment.Id == selectedCommentId)
+                    .Select(comment => new ModerationContentDetail(
+                        comment.Id, null, comment.Content, comment.User.FirstName + " " + comment.User.LastName,
+                        comment.CreatedAt, comment.IsActive, comment.IsHiddenByModerator, comment.FileUrl,
+                        comment.Attachments.OrderBy(attachment => attachment.SortOrder).ToList()))
+                    .SingleOrDefaultAsync(cancellationToken);
+            }
+
+            return await context.Inquiries.IgnoreQueryFilters().AsNoTracking()
+                .Where(inquiry => inquiry.Id == inquiryId)
+                .Select(inquiry => new ModerationContentDetail(
+                    inquiry.Id, inquiry.Title, inquiry.Content, inquiry.User.FirstName + " " + inquiry.User.LastName,
+                    inquiry.PublishDate, inquiry.IsActive, inquiry.IsHiddenByModerator, inquiry.FileUrl,
+                    inquiry.Attachments.OrderBy(attachment => attachment.SortOrder).ToList()))
+                .SingleOrDefaultAsync(cancellationToken);
+        }
+
         [Authorize(Roles = new[] { "Administrador", "Moderador" })]
         [UseProjection]
         public IQueryable<ModerationAudit> GetModerationAudits(int first, [Service] IModerationService moderationService)
         {
             return moderationService.GetModerationAudits(first);
+        }
+
+        // Moderador o Administrador -> consulta las publicaciones apeladas -> bandeja de moderación
+        [Authorize(Roles = new[] { "Administrador", "Moderador" })]
+        public async Task<IReadOnlyList<Inquiry>> GetModerationAppeals(
+            [Service] IModerationService moderationService, [Service] IHttpContextAccessor httpContextAccessor,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await moderationService.GetModerationAppealsAsync(
+                    GetAuthenticatedUserId(httpContextAccessor), cancellationToken);
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw new GraphQLException(ex.Message);
+            }
+        }
+
+        // Moderación activa -> recupera comentarios apelados -> bandeja de moderación
+        [Authorize(Roles = new[] { "Administrador", "Moderador" })]
+        public Task<IReadOnlyList<Comment>> GetModerationCommentAppeals(
+            [Service] IModerationService moderationService, [Service] IHttpContextAccessor httpContextAccessor,
+            CancellationToken cancellationToken) =>
+            ReadWorkflowAsync(() => moderationService.GetModerationCommentAppealsAsync(
+                GetAuthenticatedUserId(httpContextAccessor), cancellationToken));
+
+        // Autor autenticado y publicación -> busca sus comentarios desactivados -> apelaciones propias
+        [Authorize]
+        public Task<IReadOnlyList<Comment>> GetMyDeactivatedComments(
+            Guid inquiryId, [Service] IModerationService moderationService,
+            [Service] IHttpContextAccessor httpContextAccessor, CancellationToken cancellationToken) =>
+            moderationService.GetMyDeactivatedCommentsAsync(
+                GetAuthenticatedUserId(httpContextAccessor), inquiryId, cancellationToken);
+
+        // Profesor o administrador -> consulta sus propias asignaciones -> bandeja de derivaciones
+        [Authorize(Roles = new[] { "Administrador", "Profesor" })]
+        public Task<IReadOnlyList<SupportTicket>> GetAssignedSupportTickets(
+            [Service] ISupportTicketService ticketService, [Service] IHttpContextAccessor httpContextAccessor,
+            CancellationToken cancellationToken) =>
+            ReadWorkflowAsync(() => ticketService.GetAssignedAsync(
+                GetAuthenticatedUserId(httpContextAccessor), cancellationToken));
+
+        // Administrador -> consulta los profesores activos -> opciones para derivar tickets
+        [Authorize(Roles = new[] { "Administrador" })]
+        public Task<IReadOnlyList<User>> GetAssignableSupportProfessors(
+            [Service] ISupportTicketService ticketService, [Service] IHttpContextAccessor httpContextAccessor,
+            CancellationToken cancellationToken) =>
+            ReadWorkflowAsync(() => ticketService.GetAssignableProfessorsAsync(
+                GetAuthenticatedUserId(httpContextAccessor), cancellationToken));
+
+        // Consulta de flujo -> transforma errores de validación -> respuesta GraphQL
+        private static async Task<T> ReadWorkflowAsync<T>(Func<Task<T>> operation)
+        {
+            try
+            {
+                return await operation();
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw new GraphQLException(ex.Message);
+            }
+        }
+
+        // Usuario autenticado -> consulta por su propio identificador -> tickets de soporte
+        [Authorize]
+        public Task<IReadOnlyList<SupportTicket>> GetMySupportTickets(
+            [Service] ISupportTicketService ticketService, [Service] IHttpContextAccessor httpContextAccessor,
+            CancellationToken cancellationToken) =>
+            ticketService.GetMineAsync(GetAuthenticatedUserId(httpContextAccessor), cancellationToken);
+
+        // Identidad autenticada y enlace -> consulta el ticket autorizado y su hilo -> detalle en soporte
+        [Authorize]
+        public Task<SupportTicketDetail> GetSupportTicketDetail(
+            Guid ticketId, int? page, [Service] ISupportTicketService ticketService,
+            [Service] IHttpContextAccessor httpContextAccessor, CancellationToken cancellationToken) =>
+            ReadWorkflowAsync(() => ticketService.GetDetailAsync(
+                GetAuthenticatedUserId(httpContextAccessor), ticketId, page ?? 0, cancellationToken));
+
+        // Administrador -> consulta tickets con el filtro de estado opcional -> bandeja de soporte
+        [Authorize(Roles = new[] { "Administrador" })]
+        public async Task<IReadOnlyList<SupportTicket>> GetAllSupportTickets(
+            string? status, [Service] ISupportTicketService ticketService, [Service] IHttpContextAccessor httpContextAccessor,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await ticketService.GetAllAsync(GetAuthenticatedUserId(httpContextAccessor), status, cancellationToken);
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw new GraphQLException(ex.Message);
+            }
         }
 
         // Administrador -> filtra por entidad y actor, acota first a 1–200 -> auditorías recientes
@@ -575,6 +774,31 @@ namespace GraphQL.GraphQL
             }
         }
 
+        // Administrador -> busca estudiantes activos y consulta su progreso -> página de diez estudiantes
+        [Authorize(Roles = new[] { "Administrador" })]
+        public async Task<AcademicStudentProgressPage> GetAcademicStudentProgress(
+            string? searchTerm,
+            string? after,
+            [Service] IAcademicService academicService,
+            [Service] IHttpContextAccessor httpContextAccessor,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await academicService.GetAcademicStudentProgressAsync(
+                    GetAuthenticatedUserId(httpContextAccessor), GetAuthenticatedRole(httpContextAccessor),
+                    searchTerm, after, cancellationToken);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                throw new GraphQLException(ErrorBuilder.New().SetMessage(ex.Message).SetCode("FORBIDDEN").Build());
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw new GraphQLException(ex.Message);
+            }
+        }
+
         // Administrador o Profesor -> consulta sus comisiones por materia y período -> lista de secciones
         [Authorize(Roles = new[] { "Administrador", "Profesor" })]
         [GraphQLName("myCourseSections")]
@@ -645,6 +869,34 @@ namespace GraphQL.GraphQL
                     GetAuthenticatedUserId(httpContextAccessor),
                     careerId,
                     cancellationToken);
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw new GraphQLException(ex.Message);
+            }
+        }
+
+        // Administrador o Profesor -> consulta notas dentro de su alcance -> progreso registrado
+        [Authorize(Roles = new[] { "Administrador", "Profesor" })]
+        public async Task<AcademicProgressPage> GetRecordedAcademicProgress(
+            int subjectId,
+            Guid? sectionId,
+            int first,
+            string? after,
+            [Service] IAcademicService academicService,
+            [Service] IHttpContextAccessor httpContextAccessor,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await academicService.GetRecordedAcademicProgressAsync(
+                    GetAuthenticatedUserId(httpContextAccessor),
+                    GetAuthenticatedRole(httpContextAccessor),
+                    subjectId, sectionId, first, after, cancellationToken);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                throw new GraphQLException(ErrorBuilder.New().SetMessage(ex.Message).SetCode("FORBIDDEN").Build());
             }
             catch (InvalidOperationException ex)
             {
@@ -731,11 +983,12 @@ namespace GraphQL.GraphQL
         [UseSorting(typeof(JobOfferSort))]
         public IQueryable<JobOffer> GetJobOffers(
             bool? onlyActive,
+            IReadOnlyList<int>? careerIds,
             [Service] IJobService jobService,
             [Service] IHttpContextAccessor httpContextAccessor)
         {
-            Guid? currentUserId = TryGetAuthenticatedUserId(httpContextAccessor);
-            return jobService.GetJobOffers(onlyActive ?? true, currentUserId);
+            Guid currentUserId = GetAuthenticatedUserId(httpContextAccessor);
+            return jobService.GetJobOffers(onlyActive ?? true, currentUserId, careerIds);
         }
 
         // ID y rol del usuario -> consulta sus ofertas en IJobService -> página de JobOffer
@@ -752,8 +1005,8 @@ namespace GraphQL.GraphQL
                 GetAuthenticatedRole(httpContextAccessor));
         }
 
-        // Estudiante o Egresado -> consulta su CV y conserva el código de error -> ApplicationCvPreview
-        [Authorize(Roles = new[] { "Estudiante", "Egresado" })]
+        // Postulante habilitado -> consulta su CV y conserva el código de error -> ApplicationCvPreview
+        [Authorize(Roles = new[] { "Estudiante", "Egresado", "Moderador" })]
         [GraphQLName("myApplicationCvPreview")]
         public async Task<ApplicationCvPreview> GetMyApplicationCvPreview(
             [Service] IJobService jobs,
@@ -909,13 +1162,19 @@ namespace GraphQL.GraphQL
         // Usuario autenticado -> consulta contactos en IMessagingService -> página de MessagingContact
         [Authorize]
         [UsePaging(MaxPageSize = 50, IncludeTotalCount = true)]
-        public IQueryable<MessagingContact> GetMessagingContacts(
+        public async Task<IQueryable<MessagingContact>> GetMessagingContacts(
             [Service] IMessagingService messagingService,
-            [Service] IHttpContextAccessor httpContextAccessor)
+            [Service] IHttpContextAccessor httpContextAccessor,
+            [Service] OneItbContext context,
+            CancellationToken cancellationToken)
         {
             try
             {
-                return messagingService.GetContacts(GetAuthenticatedUserId(httpContextAccessor));
+                Guid viewerId = GetAuthenticatedUserId(httpContextAccessor);
+                if (await GetActiveViewerRoleAsync(context, viewerId, cancellationToken) is null)
+                    throw new ArgumentException("El usuario autenticado no existe o está inactivo.");
+
+                return messagingService.GetContacts(viewerId);
             }
             catch (ArgumentException ex)
             {
@@ -923,7 +1182,7 @@ namespace GraphQL.GraphQL
             }
         }
 
-        // Usuario autenticado y término -> busca contactos aunque no tengan conversación -> contactos de chat
+        // Usuario autenticado y término -> filtra destinatarios permitidos -> contactos de chat
         [Authorize]
         public async Task<IReadOnlyList<MessagingContact>> SearchChatContacts(
             string? searchTerm,

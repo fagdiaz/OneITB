@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using OneItb.Data;
 using OneItb.Entities.Models;
+using Services.Support;
 using Services.Tests.TestSupport;
 using Xunit;
 
@@ -91,14 +92,68 @@ public sealed class EnterpriseDemoSeederTests
         Assert.Equal(10, second.UserCareers);
         Assert.Equal(12, second.AcademicResources);
         Assert.Equal(18, second.AcademicProgress);
-        Assert.Equal(57, second.Inquiries);
-        Assert.Equal(83, second.Comments);
+        Assert.Equal(58, second.Inquiries);
+        Assert.Equal(84, second.Comments);
         Assert.Equal(207, second.Reactions);
-        Assert.Equal(2, second.CommunityReports);
+        Assert.Equal(5, second.CommunityReports);
+        List<CommunityReport> pendingReports = await context.CommunityReports
+            .Where(report => report.Status == "Pending")
+            .Include(report => report.Inquiry)
+            .Include(report => report.Comment)
+            .ToListAsync();
+        Assert.Equal(new[] { 2, 1 }, pendingReports.Where(report => report.CommentId is null)
+            .GroupBy(report => report.InquiryId).Select(group => group.Count()).OrderByDescending(count => count));
+        Assert.Equal(2, pendingReports.Where(report => report.CommentId != null)
+            .Select(report => report.CommentId).Distinct().Count());
+        Assert.All(pendingReports, report =>
+        {
+            Assert.True(report.Inquiry.IsActive);
+            Assert.False(report.Inquiry.IsHiddenByModerator);
+            if (report.CommentId is not null)
+            {
+                Assert.NotNull(report.Comment);
+                Assert.True(report.Comment.IsActive);
+                Assert.False(report.Comment.IsHiddenByModerator);
+                Assert.Equal(report.InquiryId, report.Comment.InquiryId);
+            }
+        });
         Assert.Equal(10, second.UserInteractions);
         Assert.Equal(280, second.Messages);
-        Assert.Equal(120, second.NotificationPreferences);
+        Assert.Equal(15 * Enum.GetValues<NotificationType>().Length, second.NotificationPreferences);
         Assert.Equal(4, second.JobOffers);
+        var offers = await context.JobOffers.Include(offer => offer.TargetCareers)
+            .ThenInclude(target => target.Career).ToListAsync();
+        Assert.All(offers, offer => Assert.Equal(
+            offer.Title == "Desarrollador Full-Stack Junior" ? "ADS" : "CDIA",
+            Assert.Single(offer.TargetCareers).Career.Code));
+        var tickets = await context.SupportTickets.ToListAsync();
+        Assert.Equal(3, tickets.Count);
+        SupportTicket pendingTicket = Assert.Single(tickets, ticket => ticket.Status == "Pending");
+        Assert.True(SupportTicketService.HasElapsedBusinessDays(pendingTicket.CreatedAt, DateTime.UtcNow, 6));
+        Assert.False(pendingTicket.IsHighPriority);
+        SupportTicket derivedTicket = Assert.Single(tickets, ticket => ticket.Status == "InProgress");
+        Assert.Equal(EnterpriseDemoSeeder.ProfessorAds1Id, derivedTicket.AssignedProfessorId);
+        Assert.False(string.IsNullOrWhiteSpace(derivedTicket.DerivationNote));
+        var ticketComments = await context.SupportTicketComments.OrderBy(comment => comment.CreatedAt).ToListAsync();
+        Assert.Equal(2, ticketComments.Count);
+        Assert.All(ticketComments, comment => Assert.Equal(derivedTicket.Id, comment.TicketId));
+        Assert.Equal(new[] { EnterpriseDemoSeeder.ProfessorAds1Id, EnterpriseDemoSeeder.StudentAds1Id },
+            ticketComments.Select(comment => comment.AuthorId));
+        var appealedInquiry = await context.Inquiries.IgnoreQueryFilters()
+            .SingleAsync(inquiry => inquiry.AppealStatus == "Pending");
+        Assert.Equal(1, appealedInquiry.AppealCount);
+        Assert.False(appealedInquiry.IsActive);
+        Assert.True(appealedInquiry.IsHiddenByModerator);
+        var appealedComment = await context.Comments.IgnoreQueryFilters().Include(comment => comment.Inquiry)
+            .SingleAsync(comment => comment.AppealStatus == "Pending");
+        Assert.Equal(1, appealedComment.AppealCount);
+        Assert.False(appealedComment.IsActive);
+        Assert.True(appealedComment.IsHiddenByModerator);
+        Assert.True(appealedComment.Inquiry.IsActive);
+        SupportTicket approvedTicket = Assert.Single(tickets, ticket => ticket.Status == "Approved");
+        Assert.Equal(EnterpriseDemoSeeder.Admin2Id, approvedTicket.ResolvedByUserId);
+        Assert.False(string.IsNullOrWhiteSpace(approvedTicket.ResolutionNote));
+        Assert.NotNull(approvedTicket.ResolvedAt);
         Assert.Equal(6, second.JobApplications);
         Assert.Equal(3, second.EmployerRequests);
         Assert.Equal(1, second.EmployerOnboardingOutboxMessages);

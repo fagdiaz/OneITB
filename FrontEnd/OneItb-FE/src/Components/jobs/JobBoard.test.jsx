@@ -2,6 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Link, MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { GET_CAREERS } from '../../data/graphql/queries/careers';
 import { JobBoard } from './JobBoard';
 
 const offerId = '10000000-0000-0000-0000-000000000001';
@@ -36,13 +37,16 @@ vi.mock('@apollo/client', async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
-    useQuery: () => {
+    useQuery: (query) => {
       const [, refresh] = React.useReducer((version) => version + 1, 0);
       const updateQuery = React.useCallback((change) => {
         currentOffers = change(currentOffers);
         refresh();
       }, []);
-      return { data: currentOffers, loading: false, error: null, updateQuery };
+      const data = query === GET_CAREERS ? { careers: [
+        { id: 1, name: 'Informática' }, { id: 2, name: 'Administración' },
+      ] } : currentOffers;
+      return { data, loading: false, error: null, updateQuery };
     },
     useSubscription: () => ({ data: subscribedOffer }),
     useMutation: () => [mutate, { loading: false }],
@@ -56,6 +60,17 @@ vi.mock('./ApplicationCvDialog', () => ({
 }));
 
 describe('JobBoard notification target', () => {
+  it('shows employers only their own offers, including when a foreign offer is received live', () => {
+    currentAuth = { id: 'user-employer', role: 'Empleador' };
+    const own = { ...availableOffer, employer: { ...availableOffer.employer, id: currentAuth.id } };
+    const foreign = { ...availableOffer, id: 'foreign', title: 'Oferta ajena', employer: { id: 'other' } };
+    currentOffers = { jobOffers: { nodes: [own, foreign] } };
+    subscribedOffer = { jobOfferCreated: { ...foreign, id: 'live', title: 'Oferta ajena en vivo' } };
+    render(<MemoryRouter><JobBoard /></MemoryRouter>);
+    expect(screen.getByRole('heading', { name: own.title })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Oferta ajena/ })).not.toBeInTheDocument();
+  });
+
   it('focuses and highlights the exact offer from the action URL', async () => {
     HTMLElement.prototype.scrollIntoView = vi.fn();
     render(
@@ -88,7 +103,7 @@ describe('JobBoard notification target', () => {
 });
 
 describe('JobBoard applicant filters', () => {
-  it.each(['Estudiante', 'Egresado'])('shows personalized badges, counts and filters for %s', (role) => {
+  it.each(['Estudiante', 'Egresado', 'Moderador'])('shows personalized badges, counts and filters for %s', (role) => {
     currentAuth = { ...currentAuth, role };
     currentOffers.jobOffers.nodes = [availableOffer, ...['PENDING', 'REVIEWED', 'REJECTED'].map((status) => ({
       ...availableOffer, id: `offer-${status}`, title: `Oferta ${status}`, applications: [{ id: status, status }],
@@ -165,6 +180,29 @@ describe('JobBoard publication modal ergonomics', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('requires at least one career and submits all selected career IDs', async () => {
+    mutate.mockResolvedValue({});
+    render(<MemoryRouter><JobBoard /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: /publicar oferta/i }));
+    const dialog = within(screen.getByRole('dialog'));
+    const publish = dialog.getByRole('button', { name: /publicar oferta/i });
+    expect(publish).toBeDisabled();
+    expect(dialog.getByText('Debés seleccionar al menos una carrera.')).toBeVisible();
+
+    fireEvent.change(dialog.getByRole('textbox', { name: /titulo/i }), { target: { value: 'Desarrollo' } });
+    fireEvent.change(dialog.getByRole('textbox', { name: /empresa/i }), { target: { value: 'Demo' } });
+    fireEvent.change(dialog.getByRole('textbox', { name: /ubicacion/i }), { target: { value: 'Avellaneda' } });
+    fireEvent.change(dialog.getByRole('textbox', { name: /descripcion/i }), { target: { value: 'Puesto junior' } });
+    fireEvent.click(dialog.getByRole('checkbox', { name: 'Informática' }));
+    fireEvent.click(dialog.getByRole('checkbox', { name: 'Administración' }));
+    fireEvent.click(publish);
+
+    await waitFor(() => expect(mutate).toHaveBeenCalledWith(expect.objectContaining({
+      variables: expect.objectContaining({ careerIds: [1, 2] }),
+    })));
+    expect(await screen.findByText('Oferta publicada correctamente.')).toBeVisible();
   });
 
   it('closes modal when clicking outside on the backdrop, but not when clicking inside form', () => {

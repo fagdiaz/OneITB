@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useMutation, useQuery } from '@apollo/client';
+import { useApolloClient, useMutation, useQuery } from '@apollo/client';
 import {
+  APPLICATION_CV,
   CLOSE_JOB_OFFER,
   GET_EMPLOYMENT_APPLICATION,
   GET_MY_JOB_OFFERS,
@@ -12,6 +13,9 @@ import useAuth from '../../hooks/useAuth';
 
 import { CandidateCvDialog, JobDialog } from './ApplicationCvDialog';
 import { UserAvatar } from '../publication/UserAvatar';
+
+import { OfferBadges, OfferCareerFields } from './OfferCareers';
+import { GET_CAREERS } from '../../data/graphql/queries/careers';
 
 const EMPTY_OFFERS = [];
 const offerFields = [
@@ -59,30 +63,89 @@ const formatDate = (value) => {
   }).format(new Date(value));
 };
 
-// Postulacion -> renderiza fila clickeable con estado -> lista de candidatos
-const ApplicationRow = ({ application, onOpen }) => {
+// Postulación -> muestra CV y acciones de contacto autorizadas -> fila de candidato
+const ApplicationRow = ({ application, offer, onOpen, onUpdateStatus, updatingStatus }) => {
   const config = statusConfig[normalizeStatus(application.status)] || statusConfig.PENDING;
   const applicant = application.applicant || {};
+  const applicantId = applicant.isActive === false ? null : applicant.id;
+  const client = useApolloClient();
+  const [emailHref, setEmailHref] = useState('');
+  const [emailFeedback, setEmailFeedback] = useState('');
+  const [loadingEmail, setLoadingEmail] = useState(false);
+
+  // Accion de correo -> consulta el CV compartido bajo demanda -> enlace o aviso
+  const prepareEmail = async () => {
+    setLoadingEmail(true);
+    setEmailFeedback('');
+    try {
+      const { data } = await client.query({
+        query: APPLICATION_CV, variables: { applicationId: application.id }, fetchPolicy: 'no-cache',
+      });
+      const email = data?.applicationCv?.email?.trim();
+      if (!email || !/^[^\s@]+@[^\s@]+$/u.test(email)) {
+        setEmailFeedback('El postulante no compartió un correo en su CV.');
+        return;
+      }
+      const subject = encodeURIComponent(`Entrevista para ${offer.title}`);
+      const greeting = applicant.firstName ? `Hola, ${applicant.firstName}:` : 'Hola:';
+      const body = encodeURIComponent([
+        greeting,
+        `Gracias por postularte a ${offer.title} en ${offer.company}. Nos gustaría coordinar una entrevista. ¿Podrías enviarnos tu disponibilidad?`,
+        `Saludos,\r\n${offer.company}`,
+      ].join('\r\n\r\n'));
+      const href = `mailto:${encodeURIComponent(email).replace('%40', '@')}?subject=${subject}&body=${body}`;
+      setEmailHref(href);
+      const link = document.createElement('a');
+      link.href = href;
+      link.click();
+    } catch {
+      setEmailFeedback('No se pudo consultar el correo. Volvé a intentarlo.');
+    } finally {
+      setLoadingEmail(false);
+    }
+  };
 
   return (
-    <button
-      type="button"
-      onClick={() => onOpen(application)}
-      className="flex w-full items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md dark:border-white/10 dark:bg-slate-900/70 dark:hover:border-blue-300/30"
-    >
-      <div className="flex min-w-0 items-center gap-3">
-        <UserAvatar user={applicant} size="sm" />
-        <div className="min-w-0">
-          <p className="break-words font-bold text-slate-950 dark:text-white">{applicant.fullName || 'Postulante'}</p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            {formatDate(application.appliedAt)}
-          </p>
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-slate-900/70">
+      <button
+        type="button"
+        onClick={() => onOpen(application)}
+        className="flex w-full items-center justify-between gap-4 rounded-lg text-left hover:text-blue-700 dark:hover:text-blue-300"
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <UserAvatar user={applicant} size="sm" />
+          <div className="min-w-0">
+            <p className="break-words font-bold text-slate-950 dark:text-white">{applicant.fullName || 'Postulante'}</p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              {formatDate(application.appliedAt)}
+            </p>
+          </div>
         </div>
+        <span className={`rounded-full border px-3 py-1 text-xs font-bold ${config.className}`}>
+          {config.label}
+        </span>
+      </button>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {applicantId && <>
+          <Link className={actionClass} to={`/profile/${encodeURIComponent(applicantId)}`}>Ver perfil</Link>
+          <Link className={actionClass} to={`/mensajes?userId=${encodeURIComponent(applicantId)}`}>Enviar mensaje</Link>
+        </>}
+        {emailHref ? <a className={actionClass} href={emailHref}>Abrir correo de convocatoria</a> : (
+          <button className={actionClass} type="button" onClick={prepareEmail} disabled={loadingEmail}>
+            {loadingEmail ? 'Consultando correo…' : 'Convocar por correo'}
+          </button>
+        )}
+        <button className={actionClass} type="button" disabled={updatingStatus}
+          aria-pressed={config === statusConfig.REVIEWED} onClick={() => onUpdateStatus(application, 'REVIEWED')}>
+          {config === statusConfig.REVIEWED ? 'Revisado' : 'Marcar revisado'}
+        </button>
+        <button className={actionClass} type="button" disabled={updatingStatus}
+          aria-pressed={config === statusConfig.REJECTED} onClick={() => onUpdateStatus(application, 'REJECTED')}>
+          {config === statusConfig.REJECTED ? 'Rechazado' : 'Rechazar'}
+        </button>
       </div>
-      <span className={`rounded-full border px-3 py-1 text-xs font-bold ${config.className}`}>
-        {config.label}
-      </span>
-    </button>
+      {emailFeedback && <p role="status" className="mt-2 text-sm">{emailFeedback}</p>}
+    </div>
   );
 };
 
@@ -104,11 +167,24 @@ const ManageOfferDialog = ({ offer, mode, busy, error, onClose, onSave }) => {
     offerFields.map(({ name }) => [name, offer[name] ?? '']),
   ));
 
+  const [selectedCareers, setSelectedCareers] = useState(() =>
+    (offer.targetCareers ?? []).flatMap(({ career }) => career ? [career.id] : []),
+  );
+  const catalog = useQuery(GET_CAREERS, { skip: !isEditing });
+  const careerIds = selectedCareers.filter((id) => catalog.data?.careers.some((career) => career.id === id));
+
+  const cannotSave = busy || (isEditing && (catalog.loading || Boolean(catalog.error) || careerIds.length === 0));
+
   return (
     <JobDialog title={isEditing ? 'Editar oferta' : 'Cerrar oferta'} busy={busy} onClose={onClose}>
       <form className="space-y-4" onSubmit={(event) => {
         event.preventDefault();
-        onSave(Object.fromEntries(offerFields.map(({ name }) => [name, form[name].trim()])));
+        if (cannotSave) return;
+        if (!isEditing) {
+          onSave();
+          return;
+        }
+        onSave({ ...Object.fromEntries(offerFields.map(({ name }) => [name, form[name].trim()])), careerIds });
       }}>
         {isEditing ? offerFields.map(({ name, label, maxLength }) => {
           const Field = name === 'description' ? 'textarea' : 'input';
@@ -125,8 +201,9 @@ const ManageOfferDialog = ({ offer, mode, busy, error, onClose, onSave }) => {
             </label>
           );
         }) : <p>La oferta «{offer.title}» dejará de recibir postulaciones. Podrás seguir revisando las que ya recibiste.</p>}
+        {isEditing && <OfferCareerFields catalog={catalog} selected={careerIds} onChange={setSelectedCareers} disabled={busy} />}
         {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
-        <button type="submit" className={actionClass} disabled={busy}>
+        <button type="submit" className={actionClass} disabled={cannotSave}>
           {isEditing ? 'Guardar cambios' : 'Confirmar cierre'}
         </button>
       </form>
@@ -138,8 +215,11 @@ const ManageOfferDialog = ({ offer, mode, busy, error, onClose, onSave }) => {
 export const EmployerJobOffers = () => {
   const { auth } = useAuth();
   const isAuthorized = auth?.role === 'Empleador' || auth?.role === 'Administrador';
+  const [offerFilter, setOfferFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [selectedApplication, setSelectedApplication] = useState(null);
+  const [statusRevert, setStatusRevert] = useState(null);
+  const statusRevertDescriptionId = React.useId();
   const [offerAction, setOfferAction] = useState(null);
   const [offerError, setOfferError] = useState('');
   const [searchParams] = useSearchParams();
@@ -162,7 +242,11 @@ export const EmployerJobOffers = () => {
   const [updateJobOffer, { loading: updatingOffer }] = useMutation(UPDATE_JOB_OFFER);
   const [closeJobOffer, { loading: closingOffer }] = useMutation(CLOSE_JOB_OFFER);
 
-  const offers = data?.myJobOffers?.nodes ?? EMPTY_OFFERS;
+  const offers = useMemo(
+    () => (data?.myJobOffers?.nodes ?? EMPTY_OFFERS).filter((offer) => offer.employer?.id === auth?.id),
+    [auth?.id, data],
+  );
+  const visibleOffers = offers.filter((offer) => offerFilter === 'all' || offer.isActive === (offerFilter === 'open'));
   const listedTarget = targetApplicationId
     ? offers.flatMap((offer) => offer.applications || []).find((application) => application.id.toLowerCase() === targetApplicationId)
     : null;
@@ -213,20 +297,39 @@ export const EmployerJobOffers = () => {
     }
   };
 
-  // Accion modal -> muta estado de postulacion y sincroniza seleccion -> banner
-  const handleUpdateStatus = async (applicationId, status) => {
+  // Estado autorizado -> actualiza la postulación seleccionada y el listado -> resultado de guardado
+  const saveApplicationStatus = async (applicationId, status) => {
+    if (updatingStatus) return false;
     setFeedback(null);
 
     try {
       const { data: result } = await updateApplicationStatus({ variables: { applicationId, status } });
       const updated = result?.updateApplicationStatus;
       if (updated) {
-        setSelectedApplication(updated);
+        setSelectedApplication((current) => current?.id === updated.id ? updated : current);
         setFeedback({ type: 'success', message: 'Estado de postulacion actualizado.' });
       }
+      return true;
     } catch (err) {
       setFeedback({ type: 'error', message: err?.message || 'No se pudo actualizar el estado.' });
+      return false;
     }
+  };
+
+  // Botón de estado -> pide confirmación al pulsar el estado vigente -> diálogo o mutación
+  const handleUpdateStatus = (application, requestedStatus) => {
+    if (updatingStatus) return;
+    if (normalizeStatus(application.status) === requestedStatus) {
+      setFeedback(null);
+      setStatusRevert({ id: application.id, label: statusConfig[requestedStatus].label });
+      return;
+    }
+    void saveApplicationStatus(application.id, requestedStatus);
+  };
+
+  // Aceptar reversión -> persiste Pendiente y cierra si se confirma el cambio -> diálogo ATS
+  const confirmStatusRevert = async () => {
+    if (await saveApplicationStatus(statusRevert.id, 'PENDING')) setStatusRevert(null);
   };
 
   if (!isAuthorized) {
@@ -307,11 +410,20 @@ export const EmployerJobOffers = () => {
           </div>
         )}
 
-        <div className="mt-6 flex flex-wrap gap-2">
+        <label className="mt-6 block max-w-64 text-sm font-semibold">
+          Estado de la oferta
+          <select className={fieldClass} value={offerFilter} onChange={(event) => setOfferFilter(event.target.value)}>
+            <option value="all">Todas</option>
+            <option value="open">Abiertas</option>
+            <option value="closed">Cerradas</option>
+          </select>
+        </label>
+        <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Estado de la postulación">
           {STATUS_OPTIONS.map((option) => (
             <button
               key={option.value}
               type="button"
+              aria-pressed={statusFilter === option.value}
               onClick={() => setStatusFilter(option.value)}
               className={`rounded-full border px-4 py-2 text-sm font-bold transition ${
                 statusFilter === option.value
@@ -348,7 +460,11 @@ export const EmployerJobOffers = () => {
             </div>
           )}
 
-          {offers.map((offer) => {
+          {!loading && offers.length > 0 && visibleOffers.length === 0 && (
+            <p role="status" className="text-sm">No hay ofertas para este filtro.</p>
+          )}
+
+          {visibleOffers.map((offer) => {
             const applications = (offer.applications || []).filter((application) => (
               statusFilter === 'ALL' || normalizeStatus(application.status) === statusFilter
             ));
@@ -366,6 +482,7 @@ export const EmployerJobOffers = () => {
                     <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
                       {offer.location} - publicada el {formatDate(offer.createdAt)}
                     </p>
+                    <OfferBadges offer={offer} />
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-full border border-slate-200 px-3 py-1 text-xs font-bold text-slate-600 dark:border-white/10 dark:text-slate-300">
@@ -390,7 +507,10 @@ export const EmployerJobOffers = () => {
                       <ApplicationRow
                         key={application.id}
                         application={application}
+                        offer={offer}
                         onOpen={setSelectedApplication}
+                        onUpdateStatus={handleUpdateStatus}
+                        updatingStatus={updatingStatus}
                       />
                     ))
                   )}
@@ -415,6 +535,25 @@ export const EmployerJobOffers = () => {
         onUpdateStatus={handleUpdateStatus}
         updatingStatus={updatingStatus}
       />}
+      {statusRevert && (
+        <JobDialog title="Revertir estado" compact descriptionId={statusRevertDescriptionId}
+          busy={updatingStatus} onClose={() => setStatusRevert(null)}>
+          <p id={statusRevertDescriptionId} className="text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+            ¿Estás seguro de que querés revertir el estado de «{statusRevert.label}» a «Pendiente»?
+          </p>
+          {feedback?.type === 'error' && <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">{feedback.message}</p>}
+          <footer className="mt-5 flex flex-wrap justify-end gap-2">
+            <button type="button" disabled={updatingStatus} onClick={() => setStatusRevert(null)}
+              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-100 disabled:opacity-50 dark:border-slate-600 dark:hover:bg-slate-800">
+              Cancelar
+            </button>
+            <button type="button" disabled={updatingStatus} onClick={confirmStatusRevert}
+              className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50 dark:bg-blue-300 dark:text-slate-950 dark:hover:bg-blue-200">
+              {updatingStatus ? 'Guardando…' : 'Aceptar'}
+            </button>
+          </footer>
+        </JobDialog>
+      )}
     </main>
   );
 };

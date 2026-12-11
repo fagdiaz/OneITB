@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import { GET_INQUIRIES_PAGE } from '../../data/graphql/queries/inquiries';
+import { MY_DEACTIVATED_COMMENTS } from '../../data/graphql/appeals';
 import { GET_MY_FOLLOWED_USER_IDS } from '../../data/graphql/social';
 import { Feed } from './Feed';
 
@@ -18,10 +19,11 @@ it('resolves the route ID regardless of list filters and handles an unavailable 
   } } }));
   const mocks = [
     { request: { query: GET_INQUIRIES_PAGE, variables: {
-      inquiryId: id, after: null, first: 1, authorId: null, careerId: null,
+      inquiryId: id, withAppeals: true, after: null, first: 1, authorId: null, careerId: null,
       careerIds: null, subjectIds: null, searchTerm: null,
     } }, result: read },
     { request: { query: GET_MY_FOLLOWED_USER_IDS }, result: { data: { myFollowedUserIds: [] } } },
+    { request: { query: MY_DEACTIVATED_COMMENTS, variables: { inquiryId: id } }, result: { data: { myDeactivatedComments: [] } } },
   ];
   render(
     <MockedProvider mocks={mocks}>

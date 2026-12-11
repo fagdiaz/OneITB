@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useMutation, useQuery, useSubscription } from '@apollo/client';
+import { useApolloClient, useMutation, useQuery, useSubscription } from '@apollo/client';
 import useAuth from '../../hooks/useAuth';
 import {
   GET_MY_NOTIFICATIONS,
@@ -11,6 +11,7 @@ import {
 } from '../../data/graphql/notifications';
 import { NotificationPreferencesModal } from './NotificationPreferencesModal';
 import { getSafeInternalPath } from '../../utils/safeInternalPath';
+import { refreshSupportTicketQueries } from '../../data/graphql/support';
 
 const LEGACY_CHAT_NOTIFICATION = 'PRIVATE_MESSAGE';
 
@@ -20,6 +21,7 @@ const notificationLabels = {
   SIU_SYNC: 'SIU',
   SOCIAL_COMMENT: 'Comentarios',
   SOCIAL_REACTION: 'Me gusta',
+  SUPPORT_TICKET: 'Soporte',
 };
 
 const notificationIcons = {
@@ -28,6 +30,7 @@ const notificationIcons = {
   SIU_SYNC: 'fa-solid fa-arrows-rotate',
   SOCIAL_COMMENT: 'fa-regular fa-comment-dots',
   SOCIAL_REACTION: 'fa-regular fa-thumbs-up',
+  SUPPORT_TICKET: 'fa-solid fa-ticket',
 };
 
 // Timestamp ISO -> formatea fecha/hora corta es-AR -> etiqueta de notificación
@@ -42,6 +45,7 @@ const formatNotificationDate = (value) => {
 // Auth + queries/WS -> gestiona campana, dropdown y badge de no leídas -> menú JSX
 export const NotificationBell = () => {
   const { auth } = useAuth();
+  const client = useApolloClient();
   const isAuthenticated = Boolean(auth.id);
   const [isOpen, setIsOpen] = useState(false);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
@@ -110,8 +114,9 @@ export const NotificationBell = () => {
   useEffect(() => {
     const notification = subscriptionData?.notificationReceived;
     if (!notification || notification.type === LEGACY_CHAT_NOTIFICATION) return;
+    if (notification.type === 'SUPPORT_TICKET') refreshSupportTicketQueries(client);
     void refresh();
-  }, [subscriptionData, refresh]);
+  }, [client, subscriptionData, refresh]);
 
   // Clic campana -> alterna apertura del panel desplegable -> estado isOpen
   const handleOpen = () => {
@@ -233,7 +238,7 @@ export const NotificationBell = () => {
                         </span>
                         {!notification.isRead && <span className="h-2 w-2 rounded-full bg-blue-500" />}
                       </span>
-                      <span className="mt-1 block text-sm font-medium text-slate-800 dark:text-slate-100">{notification.message}</span>
+                      <span className="mt-1 block whitespace-pre-wrap break-words text-sm font-medium text-slate-800 dark:text-slate-100">{notification.message}</span>
                       <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">{formatNotificationDate(notification.updatedAt || notification.createdAt)}</span>
                     </span>
                   </div>

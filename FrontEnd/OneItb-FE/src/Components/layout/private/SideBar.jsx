@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { resolveRootAvatarPath } from '../../../utils/avatarAssetPath';
 import { useQuery } from '@apollo/client';
 import { Link } from 'react-router-dom';
 import useAuth from '../../../hooks/useAuth';
@@ -9,7 +10,7 @@ import { apiBaseUrl } from '../../../utils/uploadFile';
 const resolveAvatarUrl = (avatarUrl) => {
   if (!avatarUrl) return null;
   if (/^https?:\/\//i.test(avatarUrl) || avatarUrl.startsWith('data:')) return avatarUrl;
-  return avatarUrl.startsWith('/') ? `${apiBaseUrl}${avatarUrl}` : avatarUrl;
+  return avatarUrl.startsWith('/') ? resolveRootAvatarPath(avatarUrl, apiBaseUrl) : avatarUrl;
 };
 
 // Perfil actual -> extrae iniciales de nombre y apellido -> nutre avatar fallback.

@@ -23,6 +23,7 @@ using Services.Academic;
 using Services.Notifications;
 using Services.Siu;
 using Services.Jobs;
+using Services.Support;
 using Services.Auth;
 using OneItb.GraphQL.Infrastructure;
 using OneItb.GraphQL.Services.Security;
@@ -197,6 +198,33 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
+        // Administrador -> delega el alta de Profesor o Moderador -> UserPayload
+        [Authorize(Roles = new[] { GraphQlRoles.Administrator })]
+        public async Task<UserPayload> CreateStaffUser(
+            CreateStaffUserInput input,
+            [Service] IUsersService usersService,
+            [Service] IHttpContextAccessor httpContextAccessor,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await usersService.CreateStaffUserAsync(
+                    GetAuthenticatedUserId(httpContextAccessor), input, cancellationToken);
+            }
+            catch (ArgumentException ex)
+            {
+                throw CreateUserError(ex.Message);
+            }
+            catch (StudentEnrollmentException ex)
+            {
+                throw CreateUserError(ex.Message);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                throw CreateUserError(ex.Message);
+            }
+        }
+
         // Administrador -> delega el cambio de rol y registra la auditoría -> UserPayload
         [Authorize(Roles = new[] { GraphQlRoles.Administrator })]
         public async Task<UserPayload> UpdateUserRole(
@@ -283,6 +311,27 @@ namespace OneITB.GraphQL.Mutations
                     $"Usuario silenciado por {hours} horas.",
                     targetUserId: userId,
                     cancellationToken: cancellationToken);
+            }
+
+            return payload;
+        }
+
+        // Moderación -> quita el silencio y audita si tiene éxito -> UserPayload
+        [Authorize(Roles = new[] { GraphQlRoles.Administrator, GraphQlRoles.Moderator })]
+        public async Task<UserPayload> UnsilenceUser(
+            Guid userId,
+            [Service] IUsersService usersService,
+            [Service] IModerationService moderationService,
+            [Service] IHttpContextAccessor httpContextAccessor,
+            CancellationToken cancellationToken)
+        {
+            Guid actorId = GetAuthenticatedUserId(httpContextAccessor);
+            UserPayload payload = await usersService.UnsilenceUserAsync(userId, cancellationToken);
+            if (payload.Success)
+            {
+                await moderationService.RecordAuditAsync(
+                    actorId, "UnsilenceUser", "Silencio quitado.",
+                    targetUserId: userId, cancellationToken: cancellationToken);
             }
 
             return payload;
@@ -454,25 +503,23 @@ namespace OneITB.GraphQL.Mutations
         public async Task<CommunityReport> UpdateReportStatus(
             Guid reportId,
             string status,
-            [Service] OneItbContext context,
             [Service] IModerationService moderationService,
             [Service] IHttpContextAccessor httpContextAccessor,
             CancellationToken cancellationToken)
         {
-            var report = await context.CommunityReports.FindAsync(
-                new object[] { reportId },
-                cancellationToken);
-            if (report == null) throw new GraphQLException("Reporte no encontrado.");
-            report.Status = status;
-            await context.SaveChangesAsync(cancellationToken);
-            await moderationService.RecordAuditAsync(
-                GetAuthenticatedUserId(httpContextAccessor),
-                "UpdateReportStatus",
-                $"Reporte actualizado a {status}.",
-                targetReportId: reportId,
-                targetInquiryId: report.InquiryId,
-                cancellationToken: cancellationToken);
-            return report;
+            try
+            {
+                return await moderationService.UpdateReportStatusAsync(
+                    GetAuthenticatedUserId(httpContextAccessor), reportId, status, cancellationToken);
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw CreateUserError(ex.Message);
+            }
+            catch (ArgumentException ex)
+            {
+                throw CreateUserError(ex.Message);
+            }
         }
 
         // Administrador -> delega el alta o edición de nombre y código -> Career guardada
@@ -918,7 +965,9 @@ namespace OneITB.GraphQL.Mutations
             string reason,
             [Service] IModerationService moderationService,
             [Service] IHttpContextAccessor httpContextAccessor,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            bool? reactivateInactive,
+            Guid? reportId = null)
         {
             try
             {
@@ -927,7 +976,9 @@ namespace OneITB.GraphQL.Mutations
                     inquiryId,
                     isHidden,
                     reason,
-                    cancellationToken);
+                    cancellationToken,
+                    reactivateInactive == true,
+                    reportId);
             }
             catch (InvalidOperationException ex)
             {
@@ -947,7 +998,9 @@ namespace OneITB.GraphQL.Mutations
             string reason,
             [Service] IModerationService moderationService,
             [Service] IHttpContextAccessor httpContextAccessor,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            bool? reactivateInactive,
+            Guid? reportId = null)
         {
             try
             {
@@ -956,7 +1009,9 @@ namespace OneITB.GraphQL.Mutations
                     commentId,
                     isHidden,
                     reason,
-                    cancellationToken);
+                    cancellationToken,
+                    reactivateInactive == true,
+                    reportId);
             }
             catch (InvalidOperationException ex)
             {
@@ -1352,6 +1407,7 @@ namespace OneITB.GraphQL.Mutations
             string company,
             string description,
             string location,
+            IReadOnlyList<int>? careerIds,
             [Service] IJobService jobService,
             [Service] INotificationService notificationService,
             [Service] ITopicEventSender eventSender,
@@ -1370,6 +1426,7 @@ namespace OneITB.GraphQL.Mutations
                     company,
                     description,
                     location,
+                    careerIds,
                     cancellationToken);
 
                 try
@@ -1390,6 +1447,7 @@ namespace OneITB.GraphQL.Mutations
 
                 Guid[] recipients = await jobService.GetJobNotificationRecipientIdsAsync(
                     employerId,
+                    jobOffer.Id,
                     cancellationToken);
                 await notificationService.CreateNotificationsAsync(
                     recipients,
@@ -1414,6 +1472,7 @@ namespace OneITB.GraphQL.Mutations
         [Authorize(Roles = new[] { GraphQlRoles.Employer, GraphQlRoles.Administrator })]
         public async Task<JobOffer> UpdateJobOffer(
             Guid jobOfferId, string title, string company, string description, string location,
+            IReadOnlyList<int>? careerIds,
             [Service] IJobService jobService,
             [Service] IHttpContextAccessor httpContextAccessor,
             CancellationToken cancellationToken)
@@ -1422,7 +1481,7 @@ namespace OneITB.GraphQL.Mutations
             {
                 return await jobService.UpdateJobOfferAsync(
                     GetAuthenticatedUserId(httpContextAccessor), GetAuthenticatedRole(httpContextAccessor),
-                    jobOfferId, title, company, description, location, cancellationToken);
+                    jobOfferId, title, company, description, location, careerIds, cancellationToken);
             }
             catch (InvalidOperationException ex)
             {
@@ -1433,6 +1492,103 @@ namespace OneITB.GraphQL.Mutations
                 throw CreateUserError(ex.Message);
             }
         }
+
+        // Personal de moderación -> delega acciones según el rol -> oferta gestionada
+        [Authorize(Roles = new[] { GraphQlRoles.Administrator, GraphQlRoles.Moderator })]
+        public Task<JobOffer> SetJobOfferAdminStatus(
+            Guid offerId, bool? isActive, bool? isHighPriority, string? reviewNote,
+            [Service] IJobService jobService, [Service] IHttpContextAccessor httpContextAccessor,
+            CancellationToken cancellationToken) =>
+            RunWorkflowAsync(() => jobService.SetJobOfferAdminStatusAsync(
+                GetAuthenticatedUserId(httpContextAccessor), offerId, isActive, isHighPriority, reviewNote, cancellationToken));
+
+        // Autor autenticado -> envía el motivo de apelación -> publicación pendiente
+        [Authorize]
+        public Task<Inquiry> SubmitInquiryAppeal(
+            Guid inquiryId, string reason, [Service] IModerationService moderationService,
+            [Service] IHttpContextAccessor httpContextAccessor, CancellationToken cancellationToken) =>
+            RunWorkflowAsync(() => moderationService.SubmitInquiryAppealAsync(
+                GetAuthenticatedUserId(httpContextAccessor), inquiryId, reason, cancellationToken));
+
+        // Moderación -> envía la decisión y el mensaje opcional -> publicación apelada
+        [Authorize(Roles = new[] { GraphQlRoles.Administrator, GraphQlRoles.Moderator })]
+        public Task<Inquiry> RespondToInquiryAppeal(
+            Guid inquiryId, string action, string? moderatorMessage, [Service] IModerationService moderationService,
+            [Service] IHttpContextAccessor httpContextAccessor, CancellationToken cancellationToken) =>
+            RunWorkflowAsync(() => moderationService.RespondToInquiryAppealAsync(
+                GetAuthenticatedUserId(httpContextAccessor), inquiryId, action, moderatorMessage, cancellationToken));
+
+        // Autor autenticado -> reenvía texto corregido al servicio -> publicación en revisión
+        [Authorize]
+        public Task<Inquiry> UpdateAppealedInquiry(
+            Guid inquiryId, string title, string content, [Service] IModerationService moderationService,
+            [Service] IHttpContextAccessor httpContextAccessor, CancellationToken cancellationToken) =>
+            RunWorkflowAsync(() => moderationService.UpdateAppealedInquiryAsync(
+                GetAuthenticatedUserId(httpContextAccessor), inquiryId, title, content, cancellationToken));
+
+        // Autor autenticado -> envía el motivo -> comentario apelado
+        [Authorize]
+        public Task<Comment> SubmitCommentAppeal(
+            Guid commentId, string reason, [Service] IModerationService moderationService,
+            [Service] IHttpContextAccessor httpContextAccessor, CancellationToken cancellationToken) =>
+            RunWorkflowAsync(() => moderationService.SubmitCommentAppealAsync(
+                GetAuthenticatedUserId(httpContextAccessor), commentId, reason, cancellationToken));
+
+        // Moderación -> aplica su decisión y mensaje -> comentario apelado
+        [Authorize(Roles = new[] { GraphQlRoles.Administrator, GraphQlRoles.Moderator })]
+        public Task<Comment> RespondToCommentAppeal(
+            Guid commentId, string action, string? moderatorMessage, [Service] IModerationService moderationService,
+            [Service] IHttpContextAccessor httpContextAccessor, CancellationToken cancellationToken) =>
+            RunWorkflowAsync(() => moderationService.RespondToCommentAppealAsync(
+                GetAuthenticatedUserId(httpContextAccessor), commentId, action, moderatorMessage, cancellationToken));
+
+        // Autor habilitado -> envía el contenido corregido -> comentario en revisión
+        [Authorize]
+        public Task<Comment> UpdateAppealedComment(
+            Guid commentId, string content, [Service] IModerationService moderationService,
+            [Service] IHttpContextAccessor httpContextAccessor, CancellationToken cancellationToken) =>
+            RunWorkflowAsync(() => moderationService.UpdateAppealedCommentAsync(
+                GetAuthenticatedUserId(httpContextAccessor), commentId, content, cancellationToken));
+
+        // Administrador -> envía profesor y nota al servicio -> ticket derivado
+        [Authorize(Roles = new[] { GraphQlRoles.Administrator })]
+        public Task<SupportTicket> DeriveSupportTicketToProfessor(
+            Guid ticketId, Guid professorId, string derivationNote, [Service] ISupportTicketService ticketService,
+            [Service] IHttpContextAccessor httpContextAccessor, CancellationToken cancellationToken) =>
+            RunWorkflowAsync(() => ticketService.DeriveAsync(
+                GetAuthenticatedUserId(httpContextAccessor), ticketId, professorId, derivationNote, cancellationToken));
+
+        // Usuario autenticado -> envía asunto y descripción a soporte -> ticket pendiente
+        [Authorize]
+        public Task<SupportTicket> CreateSupportTicket(
+            string subject, string description, [Service] ISupportTicketService ticketService,
+            [Service] IHttpContextAccessor httpContextAccessor, CancellationToken cancellationToken) =>
+            RunWorkflowAsync(() => ticketService.CreateAsync(
+                GetAuthenticatedUserId(httpContextAccessor), subject, description, cancellationToken));
+
+        // Administrador o profesor asignado -> envía la decisión y respuesta -> ticket resuelto
+        [Authorize(Roles = new[] { GraphQlRoles.Administrator, GraphQlRoles.Professor })]
+        public Task<SupportTicket> ResolveSupportTicket(
+            Guid ticketId, string status, string adminResponse, [Service] ISupportTicketService ticketService,
+            [Service] IHttpContextAccessor httpContextAccessor, CancellationToken cancellationToken) =>
+            RunWorkflowAsync(() => ticketService.ResolveAsync(
+                GetAuthenticatedUserId(httpContextAccessor), ticketId, status, adminResponse, cancellationToken));
+
+        // Usuario autenticado -> valida participación y estado -> comenta, apela o eleva la prioridad
+        [Authorize]
+        public Task<SupportTicket> AddSupportTicketComment(
+            Guid ticketId, string message, [Service] ISupportTicketService ticketService,
+            [Service] IHttpContextAccessor httpContextAccessor, CancellationToken cancellationToken) =>
+            RunWorkflowAsync(() => ticketService.AddCommentAsync(
+                GetAuthenticatedUserId(httpContextAccessor), ticketId, message, cancellationToken));
+
+        // Administrador o profesor asignado -> aplica el estado y la nota opcional -> ticket actualizado
+        [Authorize(Roles = new[] { GraphQlRoles.Administrator, GraphQlRoles.Professor })]
+        public Task<SupportTicket> UpdateSupportTicketStatus(
+            Guid ticketId, string status, string? note, [Service] ISupportTicketService ticketService,
+            [Service] IHttpContextAccessor httpContextAccessor, CancellationToken cancellationToken) =>
+            RunWorkflowAsync(() => ticketService.UpdateStatusAsync(
+                GetAuthenticatedUserId(httpContextAccessor), ticketId, status, note, cancellationToken));
 
         // Empleador o Administrador -> desactiva su oferta a través del servicio -> oferta cerrada
         [Authorize(Roles = new[] { GraphQlRoles.Employer, GraphQlRoles.Administrator })]
@@ -1454,8 +1610,8 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
-        // Estudiante o Egresado y versión de CV -> postula y publica si hay NotificationId -> resumen
-        [Authorize(Roles = new[] { GraphQlRoles.Student, GraphQlRoles.Graduate })]
+        // Postulante y versión de CV -> guarda la postulación y publica el aviso -> resumen
+        [Authorize(Roles = new[] { GraphQlRoles.Student, GraphQlRoles.Graduate, GraphQlRoles.Moderator })]
         public async Task<ApplicationSummary> ApplyWithCv(
             Guid jobOfferId, string expectedCvVersion, [Service] IJobService jobs,
             [Service] INotificationService notifications, [Service] IHttpContextAccessor http,
@@ -1475,8 +1631,8 @@ namespace OneITB.GraphQL.Mutations
             }
         }
 
-        // Estudiante o Egresado -> postula y notifica al empleador de la oferta -> JobApplication
-        [Authorize(Roles = new[] { GraphQlRoles.Student, GraphQlRoles.Graduate })]
+        // Postulante habilitado -> postula y notifica al empleador -> JobApplication
+        [Authorize(Roles = new[] { GraphQlRoles.Student, GraphQlRoles.Graduate, GraphQlRoles.Moderator })]
         public async Task<JobApplication> ApplyToJob(
             Guid jobOfferId,
             [Service] IJobService jobService,
@@ -1845,6 +2001,23 @@ namespace OneITB.GraphQL.Mutations
         private static string? GetAuthenticatedRole(IHttpContextAccessor httpContextAccessor)
         {
             return httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.Role);
+        }
+
+        // Operación de escritura -> traduce validación y conflicto de edición -> error de usuario
+        private static async Task<T> RunWorkflowAsync<T>(Func<Task<T>> operation)
+        {
+            try
+            {
+                return await operation();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw CreateUserError("El registro cambió. Volvé a cargarlo antes de intentar de nuevo.");
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+            {
+                throw CreateUserError(ex.Message);
+            }
         }
 
         // Mensaje de error -> lo mapea con el código USER_ERROR -> GraphQLException

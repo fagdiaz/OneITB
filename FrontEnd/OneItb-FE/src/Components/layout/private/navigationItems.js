@@ -21,23 +21,15 @@ export const buildNavigationItems = ({
     label: 'Académico',
     icon: 'fa-solid fa-graduation-cap',
   },
-  {
+  role ? {
     id: 'jobs',
     to: '/empleos',
-    label: 'Empleos',
+    label: 'Ofertas laborales',
     icon: 'fa-solid fa-briefcase',
-    exact: true,
+    exact: role !== ROLE_EMPLOYER,
     badge: jobOfferBadgeCount,
     badgeLabel: `${jobOfferBadgeCount} ofertas nuevas`,
-  },
-  role === ROLE_EMPLOYER || role === ROLE_ADMIN
-    ? {
-        id: 'applications',
-        to: '/empleos/mis-ofertas',
-        label: 'Postulaciones',
-        icon: 'fa-solid fa-list-check',
-      }
-    : null,
+  } : null,
   role === 'Moderador'
     ? {
         id: 'moderation',

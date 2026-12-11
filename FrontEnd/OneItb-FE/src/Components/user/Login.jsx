@@ -13,7 +13,7 @@ import { isMicrosoftIdentityAvailable } from '../../auth/microsoftEntra'
  * content__posts, form-login, form-group, btn, alert classes.
  * Logic is 100% preserved — only className attributes changed.
  */
-// Acceso local y Microsoft 365 -> gestiona sesión expirada, alta y auth -> redirige a /feed.
+// Sesión iniciada -> elige la ruta inicial según el rol -> /empleos o /feed.
 export const Login = () => {
   const { form, changed } = useForm({});
   const [saved, setSaved] = useState('not_sended');
@@ -47,8 +47,8 @@ export const Login = () => {
 
   useEffect(() => {
     if (isSessionLoading || !isAuthenticated || !token || !auth?.id) return;
-    navigate('/feed', { replace: true });
-  }, [auth?.id, isAuthenticated, isSessionLoading, navigate, token]);
+    navigate(auth.role === 'Empleador' ? '/empleos' : '/feed', { replace: true });
+  }, [auth?.id, auth?.role, isAuthenticated, isSessionLoading, navigate, token]);
 
   // Formulario de login -> ejecuta AUTHENTICATE_USER y valida respuesta -> delega completeLogin.
   const loginUser = async (e) => {

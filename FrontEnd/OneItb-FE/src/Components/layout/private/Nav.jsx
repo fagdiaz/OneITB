@@ -1,12 +1,16 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { resolveRootAvatarPath } from '../../../utils/avatarAssetPath';
 import { useQuery, useSubscription } from '@apollo/client';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { SupportTicketModal } from '../../support/SupportTicketModal';
+import { isOpenSupportTicket } from '../../support/SupportTicketStatus';
 import useAuth from '../../../hooks/useAuth';
 import { NotificationBell } from '../../notifications/NotificationBell';
 import { useTheme } from '../../../context/ThemeContext';
 import { GET_USER_PROFILE } from '../../../data/graphql/queries/getUserProfile';
 import { GET_UNREAD_MESSAGES_COUNT } from '../../../data/graphql/chat';
 import { JOB_OFFER_CREATED } from '../../../data/graphql/jobs';
+import { ASSIGNED_SUPPORT_TICKET_SUMMARIES } from '../../../data/graphql/support';
 import { apiBaseUrl } from '../../../utils/uploadFile';
 import { EMPLOYER_REQUEST_NAVIGATION } from '../../jobs/employerNavigation';
 import {
@@ -29,12 +33,13 @@ const NAV_INACTIVE = 'text-slate-300';
 const MENU_LINK_BASE = 'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold cursor-pointer transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300';
 const MENU_LINK_ACTIVE = 'bg-blue-500/15 text-white ring-1 ring-blue-300/25';
 const MENU_LINK_INACTIVE = 'text-slate-300 hover:bg-white/10 hover:text-white';
+const supportTicketIdPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 // Ruta de avatar -> normaliza URL absoluta o prefija apiBaseUrl -> alimenta img.
 const resolveAssetUrl = (value) => {
   if (!value) return null;
   if (/^https?:\/\//i.test(value) || value.startsWith('data:')) return value;
-  if (value.startsWith('/')) return `${apiBaseUrl}${value}`;
+  if (value.startsWith('/')) return resolveRootAvatarPath(value, apiBaseUrl);
   return value;
 };
 
@@ -97,6 +102,9 @@ export const Nav = () => {
   const { auth, isAuthenticated, token, sessionVersion } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
+  const navigate = useNavigate();
+  const [supportSession, setSupportSession] = useState(null);
+  const userMenuButtonRef = useRef(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [overflowOpen, setOverflowOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -108,6 +116,9 @@ export const Nav = () => {
   const lastUnreadPathRef = useRef(location.pathname);
   const isDark = theme === 'dark';
   const safeAuth = auth ?? {};
+  const isEmployer = safeAuth.role === 'Empleador';
+  const isProfessor = safeAuth.role === 'Profesor';
+  const hasJobOfferUpdates = ['Estudiante', 'Egresado', 'Moderador'].includes(safeAuth.role);
   const isAuthenticatedUser = Boolean(isAuthenticated && token && safeAuth?.id);
 
   const { data: meData } = useQuery(GET_USER_PROFILE, {
@@ -120,8 +131,40 @@ export const Nav = () => {
     fetchPolicy: 'cache-and-network',
   });
   const { data: jobOfferSubscriptionData } = useSubscription(JOB_OFFER_CREATED, {
-    skip: !isAuthenticatedUser,
+    skip: !isAuthenticatedUser || !hasJobOfferUpdates,
   });
+  const { data: supportData, loading: loadingSupport } = useQuery(ASSIGNED_SUPPORT_TICKET_SUMMARIES, {
+    skip: !isAuthenticatedUser || !isProfessor,
+    fetchPolicy: 'network-only',
+    pollInterval: isAuthenticatedUser && isProfessor ? 60_000 : 0,
+  });
+  const derivedTickets = isAuthenticatedUser && isProfessor ? supportData?.assignedSupportTickets ?? [] : [];
+  const openDerivedTickets = derivedTickets.filter(isOpenSupportTicket);
+  const firstDerivedTicket = openDerivedTickets[0] ?? derivedTickets[0];
+  const supportBadge = {
+    badge: openDerivedTickets.length,
+    badgeLabel: openDerivedTickets.length === 1 ? '1 ticket derivado abierto' : `${openDerivedTickets.length} tickets derivados abiertos`,
+  };
+  const supportBadgeId = useId();
+  const supportParams = new URLSearchParams(location.search);
+  const linkedTicket = supportParams.get('supportTicket')?.toLowerCase();
+  const requestedTab = supportParams.get('supportTab');
+  const linkedTab = requestedTab === 'assigned' && isProfessor ? 'assigned'
+    : requestedTab === 'admin' && safeAuth.role === 'Administrador' ? 'admin' : 'mine';
+  const hasTicketLink = location.pathname === '/profile' && supportTicketIdPattern.test(linkedTicket ?? '');
+  const localSupportOpen = supportSession?.id === safeAuth.id && supportSession?.version === sessionVersion;
+  const waitingForAssigned = supportSession?.waitForAssigned && loadingSupport;
+  const menuTicketId = supportSession?.waitForAssigned ? firstDerivedTicket?.id : supportSession?.ticketId;
+
+  // Cierre de soporte -> retira el destino del enlace -> conserva la vista actual
+  const closeSupport = () => {
+    setSupportSession(null);
+    if (!hasTicketLink) return;
+    supportParams.delete('supportTicket');
+    supportParams.delete('supportTab');
+    navigate({ pathname: location.pathname, search: supportParams.toString(), hash: location.hash },
+      { replace: true, state: location.state });
+  };
 
   // Navegación autenticada -> actualiza el contador aunque el encabezado siga montado -> badge
   useEffect(() => {
@@ -145,9 +188,9 @@ export const Nav = () => {
     () => buildNavigationItems({
       role: safeAuth?.role,
       unreadMessageCount,
-      jobOfferBadgeCount,
-    }),
-    [jobOfferBadgeCount, safeAuth?.role, unreadMessageCount],
+      jobOfferBadgeCount: hasJobOfferUpdates ? jobOfferBadgeCount : 0,
+    }).filter((item) => !isEmployer || item.id !== 'academic'),
+    [hasJobOfferUpdates, isEmployer, jobOfferBadgeCount, safeAuth?.role, unreadMessageCount],
   );
   const {
     containerRef,
@@ -204,12 +247,12 @@ export const Nav = () => {
 
   useEffect(() => {
     const offer = jobOfferSubscriptionData?.jobOfferCreated;
-    if (!offer?.id || offer.id === lastJobOfferIdRef.current) return;
+    if (!hasJobOfferUpdates || !offer?.id || offer.id === lastJobOfferIdRef.current) return;
     lastJobOfferIdRef.current = offer.id;
     if (!location.pathname.startsWith('/empleos')) {
       setJobOfferBadgeCount((current) => Math.min(current + 1, 9));
     }
-  }, [jobOfferSubscriptionData, location.pathname]);
+  }, [hasJobOfferUpdates, jobOfferSubscriptionData, location.pathname]);
 
   return (
     <nav aria-label="Navegación principal" className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
@@ -359,9 +402,11 @@ export const Nav = () => {
             <button
               type="button"
               onClick={() => setDropdownOpen((current) => !current)}
-              className="flex cursor-pointer items-center gap-1 rounded-full border border-transparent p-0.5 transition hover:-translate-y-0.5 hover:border-white/20 hover:shadow-[0_4px_14px_rgba(59,130,246,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+              className="relative flex cursor-pointer items-center gap-1 rounded-full border border-transparent p-0.5 transition hover:-translate-y-0.5 hover:border-white/20 hover:shadow-[0_4px_14px_rgba(59,130,246,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+              ref={userMenuButtonRef}
               aria-label="Menú de usuario"
               aria-expanded={dropdownOpen}
+              aria-describedby={openDerivedTickets.length ? supportBadgeId : undefined}
             >
               {!avatarFailed && resolvedAvatarUrl ? (
                 <img
@@ -376,6 +421,7 @@ export const Nav = () => {
                 </span>
               )}
               <i aria-hidden="true" className={`fa-solid fa-chevron-down text-xs text-slate-400 transition-transform ${dropdownOpen ? 'rotate-180' : ''}`} />
+              <NavigationBadge item={supportBadge} badgeId={supportBadgeId} />
             </button>
 
             {dropdownOpen && (
@@ -402,12 +448,32 @@ export const Nav = () => {
                     </span>
                   </button>
                 </li>
+                <li>
+                  <button type="button" aria-haspopup="dialog" aria-label="Soporte / Tickets"
+                    aria-describedby={openDerivedTickets.length ? `${supportBadgeId}-menu` : undefined} onClick={() => {
+                    userMenuButtonRef.current?.focus();
+                    setDropdownOpen(false);
+                    setSupportSession({
+                      id: safeAuth.id, version: sessionVersion, ticketId: firstDerivedTicket?.id,
+                      waitForAssigned: isProfessor && loadingSupport && !supportData,
+                    });
+                  }} className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-white/5">
+                    <i aria-hidden="true" className="fa-solid fa-ticket w-4 text-blue-300" />Soporte / Tickets
+                    <NavigationBadge item={supportBadge} badgeId={`${supportBadgeId}-menu`} compact />
+                  </button>
+                </li>
                 <li className="my-1 border-t border-slate-200 dark:border-white/10" />
                 <li><NavLink to="/logout" onClick={() => setDropdownOpen(false)} className="flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-500/10"><i aria-hidden="true" className="fa-solid fa-arrow-right-from-bracket w-4" />Salir</NavLink></li>
               </ul>
             )}
           </div>
         </div>
+      )}
+      {isAuthenticatedUser && (hasTicketLink || (localSupportOpen && !waitingForAssigned)) && (
+        <SupportTicketModal key={`${safeAuth.id}:${sessionVersion}:${hasTicketLink ? location.key : 'menu'}`}
+          role={safeAuth.role} viewerId={safeAuth.id} onClose={closeSupport}
+          initialTab={hasTicketLink ? linkedTab : menuTicketId ? 'assigned' : 'mine'}
+          initialTicketId={hasTicketLink ? linkedTicket : menuTicketId} />
       )}
     </nav>
   );

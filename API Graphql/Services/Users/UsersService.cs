@@ -2,13 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using OneItb.Data;
 using OneItb.Entities.Models;
 using OneITB.Core.Services.Interfaces;
 using Services.Academic;
+using Services.Auth;
 
 namespace Services.Users
 {
@@ -125,6 +128,77 @@ namespace Services.Users
                     exception);
             }
             return new UserPayload(user.Id, true, "Usuario registrado exitosamente en el sistema académico.");
+        }
+
+        // Administrador activo y datos de alta -> valida rol, cuenta y carreras -> personal activo
+        public async Task<UserPayload> CreateStaffUserAsync(
+            Guid actorUserId,
+            CreateStaffUserInput input,
+            CancellationToken cancellationToken = default)
+        {
+            if (!await _context.Users.AsNoTracking().AnyAsync(
+                user => user.Id == actorUserId && user.IsActive && user.Role == "Administrador",
+                cancellationToken))
+                throw new UnauthorizedAccessException("Solo un Administrador activo puede dar de alta personal.");
+
+            if (input.RoleName is not ("Profesor" or "Moderador"))
+                throw new ArgumentException("Seleccioná Profesor o Moderador.");
+
+            int[] careerIds = input.CareerIds ?? Array.Empty<int>();
+            if (careerIds.Length > 0 && (input.RoleName != "Profesor" || careerIds.Any(id => id <= 0)))
+                throw new ArgumentException("Solo un Profesor puede vincular carreras válidas.");
+
+            if (string.IsNullOrWhiteSpace(input.Password) || input.Password.Length is < 8 or > 64)
+                throw new ArgumentException("La contraseña debe tener entre 8 y 64 caracteres.");
+            if (Encoding.UTF8.GetByteCount(input.Password) > 72)
+                throw new ArgumentException("La contraseña supera los 72 bytes permitidos.");
+
+            var userId = Guid.NewGuid();
+            var account = new Account
+            {
+                Id = userId,
+                Email = NormalizeEmail(input.Email),
+                CreatedAt = DateTime.UtcNow
+            };
+            var user = new User
+            {
+                Id = userId,
+                FirstName = NormalizeNameRequired(input.Name, 100, "nombre"),
+                LastName = NormalizeNameRequired(input.LastName, 100, "apellido"),
+                Role = input.RoleName,
+                Account = account,
+                IsActive = true
+            };
+
+            if (await _context.Accounts.AsNoTracking().AnyAsync(
+                existing => existing.Email == account.Email, cancellationToken))
+                return new UserPayload(Guid.Empty, false, "Ya existe una cuenta con ese correo.");
+
+            account.PasswordHash = BCrypt.Net.BCrypt.HashPassword(
+                input.Password, PasswordHashingOptions.DefaultWorkFactor);
+
+            await using var transaction = careerIds.Length > 0 && _context.Database.IsRelational()
+                ? await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
+                : null;
+            if (careerIds.Length > 0)
+                await _careerAssignments.ReplaceAsync(user, careerIds, cancellationToken);
+
+            try
+            {
+                await CreateAsync(user, cancellationToken);
+                if (transaction is not null)
+                    await transaction.CommitAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 2601 or 2627 })
+            {
+                foreach (UserCareer link in user.UserCareers.ToArray())
+                    _context.Entry(link).State = EntityState.Detached;
+                _context.Entry(account).State = EntityState.Detached;
+                _context.Entry(user).State = EntityState.Detached;
+                return new UserPayload(Guid.Empty, false, "Ya existe una cuenta con ese correo.");
+            }
+
+            return new UserPayload(user.Id, true, "Cuenta creada exitosamente.");
         }
 
         // UpdateProfileInput -> valida Biography (500), Phone (50) y LinkedIn (200) -> perfil y CV guardados
@@ -292,6 +366,23 @@ namespace Services.Users
             await _uow.CompleteAsync(cancellationToken);
 
             return new UserPayload(user.Id, true, $"Usuario silenciado hasta {user.MutedUntil:yyyy-MM-dd HH:mm} UTC.");
+        }
+
+        // userId -> elimina el silencio de una cuenta no administradora -> MutedUntil guardado
+        public async Task<UserPayload> UnsilenceUserAsync(
+            Guid userId,
+            CancellationToken cancellationToken = default)
+        {
+            var user = await _uow.Users.GetByIdAsync(userId, cancellationToken);
+            if (user is null) return new UserPayload(userId, false, "Usuario no encontrado.");
+            if (IsAdministrator(user)) return new UserPayload(userId, false, "Las cuentas administradoras están protegidas.");
+            if (user.MutedUntil is not null)
+            {
+                user.MutedUntil = null;
+                await _uow.CompleteAsync(cancellationToken);
+            }
+
+            return new UserPayload(user.Id, true, "Silencio quitado.");
         }
 
         // User -> agrega el usuario y confirma la unidad de trabajo -> usuario persistido
@@ -539,7 +630,8 @@ namespace Services.Users
                 return null;
             }
 
-            if (!normalized.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase) &&
+            if (normalized != "/demo-uom-logo.svg" &&
+                !normalized.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase) &&
                 !Uri.TryCreate(normalized, UriKind.Absolute, out _))
             {
                 throw new InvalidOperationException("La URL del avatar no es valida.");
